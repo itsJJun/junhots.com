@@ -60,12 +60,16 @@ const NOW_FOR = 45 * 60e3; // a game in progress counts as "now" this long
 const MAX_GAMES = 5000;
 const MAX_BATCH = 200;
 const SAME_GAME = 8 * 60e3; // same hero within 8 minutes = the same game (sent live, then again by an import)
-// Also the same game: same hero, map, result, length (±2s) and K/D/A within 3 hours, whatever time each copy says.
+// Also the same game: same hero, map, result, length (±2s) and K/D/A within 3 hours, whatever time each copy says,
+// or the same hero with the same ten heroes on the same sides within 3 hours (a copy with no length or score line,
+// e.g. 2026-09-08 Stitches on Haunted Mines, was kept twice before this).
+const sameTeam = (a, b) => a?.length === 5 && b?.length === 5 && [...a].sort().join() === [...b].sort().join();
 function sameGame(a, b) {
   if (a.id === b.id) return true;
   if (a.hero !== b.hero) return false;
   const gap = Math.abs(a.at - b.at);
   if (gap < SAME_GAME) return true;
+  if (gap < 3 * 3600e3 && sameTeam(a.ally, b.ally) && sameTeam(a.enemy, b.enemy)) return true;
   return (
     gap < 3 * 3600e3 &&
     a.result === b.result &&
@@ -76,24 +80,29 @@ function sameGame(a, b) {
     (!a.me || !b.me || (a.me.k === b.me.k && a.me.d === b.me.d && a.me.a === b.me.a))
   );
 }
-// Which copy of one game to keep: the one with my score line (from the replay), then the one with everyone's
-// builds, then the earlier time (the first import dated games one game length too late).
+// Which copy of one game to keep: the one with my real score line (from the replay; an all-zero line doesn't count),
+// then the one with everyone's builds, then the earlier time (the first import dated games one game length too late).
+const scored = (g) => !!(g.me && (g.me.xp || g.me.t || g.len));
 const better = (a, b) =>
-  !!a.me !== !!b.me
-    ? a.me
+  scored(a) !== scored(b)
+    ? scored(a)
       ? a
       : b
-    : !!a.hp !== !!b.hp
-      ? a.hp
+    : !!a.me !== !!b.me
+      ? a.me
         ? a
         : b
-      : !!a.htl !== !!b.htl
-        ? a.htl
+      : !!a.hp !== !!b.hp
+        ? a.hp
           ? a
           : b
-        : a.at <= b.at
-          ? a
-          : b;
+        : !!a.htl !== !!b.htl
+          ? a.htl
+            ? a
+            : b
+          : a.at <= b.at
+            ? a
+            : b;
 // One copy of each game, newest first. The list is sorted, so only games close in time are compared.
 function dedupeGames(list) {
   list.sort((a, b) => b.at - a.at);
