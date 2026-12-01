@@ -17,17 +17,8 @@ upstream's text, unchanged.
 
 ## junhots.com wins
 
-Where a reference and the site disagree, the site wins. Its system lives in `public/site.css`
-(read its `:root` first):
-
-- Dark, near-black flat surfaces (`--bg`, `--surface`, `--surface-2`), hairline borders (`--line`),
-  one coral brand (`--brand` #F26A4B, `--accent` for links and focus). Hero portraits and tier
-  colours carry the colour.
-- Fonts already chosen and self-hosted: Sora for headings, Geist for text, Geist Mono for numbers.
-- Jun's standing taste calls: no Heroes of the Storm / Blizzard look, no glassmorphism. The Twitch
-  button stays Twitch purple. Existing touches Jun picked (card glow, the Twitch shine, the sliding
-  tab line, page fades) stay unless Jun asks.
-- Reuse the shared pieces (`nav.js`, `site.css`, `site.js`, `map-picker.*`) before writing new ones.
+Read `DESIGN.md` at the repo root first. The site's system (`public/site.css`) and Jun's standing
+choices listed there win over every reference here.
 
 ## What to read, by task
 
@@ -76,5 +67,4 @@ A design change is done when:
 
 1. Every rule above holds for what you touched, and the site's own system was used, not replaced.
 2. You have looked at it in a real browser (Playwright) at 1440 and 390 wide, hover states included.
-3. Jun has seen preview screenshots and said OK before anything is committed (his standing rule
-   for every visual change).
+3. Jun has seen preview screenshots and said OK before anything is committed (`DESIGN.md`).

@@ -2,8 +2,6 @@
 
 How the site is laid out, and where data comes from: `README.md`.
 
-## Design work
-
-For any change to how the site looks or reads (layout, cards, colours, animation, on-page text), use
-the `taste-skill` project skill in `.claude/skills/taste-skill/`. The site's own design system in
-`public/site.css` wins over the skill's references.
+Before building or changing anything people see on the site (layout, cards, colours, animation, words
+on the page), read `DESIGN.md`. It holds the site's design rules, Jun's standing choices, and which
+design skill in `.claude/skills/` to use for each kind of task.
