@@ -2,12 +2,11 @@
 // Change the words between the quotes, then save (on GitHub: click the pencil, edit, "Commit changes").
 // The site updates by itself about a minute later. Keep the quotes and the comma at the end of each line.
 window.SITE_TEXT = {
-  eyebrow: "Heroes of the Storm",
   title1: "Jun plays",
   title2: "Heroes",
   title3: "live on Twitch",
   intro:
-    "Ranked games, talent picks and drafts explained as they happen. My tier list is the same one the stream overlay uses, so it updates when I change it on stream.",
+    "My Heroes of the Storm tier list and builds, plus ranked games, talent picks and drafts explained live. The tier list is the one my stream overlay uses, so it changes the moment I save it on stream.",
   twitch_button: "Watch on Twitch",
   twitch_follow_button: "Follow on Twitch", // the same button while I'm offline
 
@@ -18,13 +17,20 @@ window.SITE_TEXT = {
 
   // Home page cards
   card_tierlist_title: "Tier list",
-  card_tierlist_text: "My ranked tier list with counters, synergy and win rates for every hero.",
+  card_tierlist_text:
+    "Every hero ranked S to D, with counters, synergy and win rates. Changes on stream show up here right away.",
   card_maker_title: "Make your own",
-  card_maker_text: "Your own tier list or talent build, ready to share.",
+  card_maker_text: "Rank heroes or pick talents your way, then share it with one link.",
   card_overlay_title: "Stream overlay",
-  card_overlay_text: "Live talents, rank, win streak and a draft banner for your stream.",
+  card_overlay_text: "The one on my stream, free for yours.",
+
+  // Home page: the block at the bottom, and the line under JunHotS in the footer
+  close_title: "Watch the next ranked game live",
+  close_text: "Tier list changes, drafts and talent picks happen on stream first.",
+  footer_about: "Heroes of the Storm tier list, builds and live games.",
+
   card_builds_title: "Builds",
-  card_builds_text: "Talents for every hero, my builds to copy into the game, and your own.",
+  card_builds_text: "Builds for every hero, with notes on the situational talents. Copy one into the game in a click.",
 
   builds_title: "Builds",
   builds_text:

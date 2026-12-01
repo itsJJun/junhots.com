@@ -52,10 +52,6 @@
         gap: 18px;
         justify-items: start;
       }
-      .eyebrow {
-        font-size: 13px;
-        color: var(--muted);
-      }
       h1 {
         margin: 0;
         font-size: clamp(36px, 6vw, 56px);
@@ -280,7 +276,7 @@
         overflow: hidden;
         transition:
           border-color 0.15s,
-          transform 0.15s;
+          transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .c-tier {
         grid-area: tier;
@@ -759,7 +755,7 @@
         position: absolute;
         right: 14px;
         top: 4px;
-        font: 11.5px var(--mono);
+        font: 12px var(--sans);
         color: #6f6560;
         pointer-events: none;
         transition: opacity 0.3s;
@@ -1394,6 +1390,158 @@
           flex: 0 1 auto;
         }
       }
+      /* Stream overlay card: what the overlay shows, as plain rows beside the picture */
+      .c-overlay .txt {
+        padding: 24px 28px;
+      }
+      .ov-rows {
+        margin: 18px 0 0;
+        display: grid;
+      }
+      .ov-rows div {
+        display: grid;
+        grid-template-columns: 76px 1fr;
+        gap: 12px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .ov-rows dt {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .ov-rows dd {
+        margin: 0;
+        color: var(--muted);
+      }
+      .card p.ov-req {
+        font-size: 12.5px;
+        margin-top: 14px;
+      }
+      /* Buttons and cards answer a press */
+      a.card:active {
+        transform: translateY(-1px) scale(0.99);
+      }
+      .btn,
+      .mk a {
+        transition:
+          transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+          background-color 0.15s,
+          border-color 0.15s,
+          color 0.15s;
+      }
+      .btn:active,
+      .mk a:active {
+        transform: scale(0.97);
+      }
+      /* In a narrow desktop window the YouTube peek pushed the page sideways (phones never show it) */
+      @media (max-width: 640px) {
+        .peek {
+          display: none;
+        }
+      }
+      /* The ending */
+      .close {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-top: 56px;
+        padding: 32px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .close h2 {
+        margin: 0;
+        font: 600 26px/1.15 var(--display);
+        letter-spacing: -0.02em;
+      }
+      .close p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .close p a {
+        color: var(--accent);
+      }
+      .close-btns {
+        display: flex;
+        gap: 10px;
+        flex: none;
+      }
+      /* Footer in groups */
+      footer.foot {
+        display: block;
+      }
+      .foot-cols {
+        display: grid;
+        grid-template-columns: 2fr repeat(4, 1fr);
+        gap: 24px;
+      }
+      .foot-cols h3 {
+        margin: 0 0 10px;
+        font: 500 12px var(--sans);
+        color: var(--muted);
+      }
+      .foot-cols a,
+      footer .foot-cols .social a {
+        display: block;
+        padding: 4px 0;
+        color: var(--text);
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .foot-cols a:hover {
+        color: var(--accent);
+      }
+      footer .foot-cols .social {
+        display: block;
+      }
+      .foot-brand b {
+        display: block;
+        font: 700 18px var(--display);
+        margin-bottom: 8px;
+      }
+      .foot-brand span {
+        display: block;
+        max-width: 26ch;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .foot-legal {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 32px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      @media (max-width: 760px) {
+        .close {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 24px;
+        }
+        .close-btns {
+          flex-direction: column;
+        }
+        .close-btns .btn {
+          justify-content: center;
+          height: 44px;
+        }
+        .foot-cols {
+          grid-template-columns: 1fr 1fr;
+        }
+        .foot-brand {
+          grid-column: 1 / -1;
+        }
+        .foot-legal {
+          flex-direction: column;
+        }
+      }
     </style>
     <script src="/nav.js" defer></script>
   </head>
@@ -1427,7 +1575,6 @@
       <header class="hero">
         <div class="hero-txt">
           <a class="whatsnew" href="/updates/" data-latest="all" hidden></a>
-          <div class="eyebrow" data-edit="eyebrow">Heroes of the Storm</div>
           <h1>
             <span data-edit="title1">Jun plays</span> <em data-edit="title2">Heroes</em>
             <span data-edit="title3">live on Twitch</span>
@@ -1524,21 +1671,77 @@
           ><div class="pic"><img src="/img/previews/overlay-talents.webp?v=2" alt="Stream overlay in a game" /></div>
           <div class="txt">
             <b><span data-edit="card_overlay_title">Stream overlay</span><span class="arr">→</span></b>
-            <p data-edit="card_overlay_text">Live talents, rank, win streak and a draft banner for your stream.</p>
+            <p data-edit="card_overlay_text">The one on my stream, free for yours.</p>
+            <dl class="ov-rows">
+              <div>
+                <dt>Talents</dt>
+                <dd>show as you pick them</dd>
+              </div>
+              <div>
+                <dt>Rank</dt>
+                <dd>badge, win streak and today's record</dd>
+              </div>
+              <div>
+                <dt>Draft</dt>
+                <dd>each team's edge before the game</dd>
+              </div>
+            </dl>
+            <p class="ov-req">Windows · OBS browser source</p>
           </div></a
         >
       </section>
 
-      <footer>
-        <span data-edit="footer_left">© 2026 Jun · junhots.com</span>
-        <span class="social"
-          ><a href="/updates/">Updates</a
-          ><a href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener">Twitch</a
-          ><a href="https://www.youtube.com/@junhots" target="_blank" rel="noopener">YouTube</a
-          ><a href="https://x.com/junhots_" target="_blank" rel="noopener">X</a
-          ><a href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Discord</a></span
-        >
-        <span data-edit="footer_right">Not affiliated with Blizzard Entertainment</span>
+      <!-- The page's ending: one last way in for someone who scrolled all the way down -->
+      <section class="close" aria-labelledby="close-h">
+        <div>
+          <h2 id="close-h" data-edit="close_title">Watch the next ranked game live</h2>
+          <p>
+            <span data-edit="close_text">Tier list changes, drafts and talent picks happen on stream first.</span>
+            <a href="/schedule/">See the schedule</a>
+          </p>
+        </div>
+        <div class="close-btns">
+          <a class="btn live" href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener"
+            ><span class="dot"></span><span data-edit="twitch_follow_button">Follow on Twitch</span></a
+          >
+          <a class="btn" href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Join the Discord</a>
+        </div>
+      </section>
+
+      <!-- Footer links in groups. nav.js adds Feedback to the Stream group (it looks for footer .social). -->
+      <footer class="foot">
+        <div class="foot-cols">
+          <div class="foot-brand">
+            <b>JunHotS</b><span data-edit="footer_about">Heroes of the Storm tier list, builds and live games.</span>
+          </div>
+          <div>
+            <h3>Heroes</h3>
+            <a href="/tierlist/">Tier list</a><a href="/builds/">Builds</a><a href="/draft/">Draft helper</a
+            ><a href="/patch-notes/">Patch notes</a>
+          </div>
+          <div>
+            <h3>Make your own</h3>
+            <a href="/tierlist-maker/">Tier list</a><a href="/builds/?make">Build</a
+            ><a href="/overlay/">Stream overlay</a>
+          </div>
+          <div>
+            <h3>Stream</h3>
+            <div class="social">
+              <a href="/schedule/">Schedule</a><a href="/games/">Match history</a><a href="/updates/">Updates</a>
+            </div>
+          </div>
+          <div>
+            <h3>Follow</h3>
+            <a href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener">Twitch</a
+            ><a href="https://www.youtube.com/@junhots" target="_blank" rel="noopener">YouTube</a
+            ><a href="https://x.com/junhots_" target="_blank" rel="noopener">X</a
+            ><a href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Discord</a>
+          </div>
+        </div>
+        <div class="foot-legal">
+          <span data-edit="footer_left">© 2026 Jun · junhots.com</span>
+          <span data-edit="footer_right">Not affiliated with Blizzard Entertainment</span>
+        </div>
       </footer>
     </div>
 
