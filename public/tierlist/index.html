@@ -251,12 +251,21 @@
         min-width: 0;
         background: var(--surface);
       }
+      .heroes {
+        column-gap: 4px;
+      }
       .hero-card {
         all: unset;
         cursor: pointer;
-        width: 56px;
+        width: 60px;
         text-align: center;
         border-radius: 6px;
+      }
+      .hero-card .port {
+        display: block;
+        width: 56px;
+        margin: 0 auto;
+        transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .hero-card img {
         display: block;
@@ -272,6 +281,7 @@
         font-size: 11px;
         line-height: 1.2;
         color: var(--text);
+        letter-spacing: -0.01em;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -288,6 +298,20 @@
       .hero-card:focus-visible {
         outline-offset: 3px;
       }
+      /* hover: the portrait lifts a little; press: it gives (mouse only, so phones don't get stuck lifted) */
+      @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        .hero-card:hover .port {
+          transform: translateY(-2px);
+        }
+        .hero-card:active .port {
+          transform: scale(0.97);
+        }
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .hero-card:hover img {
+          filter: brightness(1.1);
+        }
+      }
       .good {
         color: var(--good);
       }
@@ -300,6 +324,14 @@
       .empty {
         color: var(--muted);
         font-size: 13px;
+      }
+      /* a tier with no hero for this role or map: a slim row, not a tall empty box */
+      .row:has(.heroes > .empty) {
+        min-height: 44px;
+      }
+      .row:has(.heroes > .empty) .tier {
+        font-size: 16px;
+        opacity: 0.6;
       }
 
       .detail {
@@ -680,6 +712,14 @@
         color: var(--muted);
         font-size: 13px;
       }
+      .rel > div:has(> .none) {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .rel > div:has(> .none) h3 {
+        margin: 0;
+      }
       .updated {
         margin-top: 12px;
         font-size: 12px;
@@ -701,12 +741,13 @@
       .moved .when {
         margin-right: 4px;
       }
-      .moved .when b {
+      .hint .when b {
         color: var(--text);
         font-weight: 500;
       }
-      .moved .when.since b:last-child {
+      .moved .when.since {
         color: var(--accent);
+        font-weight: 500;
       }
       .moved .chip {
         gap: 6px;
@@ -778,14 +819,48 @@
 
       @media (max-width: 520px) {
         .row {
-          grid-template-columns: 44px 1fr;
+          grid-template-columns: 36px 1fr;
         }
-        .hero-card,
+        .tier {
+          font-size: 20px;
+        }
+        .heroes {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 8px 2px;
+          padding: 10px 6px;
+        }
+        .hero-card {
+          width: auto;
+          min-width: 0;
+        }
+        .hero-card .port,
         .hero-card img {
-          width: 48px;
+          width: 50px;
         }
         .hero-card img {
-          height: 48px;
+          height: 50px;
+        }
+        .heroes .empty {
+          grid-column: 1 / -1;
+        }
+        /* role tabs: just the icon (the picked one keeps its name), so they fit one line */
+        .controls {
+          justify-content: space-between;
+        }
+        .controls #map {
+          flex: 1 0 100%;
+        }
+        .controls #map .mp,
+        .controls #map .mp-btn {
+          display: flex;
+          width: 100%;
+        }
+        .rtab[aria-pressed="false"] .rl {
+          display: none;
+        }
+        .rtab {
+          padding: 0 10px;
         }
       }
     </style>
@@ -830,7 +905,9 @@
         </div>
       </header>
       <div class="hintrow">
-        <p class="hint">Click a hero to see counters, synergy and win rate.</p>
+        <p class="hint">
+          <span class="when" id="when"></span><span id="howto">Click a hero for counters, synergy and builds.</span>
+        </p>
         <div class="views" role="group" aria-label="Whose tier list">
           <button class="tab" data-view="mine" aria-pressed="true">My list</button
           ><button
@@ -887,6 +964,8 @@
       const img = tierImg;
       const esc = (s) =>
         String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      // Names too long for a 60px card (the full name is in the popup and on hover)
+      const SHORT = { lostvikings: "Vikings", sgthammer: "Hammer", thebutcher: "Butcher" };
       const wrOf = (id) => TL.winrates?.rates?.[id]?.wr;
       const wrClass = (v) => (v == null ? "mid" : v >= 51 ? "good" : v < 49 ? "bad" : "mid");
       const wrText = (v) => (v == null ? "" : v.toFixed(1) + "%");
@@ -923,8 +1002,9 @@
           .filter((id) => byId[id] && moveOf(id))
           .sort((a, b) => TL.changes[b].at - TL.changes[a].at);
         const since = sinceVisit() && list.length;
-        const when = TL.updated
-          ? `<span class="when${since ? " since" : ""}">Updated <b>${fmtDay(TL.updated)}</b>${since ? " · <b>new since your last visit:</b>" : list.length ? " · moved this week:" : ""}</span>`
+        document.getElementById("when").innerHTML = TL.updated ? `Updated <b>${fmtDay(TL.updated)}</b> · ` : "";
+        const when = list.length
+          ? `<span class="when${since ? " since" : ""}">${since ? "New since your last visit:" : "Moved this week:"}</span>`
           : "";
         try {
           if (TL.updated) localStorage.setItem("junhots_tl_seen", TL.updated);
@@ -1048,6 +1128,8 @@
           .join("")}</div>`;
       let anchor = null; // the hero card the popup points at
       const phone = () => matchMedia("(max-width: 640px)").matches;
+      if (matchMedia("(hover: none)").matches)
+        document.getElementById("howto").textContent = "Tap a hero for counters and builds.";
       function renderDetail() {
         const box = document.getElementById("detail"),
           scrim = document.getElementById("scrim");
@@ -1157,7 +1239,7 @@
                 ? list
                     .map(
                       (h) =>
-                        `<button class="hero-card${h.id === selected ? " sel" : ""}" data-hero="${h.id}"><span class="port"><img src="${img(h.id)}" alt="" loading="lazy">${roleIcon(h.grole, "rb")}${
+                        `<button class="hero-card${h.id === selected ? " sel" : ""}" data-hero="${h.id}"${SHORT[h.id] ? ` title="${esc(h.name)}"` : ""}><span class="port"><img src="${img(h.id)}" alt="" loading="lazy">${roleIcon(h.grole, "rb")}${
                           combosOf(TL, h.id).length
                             ? `<i class="cb" title="Power combo with ${esc(
                                 combosOf(TL, h.id)
@@ -1166,7 +1248,7 @@
                                   .join(", "),
                               )}">${LINK_ICON}</i>`
                             : ""
-                        }${((m) => (m && map === "Overall" && view !== "community" ? `<i class="mv" style="--c:var(--${m.up ? "good" : "bad"})" title="${m.from ? `Moved ${m.up ? "up" : "down"} from ${esc(tierName(m.from))}` : "New"} on ${fmtDay(m.at)}">${arrow(m.up)}</i>` : ""))(moveOf(h.id))}${((c) => (view === "compare" && c && c !== tierOf(h.id) ? ((t) => `<i class="cbd" style="--c:${PALETTE[t.color % PALETTE.length]}" title="Community: ${esc(t.name)} tier">${esc(t.name)}</i>`)(TL.tiers.find((x) => x.id === c)) : ""))(commTier(h.id))}</span><span>${esc(h.name)}</span><div class="wr ${wrClass(wrOf(h.id))}">${wrText(wrOf(h.id))}</div></button>`,
+                        }${((m) => (m && map === "Overall" && view !== "community" ? `<i class="mv" style="--c:var(--${m.up ? "good" : "bad"})" title="${m.from ? `Moved ${m.up ? "up" : "down"} from ${esc(tierName(m.from))}` : "New"} on ${fmtDay(m.at)}">${arrow(m.up)}</i>` : ""))(moveOf(h.id))}${((c) => (view === "compare" && c && c !== tierOf(h.id) ? ((t) => `<i class="cbd" style="--c:${PALETTE[t.color % PALETTE.length]}" title="Community: ${esc(t.name)} tier">${esc(t.name)}</i>`)(TL.tiers.find((x) => x.id === c)) : ""))(commTier(h.id))}</span><span>${esc(SHORT[h.id] || h.name)}</span><div class="wr ${wrClass(wrOf(h.id))}">${wrText(wrOf(h.id))}</div></button>`,
                     )
                     .join("")
                 : '<span class="empty">None</span>'
@@ -1226,7 +1308,7 @@
       );
       document.getElementById("roletabs").innerHTML = ROLES.map(
         (r) =>
-          `<button class="tab rtab" data-role="${r}" aria-pressed="false" title="${r}">${roleIcon(r)}${ROLE_SHORT(r)}</button>`,
+          `<button class="tab rtab" data-role="${r}" aria-pressed="false" title="${r}" aria-label="${r}">${roleIcon(r)}<span class="rl">${ROLE_SHORT(r)}</span></button>`,
       ).join("");
       document.querySelectorAll("button.tab[data-role]").forEach((b) =>
         b.addEventListener("click", () => {
