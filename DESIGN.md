@@ -35,6 +35,7 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
 | Task | Skill |
 |---|---|
 | Layout, alignment, cards, type, page weight, words on the page | `taste-skill` |
+| Reviewing or refining a page that exists: critique, audit, polish, quieter, distill, bolder, clarify, harden, adapt | `impeccable` (e.g. `/impeccable critique the draft helper`) |
 | Building one animation or transition | `animate`, with `emil-design-eng` for component details (press, hover, popovers, tooltips) |
 | Several things moving together (lists, swaps, entrances) | `choreograph` |
 | Checking motion you wrote | `review-animations` (type `/review-animations`) |
@@ -51,14 +52,22 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
 
 ## When the skills disagree
 
-The site's existing value wins over both. Past that, `taste-skill` leads on layout, cards and words,
-and Emil Kowalski's skills lead on motion numbers and interaction details. Known differences:
+The site's existing value wins over all three. Past that: `taste-skill` leads on layout, cards and
+words; Emil Kowalski's skills lead on motion and interaction details; `impeccable` leads on reviewing
+and refining what already exists. Known differences:
 
-- Easing: use the site's curve above, not either skill's own.
+- Easing: use the site's curve above, not any skill's own.
 - Button press: Emil uses `scale(0.97)`, Taste `scale(.985)` plus 1px down. Match what nearby
   buttons on the page already do.
 - Card edges: Emil prefers a soft shadow, Taste and the site use a hairline border. Keep the border.
-- Entrances: both say nothing fades in on scroll. Taste's required hero entrance and dealt moments are
+- Shadows: Taste allows a hard zero-blur offset shadow, Impeccable refuses it outside a
+  neobrutalist look. Don't use one here.
+- What may move: Taste and Emil keep motion to transform and opacity; Impeccable also allows blur,
+  clip-path and masks. Allowed when smooth, but never backdrop-filter glass (no glassmorphism).
+- Cards: Impeccable calls same-size icon-heading-text cards "the lazy container"; the site's hero
+  art cards, build cards and tier tiles carry real content and stay.
+- Labels above headings: Impeccable bans the small "eyebrow" label over a heading. Don't add new ones.
+- Entrances: all three say nothing fades in on scroll. Taste's required hero entrance and dealt moments are
   for marketing pages; skip them here.
 
 <!-- learn-taste adds new rules below, under the section they belong to. -->
