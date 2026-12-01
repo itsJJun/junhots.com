@@ -178,6 +178,28 @@
         font-weight: 500;
         line-height: 1;
       }
+      /* Phones: four across instead of three, so all heroes take about half the scrolling */
+      @media (max-width: 560px) {
+        .grid {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 7px;
+        }
+        .pick {
+          padding: 0 6px 7px;
+          font-size: 11.5px;
+          border-radius: 8px;
+          overflow-wrap: anywhere;
+        }
+        .pick .has {
+          font-size: 10px;
+        }
+        .pick .port .rb {
+          top: 4px;
+          right: 4px;
+          transform: scale(0.85);
+          transform-origin: top right;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         .pick,
         .pick .port img {
@@ -982,6 +1004,12 @@
       .tal:hover {
         border-color: #4a413c;
       }
+      /* all: unset drops the site's focus ring, so put it back for keyboard users */
+      .tal:focus-visible,
+      .altbtn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
       .tal .ic {
         grid-row: span 2;
         align-self: start;
@@ -1477,10 +1505,30 @@
           flex-wrap: nowrap;
         }
       }
-      .who .role .tierx {
-        margin-left: 10px;
-        padding-left: 10px;
+      /* Role, tier, win rate, my games: each item stays whole on phones ("My / games" split before),
+         and the divider of an item that wraps to a new line is clipped off. */
+      .who .role {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 2px;
+        margin-left: -11px;
+        clip-path: inset(-6px -6px -6px 1px);
+      }
+      .who .role > span,
+      .who .role #tierx > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        padding: 0 10px;
         border-left: 1px solid var(--line);
+      }
+      .who .role #tierx {
+        display: contents;
+      }
+      .who .role #tierx > span {
+        display: inline-block;
       }
       .who .role .tierx b {
         color: var(--text);
@@ -1656,8 +1704,7 @@
         border: 1px solid #3d3531;
         border-bottom: 0;
         border-radius: 12px 12px 0 0;
-        background: rgba(26, 23, 22, 0.96);
-        backdrop-filter: blur(8px);
+        background: #1a1716;
         box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
         display: grid;
         grid-template-columns: auto 1fr auto;
@@ -2050,13 +2097,16 @@
               .map(([b, i]) => buildCard(b, "jun-" + i))
               .join("")}</div>`
           : `<div class="none">No build from Jun for ${esc(hero.name)} yet. Make your own below.</div>`;
-        const youHtml = `<h2 class="sec"><span>Your saved builds</span> <small>Kept in this browser on this device. Use Copy share link to keep one anywhere.</small></h2>
-    ${you.length ? `<div class="builds">${you.map((b, i) => buildCard(b, "you-" + i)).join("")}</div>` : `<div class="none">Nothing saved for ${esc(hero.name)} yet. Make a build below, name it and press Save.</div>`}`;
+        // Empty: one line under the heading instead of a dashed box about nothing
+        const youHtml = you.length
+          ? `<h2 class="sec"><span>Your saved builds</span> <small>Kept in this browser on this device. Use Copy share link to keep one anywhere.</small></h2>
+    <div class="builds">${you.map((b, i) => buildCard(b, "you-" + i)).join("")}</div>`
+          : `<h2 class="sec"><span>Your saved builds</span> <small>None for ${esc(hero.name)} yet. Pick talents below, name it and press Save. Kept in this browser only.</small></h2>`;
         app.innerHTML = `
     <a class="back" href="#">← All heroes</a>
     <section class="top">
       <img class="art" src="/img/art/${id}.webp" alt="" onerror="this.remove()">
-      <div class="who"><img src="${portrait(id)}" alt=""><h1>${esc(hero.name)}</h1><div class="title">${esc(hero.title)}</div><div class="role">${roleIcon(byId[id].grole)} ${esc(byId[id].grole)}<span id="tierx"></span></div></div>
+      <div class="who"><img src="${portrait(id)}" alt=""><h1>${esc(hero.name)}</h1><div class="title">${esc(hero.title)}</div><div class="role"><span>${roleIcon(byId[id].grole)} ${esc(byId[id].grole)}</span><span id="tierx"></span></div></div>
       <div class="abrow">${hero.abilities
         .map((a, i) => [a, i])
         .sort((x, y) => ORDER.indexOf(x[0].key) - ORDER.indexOf(y[0].key))
@@ -2074,7 +2124,7 @@
     ${MAKE ? (jun.length ? `<details class="junfold"><summary>Jun's builds <small>${jun.length} for ${esc(hero.name)}, tap to look or start from one</small></summary>${junHtml}</details>` : "") : `<h2 class="sec">Jun's builds</h2>${junHtml}`}
     ${!MAKE || you.length ? youHtml : ""}
 
-    <h2 class="sec"><span>${MAKE ? "Make your build" : "Talents"}</span> <small>Click one talent per level to make your build. Tap <span class="sitkey">Situational</span> on other talents in the same level to mark them as swaps. Light blue numbers grow with level.<span class="mysnote" id="mysnote"></span></small></h2>
+    <h2 class="sec"><span>${MAKE ? "Make your build" : "Talents"}</span> <small>Pick one talent per level for your build; <span class="sitkey">Situational</span> marks a swap. Light blue numbers grow with level.<span class="mysnote" id="mysnote"></span></small></h2>
     <div id="tiers">${LEVELS.map(
       (L, r) => `
       <div class="tier" data-tier="${r}"><div class="lvl">Level<b>${L}</b></div><div class="cards">${(hero.talents[L] || []).map((t, i) => `<div class="talw">${card(t, `data-row="${r}" data-i="${i + 1}" aria-pressed="false"`, "button", i + 1)}<button class="altbtn" data-alt="${r}-${i + 1}" aria-pressed="false" title="Situational: take this instead of your pick when the game calls for it" hidden>Situational</button></div>`).join("")}</div></div>`,
@@ -2148,7 +2198,7 @@
         if (note)
           note.textContent =
             list.length >= MYSTATS_MIN
-              ? ` Bottom of each talent: how often Jun picks it in his ${list.length} ranked games on ${hero.name}, and his win rate with it.`
+              ? ` Under each talent: Jun's pick rate in ${list.length} ranked games, and his win rate.`
               : "";
         if (list.length < MYSTATS_MIN) return;
         LEVELS.forEach((L, r) => {
