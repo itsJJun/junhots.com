@@ -202,15 +202,43 @@ h2 small {
 .tabs:has(.tab-ind) a[aria-current="page"]::after {
   display: none;
 }
+/* "Follow on Twitch" in the top bar of every page (nav.js adds the "Follow on" part; phones and "Live now" drop it) */
 .nav-live {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--twitch);
+  color: #fff;
   font-size: 13px;
-  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-live:hover {
-  color: var(--text);
+  background: #9a5cf5;
+  color: #fff;
+}
+.nav-live:active {
+  transform: scale(0.97);
+}
+.nav-live .dot.off {
+  background: rgba(255, 255, 255, 0.55);
+}
+.nav-live .nl-long {
+  margin-right: -4px; /* one word space before "Twitch", not the 8px gap */
+}
+.nav-live.on .nl-long {
+  display: none;
+}
+@media (max-width: 640px) {
+  .nav-live .nl-long {
+    display: none;
+  }
 }
 
 .btn {
@@ -409,7 +437,8 @@ footer {
 }
 footer .social {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap; /* on a phone the links went past the screen edge */
+  gap: 8px 18px;
 }
 footer a:hover {
   color: var(--text);

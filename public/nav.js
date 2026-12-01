@@ -808,6 +808,11 @@
 (() => {
   const live = document.querySelector("nav .nav-live");
   if (!live) return;
+  // "Twitch" reads "Follow on Twitch" on wide screens (site.css hides the first part on phones and while live)
+  if (!live.querySelector(".nl-long"))
+    live.lastChild.before(
+      Object.assign(document.createElement("span"), { className: "nl-long", textContent: "Follow on " }),
+    );
   const home = location.pathname === "/";
   const css = document.createElement("style");
   css.textContent = `
