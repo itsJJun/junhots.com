@@ -159,8 +159,8 @@
     ["Tier list", "/tierlist/", "Jun's ranked tier list"],
     ["Builds", "/builds/", "Talent builds for every hero"],
     ["Draft helper", "/draft/", "Best picks against the enemy team"],
-    ["Match history", "/games/", "My recent ranked games"],
-    ["Stream schedule", "/schedule/", "When I'm live, in your time zone"],
+    ["Match history", "/games/", "Recent ranked games"],
+    ["Stream schedule", "/schedule/", "Stream times, in your time zone"],
     ["Make a tier list", "/tierlist-maker/", "Rank every hero and share it"],
     ["Make a build", "/builds/?make", "Pick a hero, make a talent build"],
     ["Overlay", "/overlay/", "The stream overlay"],
@@ -846,7 +846,7 @@
   if (!home)
     window.jhLive.then(async (tw) => {
       if (!tw) {
-        live.title = "Follow me on Twitch";
+        live.title = "Follow on Twitch";
         return;
       }
       dot?.classList.remove("off");

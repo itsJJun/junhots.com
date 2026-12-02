@@ -832,7 +832,7 @@
         <div>
           <h1 data-edit="draft_title">Draft helper</h1>
           <p class="sub" data-edit="draft_text">
-            Add the bans and picks so far and get the best picks for your team, from my tier list, counters and win
+            Add the bans and picks so far and get the best picks for your team, from the tier list, counters and win
             rates.
           </p>
         </div>
@@ -907,9 +907,9 @@
                 class="tab"
                 id="mineTog"
                 aria-pressed="false"
-                title="Only heroes I've played 5+ times in ranked, ranked by draft edge plus my own win rate on them"
+                title="Only heroes Jun has played 5+ times in ranked, ranked by draft edge plus Jun's win rate on them"
               >
-                Heroes I play
+                Jun's heroes
               </button>
             </div>
           </div>
@@ -1128,7 +1128,7 @@
             const after = ban ? 100 - edge(draft.ally, team).pct : edge(team, draft.enemy).pct;
             return {
               id: h.id,
-              // With "Heroes I play" on: half a point of edge for each point my win rate on the hero beats my usual one
+              // With "Jun's heroes" on: half a point of edge for each point my win rate on the hero beats my usual one
               adv: mine ? after + 50 * (myRate(h.id) - mineBase) : after,
               after: M.shown(after),
               t: tierId(h.id),
@@ -1141,14 +1141,14 @@
         const top = list.slice(0, ban ? 6 : 8);
         const myRec = (id) =>
           mine && MINE[id]
-            ? ` · <i class="me" title="My ranked games on this hero">me ${MINE[id][1]}–${MINE[id][0] - MINE[id][1]}</i>`
+            ? ` · <i class="me" title="Jun's ranked games on this hero">Jun ${MINE[id][1]}–${MINE[id][0] - MINE[id][1]}</i>`
             : "";
         document.getElementById("for").textContent = draft.map === "Overall" ? "Any map" : draft.map;
         document.getElementById("note").textContent = ban
           ? `The heroes that would help the enemy most against your team, with the enemy's edge if they picked one (now ${100 - Math.round(now)}%).`
           : mine
-            ? `Heroes I've played ${MINE_MIN}+ times in ranked, ranked by your team's edge with each (now ${Math.round(now)}%) plus how well I do on them.`
-            : `Your team's edge with each hero (now ${Math.round(now)}%), from my tiers (per map), win rates, counters, "good with", power combos and team comp. A guide, not a promise: play what you're good at.`;
+            ? `Heroes Jun has played ${MINE_MIN}+ times in ranked, ranked by your team's edge with each (now ${Math.round(now)}%) plus Jun's win rate on them.`
+            : `Your team's edge with each hero (now ${Math.round(now)}%), from the tier list (per map), win rates, counters, "good with", power combos and team comp. A guide, not a promise: play what you're good at.`;
         const done = full
           ? ban
             ? "Your 3 bans are in."
@@ -1168,7 +1168,7 @@
       <span class="why">${p.why.length ? p.why.map(([c, w, cls]) => `<span style="--c:${c}"${cls ? ` class="${cls}"` : ""}>${esc(w)}</span>`).join("") : `<span>${roleIcon(h.grole)} ${esc(h.grole)}</span>`}</span><span class="adv${ban ? " ban" : p.after < 50 ? " low" : ""}" title="${ban ? "The enemy's edge if they pick it" : "Your team's edge with this hero"}">${p.after}%<small>${ban ? "their edge" : "your edge"}</small><span class="act">${ban ? "Click to ban" : "Click to pick"}</span></span><a class="bl" href="/builds/${p.id}">Builds ›</a></div>`;
                 })
                 .join("")
-            : `<div class="empty">${mine ? "None of the heroes I play fit here. Switch off Heroes I play to see all." : "No heroes left for this role."}</div>`;
+            : `<div class="empty">${mine ? "None of Jun's heroes fit here. Switch off Jun's heroes to see all." : "No heroes left for this role."}</div>`;
         document.querySelectorAll(".why .ri").forEach((s) => {
           s.style.width = s.style.height = "12px";
           s.style.verticalAlign = "-2px";
@@ -1200,7 +1200,7 @@
         ["ally", "Your team", "good"],
         ["aban", "Your bans", "good"],
       ];
-      // "Heroes I play": only heroes I've played MINE_MIN+ times (my uploaded ranked games), ranked by the draft edge
+      // "Jun's heroes": only heroes I've played MINE_MIN+ times (my uploaded ranked games), ranked by the draft edge
       // plus my own win rate on them (pulled toward my usual win rate when it's from few games).
       const MINE_MIN = 5;
       let MINE = null,

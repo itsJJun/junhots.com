@@ -689,8 +689,13 @@
         background: currentColor;
         opacity: 0.35;
       }
+      /* A soft dark backing so a label stays readable when it lands on a building behind it */
       .map .pin b {
         font-weight: inherit;
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(18, 16, 15, 0.72);
       }
       .map .pin.on,
       .map .pin:focus-visible {
@@ -1072,8 +1077,93 @@
         border-radius: 3px;
         background: var(--c);
       }
+      /* Phones: the tier list comes right after the intro and the island moves down near the end.
+   The hero and the cards hand their children to .wrap (display: contents) so they can be reordered. */
+      .ex-cap {
+        display: none;
+      }
+      @media (max-width: 720px) {
+        .wrap {
+          display: flex;
+          flex-direction: column;
+        }
+        .wrap > * {
+          order: 20;
+        }
+        .wrap > nav {
+          order: 0;
+        }
+        .hero,
+        .cards {
+          display: contents;
+        }
+        .hero-txt {
+          order: 1;
+          padding-top: 40px;
+          margin-bottom: 28px;
+        }
+        .c-tier {
+          order: 2;
+          margin-bottom: 16px;
+        }
+        .games {
+          order: 3;
+        }
+        .c-builds,
+        .c-maker {
+          order: 4;
+          margin-bottom: 16px;
+        }
+        .c-overlay {
+          order: 5;
+        }
+        .hero.has-map .map-hint {
+          display: none;
+        }
+        .hero.has-map .ex-cap {
+          display: block;
+          order: 6;
+          margin-top: 48px;
+          padding-top: 32px;
+          border-top: 1px solid var(--line);
+        }
+        .ex-cap h2 {
+          margin: 0 0 6px;
+          font: 600 22px/1.2 var(--display);
+          letter-spacing: -0.02em;
+        }
+        .ex-cap p {
+          margin: 0;
+          color: var(--muted);
+        }
+        .fan,
+        .map {
+          order: 7;
+        }
+        .close {
+          order: 8;
+        }
+        .foot {
+          order: 9;
+        }
+      }
       .g.loss img {
         filter: saturate(0.55) brightness(0.8);
+      }
+      /* W or L on each game, so the result never rests on green vs red alone (colour-blind visitors) */
+      .g .wl {
+        position: absolute;
+        right: 4px;
+        bottom: 10px;
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        background: var(--c);
+        color: #12100f;
+        font: 700 12px/1 var(--mono);
+        pointer-events: none;
       }
       .g:hover img,
       .g:focus-visible img,
@@ -1283,7 +1373,11 @@
         border-radius: 50%;
         background: var(--good);
       }
+      /* Losses are a short dash, wins a dot: the shape tells them apart, not just the colour */
       .nx .rec .d.l {
+        width: 9px;
+        height: 3px;
+        border-radius: 2px;
         background: var(--bad);
       }
       .nx .rec b + .d,
@@ -1580,8 +1674,8 @@
             <span data-edit="title3">live on Twitch</span>
           </h1>
           <p class="lead" data-edit="intro">
-            Ranked games, talent picks and drafts explained as they happen. My tier list is the same one the stream
-            overlay uses, so it updates when I change it on stream.
+            Ranked games, talent picks and drafts explained as they happen. The tier list is the same one the stream
+            overlay uses, so it updates the moment it changes on stream.
           </p>
           <div class="cta">
             <a class="btn live" href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener"
@@ -1615,7 +1709,11 @@
           <div class="nx" id="nextstream" aria-label="Next stream" hidden></div>
           <div class="stats" id="stats"></div>
         </div>
-        <div class="fan" id="fan" aria-label="My S tier heroes"></div>
+        <div class="ex-cap">
+          <h2>Explore the site</h2>
+          <p>Every part of the site is a building. Drag to turn the island, tap a building to go there.</p>
+        </div>
+        <div class="fan" id="fan" aria-label="S tier heroes"></div>
         <div class="map" id="map" role="navigation" aria-label="Site map">
           <span class="map-hint">drag to turn</span>
         </div>
@@ -1629,16 +1727,14 @@
         } catch {}
       </script>
 
-      <section class="games" id="games" aria-label="My recent games" hidden></section>
+      <section class="games" id="games" aria-label="Recent games" hidden></section>
 
       <section class="cards" aria-label="On this site">
         <a class="card c-tier" href="/tierlist/"
           ><div class="pic" id="tlpic"><img src="/img/previews/tierlist.webp" alt="Jun's tier list" /></div>
           <div class="txt">
             <b><span data-edit="card_tierlist_title">Tier list</span><span class="arr">→</span></b>
-            <p data-edit="card_tierlist_text">
-              My ranked tier list with counters, synergy and win rates for every hero.
-            </p>
+            <p data-edit="card_tierlist_text">Ranked tier list with counters, synergy and win rates for every hero.</p>
             <div class="meta" id="tlmeta"></div></div
         ></a>
         <a class="card c-builds" href="/builds/"
@@ -1650,7 +1746,7 @@
           </div>
           <div class="txt">
             <b><span data-edit="card_builds_title">Builds</span><span class="arr">→</span></b>
-            <p data-edit="card_builds_text">Talents for every hero, my builds to copy into the game, and your own.</p>
+            <p data-edit="card_builds_text">Talents for every hero, builds to copy into the game, and your own.</p>
           </div></a
         >
         <div class="card c-maker">
@@ -1671,7 +1767,7 @@
           ><div class="pic"><img src="/img/previews/overlay-talents.webp?v=2" alt="Stream overlay in a game" /></div>
           <div class="txt">
             <b><span data-edit="card_overlay_title">Stream overlay</span><span class="arr">→</span></b>
-            <p data-edit="card_overlay_text">The one on my stream, free for yours.</p>
+            <p data-edit="card_overlay_text">The one on stream, free for yours.</p>
             <dl class="ov-rows">
               <div>
                 <dt>Talents</dt>
@@ -1862,7 +1958,7 @@
               })
               .join("") +
             (show.length
-              ? `<div class="cap">My ${tl.tiers[0].name} tier right now · <a href="/tierlist/">see the full list</a></div>`
+              ? `<div class="cap">${tl.tiers[0].name} tier right now · <a href="/tierlist/">see the full list</a></div>`
               : "");
           const patch = (tl.winrates?.label || "").split(".").slice(0, 2).join(".");
           // Pick the card by the mouse's position across the fan, not by what's under it,
@@ -2067,13 +2163,13 @@
                 .join(""),
             });
             const box = document.getElementById("games");
-            box.innerHTML = `<div><h2>${T.games_title || "My recent games"}</h2><div class="g-rec"><span><b class="w">${w}</b>W <b class="l">${l}</b>L · last ${last.length}</span>${streak}<a class="g-all" href="/games/">All games</a></div></div>
+            box.innerHTML = `<div><h2>${T.games_title || "Recent games"}</h2><div class="g-rec"><span><b class="w">${w}</b>W <b class="l">${l}</b>L · last ${last.length}</span>${streak}<a class="g-all" href="/games/">All games</a></div></div>
       <div class="g-row">${last
         .map(
           (
             g,
             i,
-          ) => `<button class="g ${g.result}" type="button" data-i="${i}" aria-expanded="false" aria-controls="g-open" style="--c:var(--${g.result === "win" ? "good" : "bad"})"><img src="/img/heroes/${g.hero}.webp" alt="${name[g.hero]}, ${g.result}">
+          ) => `<button class="g ${g.result}" type="button" data-i="${i}" aria-expanded="false" aria-controls="g-open" style="--c:var(--${g.result === "win" ? "good" : "bad"})"><img src="/img/heroes/${g.hero}.webp" alt="${name[g.hero]}, ${g.result}"><span class="wl" aria-hidden="true">${g.result === "win" ? "W" : "L"}</span>
         <span class="tip"><b>${name[g.hero]}</b>${g.map ? g.map + "<br>" : ""}<i>${g.result === "win" ? "Win" : "Loss"}</i> · ${kit.ago(g.at)}</span></button>`,
         )
         .join("")}</div>
@@ -2157,7 +2253,7 @@
               // Twitch's own picture of the stream right now (the time in the link stops old copies)
               peek(
                 tw,
-                `<a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener"><span class="pic"><img src="https://static-cdn.jtvnw.net/previews-ttv/live_user_${ch}-640x360.jpg?t=${Math.floor(Date.now() / 60000)}" alt="My stream right now"><span class="badge"><span class="dot"></span>LIVE</span></span>
+                `<a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener"><span class="pic"><img src="https://static-cdn.jtvnw.net/previews-ttv/live_user_${ch}-640x360.jpg?t=${Math.floor(Date.now() / 60000)}" alt="The stream right now"><span class="badge"><span class="dot"></span>LIVE</span></span>
         <span class="t"><small>${esc(T.media_live || "Live now on Twitch")}</small><b>${esc(m.twitch.title || "Come say hi")}</b></span></a>`,
               );
             } else {

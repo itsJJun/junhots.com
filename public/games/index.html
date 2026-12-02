@@ -770,7 +770,7 @@
         <div>
           <h1 data-edit="history_title">Match history</h1>
           <p class="sub" data-edit="history_text">
-            Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, my talents and the
+            Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, talents and the
             draft edge.
           </p>
         </div>
@@ -1028,7 +1028,7 @@
         const col = (title, c, rows) =>
           `<div><h3 style="--c:var(--${c})"><i></i>${title}</h3>${rows.length ? rows.map((r) => row(r, c)).join("") : '<div class="none">Not enough games yet</div>'}</div>`;
         const who = F.h ? ` on ${kit.esc(kit.byId[F.h]?.name || F.h)}` : "";
-        box.innerHTML = `<div class="nb-h"><h2>Worst matchups and best allies${who}</h2><p>Heroes in ${min}+ of these ${list.length} games · my usual win rate is <b>${Math.round(base * 100)}%</b> (grey line)</p></div>
+        box.innerHTML = `<div class="nb-h"><h2>Worst matchups and best allies${who}</h2><p>Heroes in ${min}+ of these ${list.length} games · usual win rate is <b>${Math.round(base * 100)}%</b> (grey line)</p></div>
     <div class="nb-cols">${col("Toughest to play against", "bad", top(vs, true))}${col("Best teammates", "good", top(w, false))}</div>`;
         box.hidden = false;
       }
@@ -1072,7 +1072,7 @@
         const col = (title, rows) =>
           rows.length ? `<div><h3 style="--c:var(--accent)"><i></i>${title}</h3>${rows.join("")}</div>` : "";
         const who = F.h ? ` on ${kit.esc(kit.byId[F.h]?.name || F.h)}` : "";
-        box.innerHTML = `<div class="nb-h"><h2>Patches and parties${who}</h2><p>My usual win rate is <b>${Math.round(base * 100)}%</b> (grey line) · click a row to see those games</p>${F.p || F.n ? '<button class="clr" type="button">Show all</button>' : ""}</div>
+        box.innerHTML = `<div class="nb-h"><h2>Patches and parties${who}</h2><p>Usual win rate is <b>${Math.round(base * 100)}%</b> (grey line) · click a row to see those games</p>${F.p || F.n ? '<button class="clr" type="button">Show all</button>' : ""}</div>
     <div class="nb-cols">${col(
       "By patch",
       patches.map(([p, s], i) => row("p", p, i === 0 ? "NOW" : "", kit.esc(p), s, i === 0)),

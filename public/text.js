@@ -6,7 +6,7 @@ window.SITE_TEXT = {
   title2: "Heroes",
   title3: "live on Twitch",
   intro:
-    "My Heroes of the Storm tier list and builds, plus ranked games, talent picks and drafts explained live. The tier list is the one my stream overlay uses, so it changes the moment I save it on stream.",
+    "Heroes of the Storm tier list and builds, plus ranked games, talent picks and drafts explained live. The tier list is the one the stream overlay uses, so it changes the moment it's saved on stream.",
   twitch_button: "Watch on Twitch",
   twitch_follow_button: "Follow on Twitch", // the same button while I'm offline
 
@@ -22,7 +22,7 @@ window.SITE_TEXT = {
   card_maker_title: "Make your own",
   card_maker_text: "Rank heroes or pick talents your way, then share it with one link.",
   card_overlay_title: "Stream overlay",
-  card_overlay_text: "The one on my stream, free for yours.",
+  card_overlay_text: "The one on stream, free for yours.",
 
   // Home page: the block at the bottom, and the line under JunHotS in the footer
   close_title: "Watch the next ranked game live",
@@ -33,28 +33,27 @@ window.SITE_TEXT = {
   card_builds_text: "Builds for every hero, with notes on the situational talents. Copy one into the game in a click.",
 
   builds_title: "Builds",
-  builds_text:
-    "Talents and abilities for every hero. See my builds, copy them into the game, or make your own and share it.",
+  builds_text: "Talents and abilities for every hero. Copy Jun's builds into the game, or make your own and share it.",
 
   tierlist_title: "Tier list",
-  tierlist_text: "My picks for ranked. Type !tierlist in chat to see it on stream.",
+  tierlist_text: "Ranked picks for every hero. Type !tierlist in chat to see it on stream.",
 
   draft_title: "Draft helper",
   draft_text:
-    "Add the bans and picks so far and get the best picks for your team, from my tier list, counters and win rates.",
+    "Add the bans and picks so far and get the best picks for your team, from the tier list, counters and win rates.",
 
   // Home page: my last games, sent by the overlay when a match ends
-  games_title: "My recent games",
+  games_title: "Recent games",
   history_title: "Match history",
   history_text:
-    "Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, my talents and the draft edge.",
+    "Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, talents and the draft edge.",
 
   updates_title: "Updates",
-  updates_text: "Everything new on my stream overlay and on junhots.com, newest first.",
+  updates_text: "Everything new on the stream overlay and on junhots.com, newest first.",
 
   overlay_title: "Stream overlay",
   overlay_text:
-    "The overlay you see on my stream: live talents, rank and streak, a draft banner at match start and my tier list on screen when chat asks. Other streamers asked for it, so I'm getting it ready to share.",
+    "The overlay you see on stream: live talents, rank and streak, a draft banner at match start and the tier list on screen when chat asks. Other streamers asked for it, so it's being made ready to share.",
   overlay_badge: "Download coming soon",
   feature1_title: "Live talents",
   feature1_text:
@@ -67,14 +66,14 @@ window.SITE_TEXT = {
     "When the match loads, a tab under each health bar shows that hero's tier and win rate, and the box under the score shows who has the better draft.",
   feature4_title: "Tier list on stream",
   feature4_text:
-    "When chat types !tierlist between games, my tier list pops up on stream for a few seconds. Viewers can ask for a map or a role.",
+    "When chat types !tierlist between games, the tier list pops up on stream for a few seconds. Viewers can ask for a map or a role.",
   feature5_title: "Chat commands",
   feature5_text: "The overlay answers in Twitch chat with your own wording. Each command has its own on/off switch.",
   feature6_title: "Tier list editor",
   feature6_text:
     "Drag heroes into tiers, per map if you like. One Save updates the overlay, the chat replies and junhots.com.",
   cta_title: "Want it on your stream?",
-  cta_text: "I'm cleaning it up so anyone can set it up in a few minutes. Join the Discord to hear when it's ready.",
+  cta_text: "It's being cleaned up so anyone can set it up in a few minutes. Join the Discord to hear when it's ready.",
 
   footer_left: "© 2026 Jun · junhots.com",
   footer_right: "Not affiliated with Blizzard Entertainment",

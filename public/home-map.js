@@ -22,7 +22,7 @@ function start(THREE) {
       name: "Tier list",
       color: "#ff7a59",
       url: "/tierlist/",
-      desc: "Every hero from S to D, the same list my stream overlay uses.",
+      desc: "Every hero from S to D, the same list the stream overlay uses.",
     },
     {
       id: "builds",
@@ -43,7 +43,7 @@ function start(THREE) {
       name: "Match history",
       color: "#7be0a1",
       url: "/games/",
-      desc: "My ranked games with talents, awards and results.",
+      desc: "Ranked games with talents, awards and results.",
     },
     {
       id: "patch",
@@ -57,14 +57,14 @@ function start(THREE) {
       name: "Schedule",
       color: "#ffe27a",
       url: "/schedule/",
-      desc: "When I go live next. The clock shows your time.",
+      desc: "When the next stream starts. The clock shows your time.",
     },
     {
       id: "overlay",
       name: "Overlay",
       color: "#f26a4b",
       url: "/overlay/",
-      desc: "My stream overlay: talents, rank, streak and draft banner.",
+      desc: "The stream overlay: talents, rank, streak and draft banner.",
     },
   ];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

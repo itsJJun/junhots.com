@@ -202,7 +202,7 @@
         : "";
       const who = mine
         ? ""
-        : `<span class="gc-who" style="--c:var(--${ally ? "good" : "bad"})">${ally ? "My team" : "Enemy"}</span>`;
+        : `<span class="gc-who" style="--c:var(--${ally ? "good" : "bad"})">${ally ? "Ally" : "Enemy"}</span>`;
       return `<div class="gc-view" style="--c:var(--${win ? "good" : "bad"})">
           <div class="gc-top">
             <img class="gc-hero" src="/img/heroes/${hero}.webp" alt="">
@@ -235,7 +235,7 @@
           <span class="gc-vod" data-start="${startOf(g)}" hidden></span>
         </div>
         ${teams}
-        ${e != null ? `<p class="gc-note">Draft edge uses my tier list as it is today, not as it was on the day.</p>` : !g.me && !g.ally ? `<p class="gc-note">This game was sent before the overlay sent teams and stats.</p>` : ""}
+        ${e != null ? `<p class="gc-note">Draft edge uses today's tier list, not the one from that day.</p>` : !g.me && !g.ally ? `<p class="gc-note">This game was sent before the overlay sent teams and stats.</p>` : ""}
       </div>`;
     }
 

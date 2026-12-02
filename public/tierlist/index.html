@@ -896,7 +896,9 @@
       <header class="page-head">
         <div>
           <h1 data-edit="tierlist_title">Tier list</h1>
-          <p class="sub" data-edit="tierlist_text">My picks for ranked. Type !tierlist in chat to see it on stream.</p>
+          <p class="sub" data-edit="tierlist_text">
+            Ranked picks for every hero. Type !tierlist in chat to see it on stream.
+          </p>
         </div>
         <div class="controls" role="group" aria-label="Filter">
           <button class="tab" data-role="All" aria-pressed="true">All</button
@@ -909,7 +911,7 @@
           <span class="when" id="when"></span><span id="howto">Click a hero for counters, synergy and builds.</span>
         </p>
         <div class="views" role="group" aria-label="Whose tier list">
-          <button class="tab" data-view="mine" aria-pressed="true">My list</button
+          <button class="tab" data-view="mine" aria-pressed="true">Jun's list</button
           ><button
             class="tab"
             data-view="community"
@@ -921,7 +923,7 @@
             class="tab"
             data-view="compare"
             aria-pressed="false"
-            title="My list with the community's tier on each hero"
+            title="Jun's list with the community's tier on each hero"
           >
             Compare
           </button>
@@ -1068,9 +1070,9 @@
           .sort((a, b) => b.gap - a.gap)
           .slice(0, 6);
         box.innerHTML =
-          `<div class="dis-h"><div><h2>Where chat disagrees with me</h2><p>From <b>${lists.toLocaleString("en")}</b> tier lists made with the tier list maker${note} · biggest gaps first. The small tag on a hero is the community's tier.</p></div><a href="/tierlist-maker/">Make yours <span class="arr">→</span></a></div>` +
+          `<div class="dis-h"><div><h2>Where chat disagrees with Jun</h2><p>From <b>${lists.toLocaleString("en")}</b> tier lists made with the tier list maker${note} · biggest gaps first. The small tag on a hero is the community's tier.</p></div><a href="/tierlist-maker/">Make yours <span class="arr">→</span></a></div>` +
           (rows.length
-            ? `<div class="dis-row">${rows.map(({ h }) => `<button class="dc" data-hero="${h.id}"><img src="${img(h.id)}" alt=""><div><b>${esc(h.name)}</b><div class="vs"><span>Me</span>${ttag(tierOf(h.id))}<span class="ar2">vs</span><span>Chat</span>${ttag(commTier(h.id))}</div><small>${COMM.heroes[h.id].n} lists</small></div></button>`).join("")}</div>`
+            ? `<div class="dis-row">${rows.map(({ h }) => `<button class="dc" data-hero="${h.id}"><img src="${img(h.id)}" alt=""><div><b>${esc(h.name)}</b><div class="vs"><span>Jun</span>${ttag(tierOf(h.id))}<span class="ar2">vs</span><span>Chat</span>${ttag(commTier(h.id))}</div><small>${COMM.heroes[h.id].n} lists</small></div></button>`).join("")}</div>`
             : `<p class="hint">We agree on every hero here.</p>`);
       }
       document.querySelectorAll(".views .tab").forEach((b) =>
