@@ -2043,7 +2043,7 @@
         ? `<h1>Make a build</h1>
       <p class="sub">Pick a hero, then click one talent per level. Copy the build code into the game or share the link.</p>`
         : `<h1 data-edit="builds_title">Builds</h1>
-      <p class="sub" data-edit="builds_text">Talents and abilities for every hero. See my builds, copy them into the game, or make your own and share it.</p>`
+      <p class="sub" data-edit="builds_text">Talents and abilities for every hero. Copy Jun's builds into the game, or make your own and share it.</p>`
     }</div></header>
     <div class="bar">
       <div class="seg" role="group" aria-label="Role">${["All", ...ROLES].map((r) => `<button class="rtab" data-role="${r}" aria-pressed="${r === role}" title="${r}">${roleIcon(r)}${ROLE_SHORT(r)}</button>`).join("")}</div>
@@ -2374,7 +2374,7 @@
             : "") +
           ((mine) =>
             mine.length
-              ? `<span class="tierx wrx" title="My games on ${esc(hero.name)}, sent by the stream overlay">My games <b style="color:var(--good)">${mine.filter((g) => g.result === "win").length}</b>–<b style="color:var(--bad)">${mine.filter((g) => g.result !== "win").length}</b></span>`
+              ? `<span class="tierx wrx" title="Jun's ranked games on ${esc(hero.name)}, sent by the stream overlay">Ranked <b style="color:var(--good)">${mine.filter((g) => g.result === "win").length}</b>–<b style="color:var(--bad)">${mine.filter((g) => g.result !== "win").length}</b></span>`
               : "")((GAMES || []).filter((g) => g.hero === hero.id));
         const groups = [
           ["Strong against", "var(--good)", c[id] || []],
@@ -2761,7 +2761,7 @@
           const won = g.result === "win";
           box.innerHTML = pill(
             KIT.TWITCH_ICON,
-            `<b>My last ${esc(h.name)} game</b> · <span class="${won ? "w" : "l"}">${won ? "Win" : "Loss"}</span>${g.map ? ` on ${esc(g.map)}` : ""} · ${KIT.ago(g.at)}`,
+            `<b>Last ${esc(h.name)} game</b> · <span class="${won ? "w" : "l"}">${won ? "Win" : "Loss"}</span>${g.map ? ` on ${esc(g.map)}` : ""} · ${KIT.ago(g.at)}`,
             v.url,
             "VOD",
           );

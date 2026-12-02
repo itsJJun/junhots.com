@@ -82,7 +82,7 @@
               : "") +
           (e.isNew ? `<span class="pc-tag new">New</span>` : "") +
           (opts.picked?.has(norm(e.name))
-            ? `<span class="pc-tag pc-mine" title="One of my builds takes this talent">In my build</span>`
+            ? `<span class="pc-tag pc-mine" title="One of Jun's builds takes this talent">In a build</span>`
             : "");
         return `<div class="pc-e"><span class="pc-ic">${ic}</span><div class="pc-b"><div class="pc-n">${esc(e.name || (e.g === "Base" ? "Base stats" : e.g || "Changes"))}${tags}</div><ul class="pc-l">${e.lines.map(line).join("")}</ul></div></div>`;
       })

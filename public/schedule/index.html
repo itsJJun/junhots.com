@@ -635,7 +635,7 @@
         <header class="page-head">
           <div>
             <h1 data-edit="schedule_title">Stream schedule</h1>
-            <p class="sub" id="sub">When I'm live on Twitch, in your own time zone.</p>
+            <p class="sub" id="sub">Stream times on Twitch, in your own time zone.</p>
           </div>
         </header>
         <div class="away" id="away" hidden></div>
@@ -643,7 +643,7 @@
         <div class="ed" id="ed" hidden></div>
         <section id="list"></section>
         <p class="foot" data-edit="schedule_note">
-          Plans can change last minute. Follow me on Twitch to get a ping the moment I go live.
+          Plans can change last minute. Follow on Twitch to get a ping the moment the stream goes live.
         </p>
       </main>
 
@@ -743,7 +743,7 @@
         function draw() {
           const z = S.zone();
           $("sub").textContent =
-            `${T.schedule_text || "When I'm live on Twitch."}${z ? ` All times are in your time zone (${z}).` : ""}`;
+            `${T.schedule_text || "Stream times on Twitch."}${z ? ` All times are in your time zone (${z}).` : ""}`;
           const tw = `https://www.twitch.tv/${d.channel}`,
             st = S.state(d),
             cal = S.calLinks(d.ical);
@@ -817,7 +817,7 @@
           const list = $("list"),
             rows = d.streams.filter((s) => s.end > Date.now());
           if (!rows.length) {
-            list.innerHTML = `<div class="empty">${d.ok ? "No streams on the schedule right now." : "The schedule couldn't load right now."} <a href="${tw}" target="_blank" rel="noopener">Follow on Twitch</a> to know when I go live.</div>`;
+            list.innerHTML = `<div class="empty">${d.ok ? "No streams on the schedule right now." : "The schedule couldn't load right now."} <a href="${tw}" target="_blank" rel="noopener">Follow on Twitch</a> to know when the stream goes live.</div>`;
             return;
           }
           const row = (s) => {
