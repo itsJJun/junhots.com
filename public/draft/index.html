@@ -1404,14 +1404,25 @@
       });
 
       if (!MAPS.includes(draft.map)) draft.map = "Overall";
+      // The painting behind the title: the picked map, or a few maps side by side for "Any map"
+      const drawMapArt = () =>
+        artBand(
+          document.querySelector(".page-head"),
+          draft.map === "Overall"
+            ? ["Cursed Hollow", "Dragon Shire", "Infernal Shrines", "Sky Temple", "Towers of Doom"].map(mapArt)
+            : [mapArt(draft.map)],
+          "map",
+        );
       mapPicker(document.getElementById("map"), {
         value: draft.map,
         overall: "Any map",
         onChange: (m) => {
           draft.map = m;
           draw();
+          drawMapArt();
         },
       });
+      drawMapArt();
       document.getElementById("roles").innerHTML = ["All", ...ROLES]
         .map(
           (r) =>

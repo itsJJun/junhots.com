@@ -1260,6 +1260,17 @@
         drawCombos();
         drawDis();
         renderDetail();
+        drawArt();
+      }
+      // The paintings behind the title: today's top tier on my list (for the picked map), best win rate first.
+      // Changes by itself whenever I save the tier list from the overlay.
+      function drawArt() {
+        const top = TL.tiers[0]?.id;
+        const ids = HEROES.filter((h) => tierOf(h.id) === top)
+          .sort((a, b) => (wrOf(b.id) ?? 0) - (wrOf(a.id) ?? 0))
+          .slice(0, phone() ? 4 : 7)
+          .map((h) => heroArt(h.id));
+        artBand(document.querySelector(".page-head"), ids);
       }
       document.addEventListener("click", (e) => {
         const b = e.target.closest("[data-hero]");

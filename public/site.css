@@ -410,6 +410,124 @@ h2 small {
   font-weight: 600;
   letter-spacing: -0.03em;
 }
+/* Art layers (from the wowf.io study): a hero or map painting faded in behind a page title or a box, never under the
+   text. site.js artBand() puts one in; the painting sits under a dark fade so the page stays calm and readable.
+   - in a .page-head: on the right, fading out to the left and the bottom
+   - .strips: several paintings side by side (Tier list: today's S tier)
+   - .card: the right half of a box (Patch notes latest card)
+   - .face: a narrow face crop on the left edge (Home ending box) */
+.has-art {
+  position: relative;
+  isolation: isolate;
+}
+.page-head.has-art {
+  z-index: 6; /* above the page below it, so the map picker's list still opens over everything */
+}
+.art-band {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: -24px;
+  bottom: 0;
+  width: min(600px, 54%);
+  display: flex;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(180deg, #000 30%, transparent 96%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 45%), linear-gradient(180deg, #000 30%, transparent 96%);
+  mask-composite: intersect;
+}
+.art-band.on {
+  opacity: 1;
+}
+.art-band img {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+  opacity: 0.4;
+}
+.art-band.strips img + img {
+  box-shadow: -1px 0 0 rgba(0, 0, 0, 0.6);
+}
+.art-band.map img {
+  opacity: 0.3;
+  object-position: 50% 45%;
+  filter: saturate(0.75) blur(1.5px);
+}
+.art-band.map.strips img {
+  filter: saturate(0.7);
+}
+.art-band.card {
+  top: 0;
+  right: 0;
+  width: 56%;
+  border-radius: inherit;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
+  mask-image: linear-gradient(90deg, transparent, #000 55%);
+}
+.art-band.card img {
+  opacity: 0.5;
+  object-position: 50% 20%;
+}
+.art-band.face {
+  left: 0;
+  right: auto;
+  width: 220px;
+  border-radius: inherit;
+  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent);
+  mask-image: linear-gradient(90deg, #000 35%, transparent);
+}
+.art-band.face img {
+  opacity: 0.45;
+  object-position: 50% 14%;
+}
+.close.has-art {
+  padding-left: 190px;
+}
+@media (max-width: 720px) {
+  /* Phones: the title takes the full width, so the painting stays small and faint in the top right corner */
+  .art-band {
+    width: 58%;
+    right: -16px;
+    bottom: auto;
+    height: 160px;
+  }
+  .art-band img,
+  .art-band.map img {
+    opacity: 0.22;
+  }
+  .art-band.card {
+    width: 70%;
+    height: auto;
+    bottom: 0;
+  }
+  .art-band.card img {
+    opacity: 0.2;
+  }
+  .art-band.face {
+    display: none; /* phones: the ending box is narrow and full of text and buttons */
+  }
+  .close.has-art {
+    padding-left: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-band {
+    transition: none;
+  }
+}
+/* A title underline that fades out at both ends (cards on Home) */
+.fade-rule {
+  display: block;
+  height: 1px;
+  margin: 10px 0 0;
+  background: linear-gradient(90deg, transparent, rgba(242, 106, 75, 0.55) 20%, rgba(242, 106, 75, 0.55) 60%, transparent);
+}
 .sub {
   margin: 6px 0 0;
   color: var(--muted);

@@ -2073,7 +2073,13 @@
             }),
         );
         draw();
+        // Paintings behind the title: the heroes Jun played most recently (from the overlay's game uploads)
+        playedHeroes.then((ids) => artBand(app.querySelector(".page-head"), ids.filter((id) => byId[id]).slice(0, 7).map(heroArt)));
       }
+      const playedHeroes = fetch("/api/games?limit=40")
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((d) => [...new Set((d.games || []).map((g) => g.hero))])
+        .catch(() => []);
 
       // ---------- hero page ----------
       async function openHero(id, state) {

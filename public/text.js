@@ -2,9 +2,11 @@
 // Change the words between the quotes, then save (on GitHub: click the pencil, edit, "Commit changes").
 // The site updates by itself about a minute later. Keep the quotes and the comma at the end of each line.
 window.SITE_TEXT = {
-  title1: "Jun plays",
-  title2: "Heroes",
-  title3: "live on Twitch",
+  title1: "Win more games with",
+  title2: "Heroes", // the hero names cycle here
+  title3: "",
+  live_title1: "Watch", // while I'm live in a game: "Watch Whitemane live on Twitch"
+  live_title3: "live on Twitch",
   intro:
     "Heroes of the Storm tier list and builds, plus ranked games, talent picks and drafts explained live. The tier list is the one the stream overlay uses, so it changes the moment it's saved on stream.",
   twitch_button: "Watch on Twitch",

@@ -1265,6 +1265,11 @@
         .then(([d, heroes, tl]) => {
           kit = gameKit(heroes, tl);
           GAMES = (d.games || []).filter((g) => kit.byId[g.hero]);
+          // Paintings behind the title: the heroes of my most recent games
+          artBand(
+            document.querySelector(".page-head"),
+            [...new Set(GAMES.map((g) => g.hero))].slice(0, 7).map(heroArt),
+          );
           if (F.h && !kit.byId[F.h]) F.h = "";
           mapPicker(document.getElementById("map"), {
             value: F.m || "Overall",
