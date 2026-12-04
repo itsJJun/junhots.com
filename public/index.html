@@ -2315,8 +2315,15 @@
             const name = Object.fromEntries(heroes.map((h) => [h[0], h[1]]));
             const last = (d.games || []).filter((g) => name[g.hero]).slice(0, 10);
             if (!last.length) return;
-            // The ending box: the face of the hero from my last ranked game on its left edge (changes after every game)
-            artBand(document.querySelector("section.close"), [heroArt(last[0].hero)], "face");
+            // The ending box: the face of a random hero from the last 10 ranked games on its left edge, a different one
+            // from the last visit when there's a choice (one still picture per visit)
+            const ids = [...new Set(last.map((g) => g.hero))];
+            let seen = null;
+            try { seen = localStorage.getItem("junhots_closehero"); } catch {}
+            const pool = ids.length > 1 ? ids.filter((id) => id !== seen) : ids;
+            const pickId = pool[Math.floor(Math.random() * pool.length)];
+            try { localStorage.setItem("junhots_closehero", pickId); } catch {}
+            artBand(document.querySelector("section.close"), [heroArt(pickId)], "face");
             const kit = gameKit(heroes, await tl);
             const w = last.filter((g) => g.result === "win").length,
               l = last.length - w;
