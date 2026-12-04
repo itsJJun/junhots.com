@@ -278,6 +278,27 @@
         margin-top: 8px;
         font: 600 15px var(--display);
       }
+      /* The name link under the picture. With the hero's painting behind the card the picture tile hides. */
+      .newh a.nm {
+        width: auto;
+        height: auto;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .newh a.nm::after {
+        content: none;
+      }
+      .newh a.nm:hover b {
+        color: var(--accent);
+      }
+      .latest.has-art .newh a:not(.nm) {
+        display: none;
+      }
+      .latest.has-art .newh b {
+        margin-top: 2px;
+        font-size: 22px;
+        text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+      }
       .read {
         display: inline-flex;
         align-items: center;
@@ -972,7 +993,7 @@
           justify-items: start;
           text-align: left;
         }
-        .newh a {
+        .newh a:not(.nm) {
           width: 72px;
           height: 72px;
         }
@@ -1222,11 +1243,15 @@
       ${i.heroes?.length ? `<div class="changed"><h3>${i.heroes.length} hero${i.heroes.length === 1 ? "" : "es"} changed</h3><div class="faces">${i.heroes.map((id) => face(id, i.verdicts?.[id])).join("")}</div></div>` : ""}
     </div>
     <div class="side">
-      ${i.newHero && HEROES[i.newHero] ? `<div class="newh"><h3>New hero</h3><a href="/builds/${i.newHero}" aria-label="${esc(HEROES[i.newHero])} builds"><img src="${img(i.newHero)}" alt=""></a><b>${esc(HEROES[i.newHero])}</b></div>` : "<span></span>"}
+      ${i.newHero && HEROES[i.newHero] ? `<div class="newh"><h3>New hero</h3><a href="/builds/${i.newHero}" aria-label="${esc(HEROES[i.newHero])} builds"><img src="${img(i.newHero)}" alt=""></a><a class="nm" href="/builds/${i.newHero}"><b>${esc(HEROES[i.newHero])}</b></a></div>` : "<span></span>"}
       <a class="read" href="${esc(i.url)}" target="_blank" rel="noopener">Read the full notes${ext}</a>
     </div>
   </article>`;
         box.dataset.id = i.id;
+        // The new hero's painting (or the first changed hero's) fills the right half of the card. It already shows
+        // who the new hero is, so the small picture tile hides and only the name stays.
+        const star = (i.newHero && HEROES[i.newHero] ? i.newHero : null) || (i.heroes || []).find((id) => HEROES[id]);
+        if (star) artBand(box.querySelector(".latest"), [heroArt(star)], "card");
       }
 
       function drawList() {

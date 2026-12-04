@@ -341,6 +341,20 @@
         font-weight: 600;
         letter-spacing: -0.01em;
       }
+      /* A coral line under each card title that fades out at both ends */
+      .card .txt > b {
+        position: relative;
+        padding-bottom: 10px;
+      }
+      .card .txt > b::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(242, 106, 75, 0.6), rgba(242, 106, 75, 0.25) 45%, transparent 85%);
+      }
       .card b .arr {
         margin-left: auto;
         color: var(--muted);
@@ -579,6 +593,124 @@
       }
       .c-maker .pic a:hover img {
         transform: scale(1.04);
+      }
+      /* Live mini makers in the Make your own card */
+      .mkp {
+        position: relative;
+        height: 100%;
+        padding: 12px;
+        opacity: 0.72;
+        transition:
+          opacity 0.25s,
+          transform 0.4s;
+      }
+      .c-maker .pic a:hover .mkp {
+        opacity: 1;
+        transform: scale(1.03);
+      }
+      .mk-tl .r {
+        display: flex;
+        gap: 6px;
+        height: 28px;
+        margin-bottom: 5px;
+      }
+      .mk-tl .r i {
+        flex: none;
+        width: 22px;
+        display: grid;
+        place-items: center;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--c) 22%, var(--surface));
+        color: var(--c);
+        font: 700 12px var(--display);
+        font-style: normal;
+      }
+      .mk-tl .r span {
+        flex: 1;
+        display: flex;
+        gap: 4px;
+        padding: 2px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .c-maker .mk-tl .r img {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        object-fit: cover;
+      }
+      .mk-tl .slot {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        border: 1px dashed rgba(242, 106, 75, 0.7);
+      }
+      .c-maker .mk-tl .drag {
+        position: absolute;
+        left: 46px;
+        top: 70px;
+        width: 30px;
+        height: 30px;
+        border-radius: 5px;
+        object-fit: cover;
+        transform: rotate(-8deg);
+        box-shadow:
+          0 0 0 1px rgba(242, 106, 75, 0.9),
+          0 10px 18px rgba(0, 0, 0, 0.55);
+      }
+      .mk-b {
+        display: grid;
+        align-content: center;
+        gap: 12px;
+      }
+      .mk-b .who {
+        display: grid;
+        grid-template-columns: 30px 1fr;
+        column-gap: 8px;
+        align-items: center;
+      }
+      .c-maker .mk-b .who img {
+        grid-row: span 2;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        object-fit: cover;
+      }
+      .mk-b .who b {
+        display: block;
+        font: 600 13px var(--display);
+        padding: 0;
+      }
+      .mk-b .who b::after {
+        content: none;
+      }
+      .mk-b .who small {
+        color: var(--muted);
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mk-b .tal {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+      }
+      .mk-b .tal span {
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+      }
+      .c-maker .mk-b .tal img {
+        width: 100%;
+        max-width: 26px;
+        aspect-ratio: 1;
+        border-radius: 5px;
+        box-shadow: 0 0 0 1px rgba(242, 106, 75, 0.55);
+      }
+      .mk-b .tal small {
+        font: 500 9px var(--mono);
+        color: var(--muted);
       }
       .c-maker .mk {
         display: grid;
@@ -1670,8 +1802,8 @@
         <div class="hero-txt">
           <a class="whatsnew" href="/updates/" data-latest="all" hidden></a>
           <h1>
-            <span data-edit="title1">Jun plays</span> <em data-edit="title2">Heroes</em>
-            <span data-edit="title3">live on Twitch</span>
+            <span data-edit="title1">Win more games with</span> <em data-edit="title2">Heroes</em>
+            <span data-edit="title3"></span>
           </h1>
           <p class="lead" data-edit="intro">
             Ranked games, talent picks and drafts explained as they happen. The tier list is the same one the stream
@@ -1919,6 +2051,38 @@
                   .join("")}</div></div>`;
               })
               .join("")}</div>`;
+          // Make your own card: small live versions of the two makers instead of old screenshots. The tier list half
+          // has a few of my top heroes in empty rows with one being dragged in; the build half shows the talents of
+          // a build for my best top-tier hero.
+          const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+          const mk = document.querySelectorAll(".c-maker .pic a");
+          if (mk.length === 2 && best.length >= 3 && tl.tiers?.length >= 4) {
+            const aTier = Object.keys(tl.overall || {}).find((id) => tl.overall[id] === tl.tiers[1].id && name[id]);
+            const rowsOf = [best.slice(0, 2), aTier ? [aTier] : [], [], []];
+            mk[0].innerHTML = `<div class="mkp mk-tl" aria-hidden="true">${tl.tiers
+              .slice(0, 4)
+              .map(
+                (t, i) =>
+                  `<div class="r"><i style="--c:${PALETTE[t.color % PALETTE.length]}">${esc(t.name)}</i><span>${rowsOf[i]
+                    .map((id) => `<img src="${tierImg(id)}" alt="">`)
+                    .join("")}${i === 2 ? '<em class="slot"></em>' : ""}</span></div>`,
+              )
+              .join("")}<img class="drag" src="${tierImg(best[2])}" alt=""></div>`;
+            const bh = best.find((id) => builds[id]?.length);
+            if (bh)
+              fetch(`/data/heroes/${bh}.json`)
+                .then((r) => r.json())
+                .then((h) => {
+                  const b = builds[bh].find((x) => x.rec) || builds[bh][0];
+                  const lv = Object.keys(h.talents).sort((a, b) => a - b);
+                  const icons = lv.map((l, i) => [l, h.talents[l]?.[(b.picks[i] || 1) - 1]?.icon]);
+                  if (icons.some(([, ic]) => !ic)) return;
+                  mk[1].innerHTML = `<div class="mkp mk-b" aria-hidden="true"><div class="who"><img src="${tierImg(bh)}" alt=""><b>${esc(name[bh])}</b><small>${esc(b.name)}</small></div><div class="tal">${icons
+                    .map(([l, ic]) => `<span><img src="/img/talents/${ic}.webp" alt=""><small>${l}</small></span>`)
+                    .join("")}</div></div>`;
+                })
+                .catch(() => {});
+          }
           const moved = Object.keys(tl.changes || {})
             .filter((id) => tname[id] && moveOf(id))
             .sort((a, b) => tl.changes[b].at - tl.changes[a].at);
@@ -1985,16 +2149,20 @@
             );
           });
           fan.addEventListener("pointerleave", () => pick(-1));
-          // Headline: "Jun plays Heroes" -> "Jun plays Jaina" -> ... through every hero in a random order (with "Heroes"
+          // Headline: "Win more games with Heroes" -> "... with Jaina" -> ... through every hero in a random order (with "Heroes"
           // again after every 10 names). With the fan showing (no 3D map) it goes through the fan's heroes instead, and
           // the named hero's card lifts a little. Stops while the mouse is on the fan, off for reduced motion.
           const word = document.querySelector("h1 em"),
             first = document.querySelector("h1 span"),
             base = word.textContent;
-          // While I'm live in a game the headline stops on that hero: "Jun plays Whitemane live on Twitch" (schedule.js)
+          // While I'm live in a game the headline stops on that hero: "Watch Whitemane live on Twitch" (schedule.js)
           window.setHeadline = (hero) => {
             window.headlineLocked = true;
             cards.forEach((c) => c.classList.remove("cued"));
+            // Live: "Watch Whitemane live on Twitch" (text.js live_title1 / live_title3)
+            const T = window.SITE_TEXT || {};
+            first.textContent = T.live_title1 ?? "Watch";
+            document.querySelector('h1 [data-edit="title3"]').textContent = T.live_title3 ?? "live on Twitch";
             if (word.textContent === hero) return;
             word.classList.add("out");
             setTimeout(() => {
@@ -2028,11 +2196,11 @@
             const next = () => {
               if (window.headlineLocked) return; // live in a game: the headline names that hero (setHeadline)
               if (hovering || document.hidden) return setTimeout(next, 1000);
-              // Skip a name that's too long to stay on the first line (it would push the page down), e.g. on phones
+              // Skip a name that would make the headline longer than two lines (it would push the page down), e.g. on phones
               const fits = (t) => {
                 const old = word.textContent;
                 word.textContent = t;
-                const ok = Math.abs(word.offsetTop - first.offsetTop) < word.offsetHeight / 2;
+                const ok = word.parentElement.offsetHeight < word.offsetHeight * 2.6;
                 word.textContent = old;
                 return ok;
               };
@@ -2147,6 +2315,8 @@
             const name = Object.fromEntries(heroes.map((h) => [h[0], h[1]]));
             const last = (d.games || []).filter((g) => name[g.hero]).slice(0, 10);
             if (!last.length) return;
+            // The ending box: the face of the hero from my last ranked game on its left edge (changes after every game)
+            artBand(document.querySelector("section.close"), [heroArt(last[0].hero)], "face");
             const kit = gameKit(heroes, await tl);
             const w = last.filter((g) => g.result === "win").length,
               l = last.length - w;

@@ -96,7 +96,7 @@
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(90deg, var(--surface) 15%, color-mix(in srgb, var(--surface) 55%, transparent)),
+    linear-gradient(0deg, var(--surface) 12%, color-mix(in srgb, var(--surface) 45%, transparent) 70%),
     var(--art) center 30% / cover;
   opacity: 0.55;
   transition: opacity 0.2s;

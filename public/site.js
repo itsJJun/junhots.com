@@ -168,3 +168,45 @@ window.ROLE_SHORT = (r) => r.replace(" Assassin", "");
       })
       .catch(() => {});
 }
+
+// Art layer (wowf.io study): paintings faded in behind a page title or a box. srcs = image URLs: one painting, or
+// several side by side (cls "strips" is added for those). kind = "" (page title), "map", "card", "wash" or "backdrop"
+// (see .art-band in site.css). Calling again with other paintings cross-fades to them; the same ones do nothing;
+// an empty list fades the layer out.
+window.heroArt = (id) => `/img/art-lg/${id}.webp`;
+window.mapArt = (name) =>
+  `/img/maps/${String(name)
+    .toLowerCase()
+    .replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, "-")}.webp`;
+window.artBand = (host, srcs, kind = "") => {
+  if (!host) return;
+  srcs = (srcs || []).filter(Boolean);
+  const key = srcs.join("|");
+  const old = [...host.querySelectorAll(":scope > .art-band")].filter((b) => !b.dataset.gone);
+  if (old.length && old[old.length - 1].dataset.key === key) return;
+  old.forEach((b) => {
+    b.dataset.gone = "1";
+    b.classList.remove("on");
+    setTimeout(() => b.remove(), 900);
+  });
+  if (!srcs.length) return;
+  host.classList.add("has-art");
+  const band = document.createElement("div");
+  band.className = ["art-band", kind, srcs.length > 1 ? "strips" : ""].filter(Boolean).join(" ");
+  band.dataset.key = key;
+  band.setAttribute("aria-hidden", "true");
+  let left = srcs.length;
+  const done = () => --left || requestAnimationFrame(() => band.dataset.gone || band.classList.add("on"));
+  for (const s of srcs) {
+    const im = new Image();
+    im.alt = "";
+    im.decoding = "async";
+    im.onload = done;
+    im.onerror = () => (im.remove(), done());
+    im.src = s;
+    band.append(im);
+  }
+  host.prepend(band);
+};
+
