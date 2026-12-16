@@ -260,11 +260,11 @@
         text-decoration: underline;
       }
 
-      /* Bento: one big Tier list card, Builds and Maker beside it, Overlay across the bottom */
+      /* Bento: one big Tier list card, Builds and Maker beside it; Draft helper under the tier list, Overlay beside it */
       .cards {
         display: grid;
         grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-        grid-template-areas: "tier builds" "tier maker" "overlay overlay";
+        grid-template-areas: "tier builds" "tier maker" "draft overlay";
         gap: 16px;
       }
       .card {
@@ -289,7 +289,9 @@
       }
       .c-overlay {
         grid-area: overlay;
-        flex-direction: row;
+      }
+      .c-draft {
+        grid-area: draft;
       }
       a.card:hover {
         border-color: #4a413c;
@@ -311,17 +313,13 @@
       }
       .c-overlay .pic {
         flex: none;
-        width: 58%;
         aspect-ratio: 840 / 345;
-        border-bottom: 0;
-        border-right: 1px solid var(--line);
       }
       .c-overlay .pic img {
         object-position: left center;
       }
       .c-overlay .txt {
         flex: 1;
-        align-self: center;
       }
       .card .txt {
         padding: 16px 18px 18px;
@@ -969,6 +967,263 @@
           transition: none;
         }
       }
+
+      /* Draft helper card: a draft in progress, drawn from the real tier list (same two lanes as /draft/),
+         with the 3 best answers for the step that's up now */
+      .c-draft .pic {
+        min-width: 0;
+        min-height: 240px;
+        display: grid;
+        align-content: center;
+        gap: 24px;
+        padding: 22px;
+        background: var(--surface);
+      }
+      .c-draft .dr-top {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .c-draft .dr-now {
+        flex: none;
+        width: 100px;
+        display: grid;
+        gap: 4px;
+      }
+      .c-draft .dr-now small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .c-draft .dr-now b {
+        font: 600 15px/1.15 var(--display);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+        padding: 0;
+      }
+      .c-draft .dr-now b::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--good);
+      }
+      .c-draft .dr-now b::after {
+        display: none;
+      }
+      .dr-lanes {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        gap: 10px;
+      }
+      .dr-ph {
+        display: grid;
+        gap: 5px;
+      }
+      .dr-ph > span {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .dr-ph > div {
+        display: grid;
+        grid-template-columns: repeat(var(--n), 26px);
+        grid-template-rows: 26px 26px;
+        gap: 4px;
+        background:
+          linear-gradient(
+              color-mix(in srgb, var(--good) 40%, transparent),
+              color-mix(in srgb, var(--good) 40%, transparent)
+            )
+            0 calc(25% - 0.5px) / 100% 1px no-repeat,
+          linear-gradient(
+              color-mix(in srgb, var(--bad) 40%, transparent),
+              color-mix(in srgb, var(--bad) 40%, transparent)
+            )
+            0 calc(75% - 0.5px) / 100% 1px no-repeat;
+      }
+      .dr-st {
+        position: relative;
+        border-radius: 6px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
+        background: var(--surface-2);
+        display: grid;
+        place-items: center;
+        font: 500 9.5px/1 var(--mono);
+        color: var(--muted);
+      }
+      .c-draft .pic .dr-st img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 5px;
+      }
+      .dr-st.ban img {
+        filter: grayscale(1) brightness(0.55);
+      }
+      .dr-st.cur {
+        border: 1.5px solid var(--brand);
+        color: var(--brand);
+        background: color-mix(in srgb, var(--brand) 10%, var(--surface-2));
+      }
+      .dr-best {
+        display: grid;
+        gap: 8px;
+      }
+      .dr-best > small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .dr-best > div {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .dr-pick {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px 8px 8px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface-2);
+        min-width: 0;
+      }
+      .c-draft .pic .dr-pick img {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex: none;
+      }
+      .dr-pick span {
+        min-width: 0;
+        display: grid;
+        gap: 3px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .dr-pick span em {
+        font: 400 12px/1.2 var(--sans);
+        font-style: normal;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .dr-pick > i {
+        margin-left: auto;
+        font: 600 15px/1 var(--mono);
+        font-style: normal;
+        color: var(--good);
+      }
+      .dr-pick:first-child {
+        border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+      }
+      .c-draft .dr-meta {
+        margin-top: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .c-draft .dr-meta span::before {
+        content: "✓ ";
+        color: var(--brand);
+      }
+
+      /* The edge right now: your share in green, theirs in red, as on /draft/ */
+      .dr-edge {
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .c-draft .dr-edge b {
+        display: inline;
+        padding: 0;
+        font: 600 14px/1 var(--mono);
+        color: var(--good);
+        margin-right: 4px;
+      }
+      .dr-edge i {
+        flex: 1;
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(
+          90deg,
+          var(--good) var(--p),
+          color-mix(in srgb, var(--bad) 70%, var(--surface-2)) var(--p)
+        );
+        box-shadow: inset 0 0 0 9999px rgba(18, 16, 15, 0.25);
+      }
+      .dr-edge span:last-child {
+        font: 600 14px/1 var(--mono);
+        color: var(--bad);
+      }
+      .dr-teams {
+        display: none;
+      }
+      /* Narrower than the 16-step strip: each team's 5 picks instead, and the best picks as small tiles */
+      @media (max-width: 1240px) {
+        .c-draft .dr-lanes {
+          display: none;
+        }
+        .c-draft .dr-top {
+          display: grid;
+          gap: 12px;
+        }
+        .c-draft .dr-now {
+          width: auto;
+          grid-auto-flow: column;
+          justify-content: start;
+          align-items: center;
+          gap: 10px;
+        }
+        .dr-teams {
+          display: grid;
+          gap: 6px;
+        }
+        .dr-teams > div {
+          display: grid;
+          grid-template-columns: 52px repeat(5, 34px);
+          grid-template-rows: 34px;
+          gap: 5px;
+          align-items: center;
+          font-size: 12px;
+          color: var(--muted);
+        }
+        .dr-teams .dr-st {
+          height: 34px;
+        }
+        .dr-pick {
+          flex-direction: column;
+          text-align: center;
+          padding: 10px 6px;
+          gap: 6px;
+        }
+        .dr-pick span {
+          font-size: 13px;
+        }
+        .dr-pick span em {
+          display: block;
+          white-space: normal;
+          font: 400 11px/1.3 var(--sans);
+        }
+        .dr-pick > i {
+          margin: 0;
+        }
+        .c-draft .pic {
+          padding: 16px;
+          gap: 16px;
+        }
+      }
       /* Soft light that follows the mouse over a card (and lights up its border) */
       .card {
         position: relative;
@@ -1240,6 +1495,10 @@
         }
         .games {
           order: 3;
+        }
+        .c-draft {
+          order: 3;
+          margin-bottom: 16px;
         }
         .c-builds,
         .c-maker {
@@ -1895,6 +2154,18 @@
             </div>
           </div>
         </div>
+        <a class="card c-draft" href="/draft/"
+          ><div class="pic" id="draftpic" aria-hidden="true"></div>
+          <div class="txt">
+            <b><span data-edit="card_draft_title">Draft helper</span><span class="arr">→</span></b>
+            <p data-edit="card_draft_text">
+              Add each pick and ban as it happens and get the best answer for every step of a ranked draft.
+            </p>
+            <div class="dr-meta">
+              <span>Ranked draft order</span><span>Per map</span><span>Counters and synergy</span>
+            </div>
+          </div></a
+        >
         <a class="card c-overlay" href="/overlay/"
           ><div class="pic"><img src="/img/previews/overlay-talents.webp?v=2" alt="Stream overlay in a game" /></div>
           <div class="txt">
@@ -1985,6 +2256,105 @@
     <script src="/site.js"></script>
     <script src="/edge.js"></script>
     <script src="/games.js"></script>
+    <script>
+      // Draft helper card: an example draft in progress built from the tier list (the strongest heroes get banned, each team
+      // takes a tank and a healer first), and the 3 best answers for "Your pick 3" from the same model as /draft/ (edge.js)
+      Promise.all([fetch("/data/heroes.json").then((r) => r.json()), loadTierlist()])
+        .then(([heroes, tl]) => {
+          const box = document.getElementById("draftpic");
+          if (!box) return;
+          const H = heroes.map(([id, name, r, g]) => ({ id, name, grole: g }));
+          const name = Object.fromEntries(H.map((h) => [h.id, h.name]));
+          const role = Object.fromEntries(H.map((h) => [h.id, h.grole]));
+          const M = draftModel(tl, H);
+          const val = (id) => M.tierVal(M.tierId(id)) * 10 + (M.wrOf(id) ?? 50);
+          const ranked = H.filter((h) => h.id !== "gall" && h.id !== "chogall")
+            .map((h) => h.id)
+            .sort((a, b) => val(b) - val(a));
+          const taken = new Set();
+          const take = (f = () => true) => {
+            const id = ranked.find((x) => !taken.has(x) && f(x));
+            taken.add(id);
+            return id;
+          };
+          const R = (r) => (id) => role[id] === r;
+          const d = { eban: [], aban: [], enemy: [], ally: [] };
+          d.eban.push(take());
+          d.aban.push(take());
+          d.eban.push(take());
+          d.aban.push(take());
+          d.enemy.push(take(R("Tank")));
+          d.ally.push(take(R("Healer")), take(R("Tank")));
+          d.enemy.push(take(R("Healer")), take(R("Ranged Assassin")));
+          d.aban.push(take());
+          d.eban.push(take());
+          const best = ranked
+            .filter((id) => !taken.has(id))
+            .map((id) => ({ id, pct: M.edge([...d.ally, id], d.enemy).pct }))
+            .sort((a, b) => b.pct - a.pct)
+            .slice(0, 3);
+          const now = M.shown(M.edge(d.ally, d.enemy).pct);
+          // Enemy picks first here: bans E Y E Y, picks E YY EE, bans Y E, picks YY EE Y
+          const ORDER = "Eb Yb Eb Yb Ep Yp Yp Ep Ep Yb Eb Yp Yp Ep Ep Yp".split(" ");
+          const used = { E: { b: 0, p: 0 }, Y: { b: 0, p: 0 } };
+          let cur = false;
+          const img = (id) => `<img src="/img/heroes/${id}.webp" alt="">`;
+          const chips = ORDER.map((s) => {
+            const t = s[0],
+              k = s[1],
+              n = used[t][k]++;
+            const id = d[t === "Y" ? (k === "b" ? "aban" : "ally") : k === "b" ? "eban" : "enemy"][n];
+            const isCur = !id && !cur && (cur = true);
+            return [
+              `dr-st${k === "b" ? " ban" : ""}${isCur ? " cur" : ""}`,
+              `--c:var(--${t === "Y" ? "good" : "bad"});grid-row:${t === "Y" ? 1 : 2}`,
+              id ? img(id) : (k === "b" ? "B" : "P") + (n + 1),
+            ];
+          });
+          const PH = [
+            ["Bans", 0, 4],
+            ["Picks", 4, 9],
+            ["Bans", 9, 11],
+            ["Picks", 11, 16],
+          ];
+          const tierName = (id) => tl.tiers.find((t) => t.id === M.tierId(id))?.name;
+          // One reason per pick, like the Draft helper's cards: a counter first, then a "good with", then its tier
+          const why = (id) => {
+            const c = d.enemy.find((e) => M.beats(id, e));
+            if (c) return "Counters " + name[c];
+            const w = d.ally.find((a) => M.goodWith(id, a));
+            if (w) return "Good with " + name[w];
+            return (
+              (tierName(id) ? tierName(id) + " tier" : "") +
+              (M.wrOf(id) != null ? " · " + M.wrOf(id).toFixed(1) + "%" : "")
+            );
+          };
+          const team = (ids, c) =>
+            Array.from(
+              { length: 5 },
+              (_, i) =>
+                `<span class="dr-st${!ids[i] && c === "good" && ids.length === i ? " cur" : ""}" style="--c:var(--${c})">${ids[i] ? img(ids[i]) : "P" + (i + 1)}</span>`,
+            ).join("");
+          box.innerHTML = `<div class="dr-top"><div class="dr-now"><small>Example draft</small><b>Your pick 3</b></div>
+          <div class="dr-lanes">${PH.map(
+            ([n, a, b]) =>
+              `<div class="dr-ph"><span>${n}</span><div style="--n:${b - a}">${chips
+                .slice(a, b)
+                .map(([c, st, f], j) => `<span class="${c}" style="${st};grid-column:${j + 1}">${f}</span>`)
+                .join("")}</div></div>`,
+          ).join("")}</div>
+          <div class="dr-teams"><div><span>You</span>${team(d.ally, "good")}</div><div><span>Enemy</span>${team(d.enemy, "bad")}</div></div></div>
+          <div class="dr-edge" style="--p:${now}%"><span><b>${now}%</b> your edge</span><i></i><span>${100 - now}%</span></div>
+          <div class="dr-best"><small>Best picks now</small><div>${best
+            .map(
+              (b) =>
+                `<span class="dr-pick">${img(b.id)}<span>${name[b.id]}<em>${why(b.id)}</em></span><i>${M.shown(b.pct)}%</i></span>`,
+            )
+            .join("")}</div></div>`;
+        })
+        .catch(() => document.getElementById("draftpic")?.remove());
+    </script>
+
     <script src="/schedule.js"></script>
     <script>
       scheduleLine(document.getElementById("nextstream"));
