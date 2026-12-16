@@ -307,6 +307,17 @@
         border-radius: 50%;
         background: #e5484d;
       }
+      .chat.play .msg {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      .chat.play .msg.in {
+        opacity: 1;
+        transform: none;
+        transition:
+          opacity 0.28s ease-out,
+          transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      }
       .msg b {
         font-weight: 700;
       }
@@ -773,6 +784,33 @@
               e.isIntersecting ? v.play().catch(() => {}) : v.pause();
             }).observe(v);
           }
+        }
+      }
+      /* The chat example plays once, like real chat: each command, then the overlay's answer a beat later */
+      {
+        const chat = document.querySelector("#chat .chat");
+        const msgs = chat ? [...chat.querySelectorAll(".msg")] : [];
+        const r = chat?.getBoundingClientRect();
+        if (
+          msgs.length &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+          "IntersectionObserver" in window &&
+          r.top > innerHeight
+        ) {
+          chat.classList.add("play");
+          const io = new IntersectionObserver(
+            ([e]) => {
+              if (!e.isIntersecting) return;
+              io.disconnect();
+              let t = 250;
+              msgs.forEach((m) => {
+                setTimeout(() => m.classList.add("in"), t);
+                t += m.classList.contains("bot") ? 1100 : 750;
+              });
+            },
+            { threshold: 0.6 },
+          );
+          io.observe(chat);
         }
       }
     </script>

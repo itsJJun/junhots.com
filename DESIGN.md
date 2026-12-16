@@ -33,6 +33,9 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
 - Text people read is at least 10.5 to 11px, and dim text no darker than `#8a807a` on the dark
   surfaces. Exception: a label that would get cut off more when bigger (Tier list maker hero names).
 - Twitch hover is `#772ce8` (white text passes 4.5:1).
+- Motion needs a job (show what changed, confirm a click, explain a feature) and plays once. No
+  background loops, drifting art, particles or fade-in-on-scroll. Why: Jun asked about background
+  animations (2026-12) and picked only the tier list "what moved" step-in and the Overlay page chat demo.
 - Show Jun preview screenshots (1440 and 390 wide) and get his OK before committing any visual change.
 
 ## Which skill for what

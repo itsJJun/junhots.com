@@ -784,6 +784,46 @@
       .hero-card .port {
         overflow: visible;
       }
+      /* What moved, once per visit: see arrive() */
+      .port.arrive {
+        animation: arrive 0.62s cubic-bezier(0.22, 1, 0.36, 1) calc(0.35s + var(--i) * 0.07s) backwards;
+      }
+      .port.from-above {
+        --from: -14px;
+      }
+      .port.from-below {
+        --from: 14px;
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(var(--from));
+        }
+      }
+      .port.arrive .mv {
+        animation: mv-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) calc(0.75s + var(--i) * 0.07s) backwards;
+      }
+      @keyframes mv-pop {
+        from {
+          opacity: 0;
+          transform: scale(0.4);
+        }
+      }
+      .port.arrive::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 9px;
+        box-shadow: 0 0 0 2px var(--c, var(--brand));
+        opacity: 0;
+        pointer-events: none;
+        animation: ring 1.6s ease-out calc(0.75s + var(--i) * 0.07s);
+      }
+      @keyframes ring {
+        15% {
+          opacity: 0.9;
+        }
+      }
       .port .mv svg,
       .chip .ar,
       .stat .ar {
@@ -998,6 +1038,21 @@
       const arrow = (up) =>
         `<svg class="ar ${up ? "up" : "down"}" viewBox="0 0 10 10" aria-hidden="true"><path d="${up ? "M5 1.5 9 7.5H1z" : "M5 8.5 1 2.5h8z"}" fill="currentColor"/></svg>`;
       const fmtDay = (t) => new Date(t).toLocaleDateString("en", { month: "short", day: "numeric" });
+      // The heroes that moved since this visitor last looked step in from where they came, once (first draw only;
+      // filters redraw without it). Up movers rise into place, down movers drop in; the arrow badge pops in after.
+      function arrive() {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        let i = 0;
+        document.querySelectorAll(".hero-card .mv").forEach((mv) => {
+          const id = mv.closest(".hero-card").dataset.hero;
+          if (!(TL.changes?.[id]?.at > SEEN)) return;
+          const port = mv.parentNode;
+          port.style.setProperty("--i", i++);
+          port.classList.add("arrive", moveOf(id).up ? "from-below" : "from-above");
+          port.style.setProperty("--c", mv.style.getPropertyValue("--c"));
+          setTimeout(() => port.classList.remove("arrive"), 3000 + i * 70);
+        });
+      }
       function drawMoved() {
         const box = document.getElementById("moved");
         const list = Object.keys(TL.changes || {})
@@ -1348,6 +1403,7 @@
             ? `Win rates from Heroes Profile · patch ${label.split(".").slice(0, 3).join(".")}`
             : "";
           render();
+          arrive();
           showHash();
         })
         .catch(() => {
