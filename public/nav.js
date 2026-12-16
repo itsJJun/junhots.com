@@ -109,7 +109,7 @@
 /* Wider box that reads like a search field: "Search Abathur" with the hero name taking turns */
 .qk { width: 236px; } .qk kbd { margin-left: auto; }
 .qk span { display: flex; gap: .3em; min-width: 0; overflow: hidden; white-space: nowrap; }
-.qk i { font-style: normal; color: #7d736d; display: inline-block; overflow: hidden; text-overflow: ellipsis; transition: transform .4s cubic-bezier(.22, 1, .36, 1), opacity .3s, filter .3s; }
+.qk i { font-style: normal; color: #8a807a; display: inline-block; overflow: hidden; text-overflow: ellipsis; transition: transform .4s cubic-bezier(.22, 1, .36, 1), opacity .3s, filter .3s; }
 .qk i.out { transform: translateY(-60%); opacity: 0; filter: blur(3px); transition-timing-function: cubic-bezier(.5, 0, .75, 0); transition-duration: .25s; }
 .qk i.in { transform: translateY(60%); opacity: 0; filter: blur(3px); transition: none; }
 .qk svg { width: 15px; height: 15px; }
@@ -460,8 +460,8 @@
 .fb-panel textarea, .fb-panel input[type=text] { width: 100%; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line, #332d2a); background: var(--bg, #12100f); color: var(--text, #f4efec); font: 14px/1.45 var(--sans, "Geist", sans-serif); padding: 10px 12px; outline: none; transition: border-color .12s; }
 .fb-panel textarea { min-height: 112px; resize: vertical; }
 .fb-panel textarea:focus, .fb-panel input[type=text]:focus { border-color: var(--brand, #f26a4b); }
-.fb-panel ::placeholder { color: #6f6560; }
-.fb-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: -6px; font-size: 11.5px; color: #7d736d; }
+.fb-panel ::placeholder { color: #8a807a; }
+.fb-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: -6px; font-size: 11.5px; color: #8a807a; }
 .fb-meta b { font-weight: 500; color: var(--muted, #a89f99); }
 .fb-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .fb-foot { display: flex; align-items: center; gap: 10px; }
@@ -825,7 +825,7 @@
 .livebar .what img { width: 22px; height: 22px; border-radius: 6px; margin-right: 8px; vertical-align: middle; }
 .livebar .what b { color: var(--text, #f4efec); font-weight: 500; }
 .livebar .go { margin-left: auto; flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 7px; background: var(--twitch, #9146ff); color: #fff; font-weight: 500; text-decoration: none; white-space: nowrap; }
-.livebar .go:hover { background: #9a5cf5; }
+.livebar .go:hover { background: #772ce8; }
 .livebar .x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--muted, #a89f99); font-size: 17px; line-height: 1; cursor: pointer; }
 .livebar .x:hover { color: var(--text, #f4efec); background: rgba(255, 255, 255, .06); }
 @media (max-width: 640px) { .livebar .sep, .livebar .on, .livebar .pl, .livebar .long { display: none; } .livebar { gap: 8px; } }
@@ -978,4 +978,22 @@
     },
     true,
   );
+})();
+
+// Phones: the tab row scrolls sideways and a cut-off edge fades (site.css) so the half tab reads as
+// "more this way". No fade on an edge the row is already scrolled to, or when every tab fits.
+(() => {
+  const tabs = document.querySelector(".tabs");
+  if (!tabs) return;
+  const check = () => {
+    tabs.classList.toggle("at-start", tabs.scrollLeft < 2);
+    tabs.classList.toggle("at-end", tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 2);
+  };
+  // A page whose tab sits past the right edge (Overlay, Make your own) starts with its tab in view
+  const cur = tabs.querySelector('a[aria-current="page"]');
+  if (cur && cur.offsetLeft + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth)
+    tabs.scrollLeft = cur.offsetLeft - 16;
+  tabs.addEventListener("scroll", check, { passive: true });
+  addEventListener("resize", check);
+  check();
 })();

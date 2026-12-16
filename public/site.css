@@ -165,6 +165,20 @@ h2 small {
   border-radius: 2px;
   background: var(--brand);
 }
+@media (max-width: 640px) {
+  /* Phones: the row scrolls sideways; fade a cut-off edge so the half tab reads as "more this way" (nav.js sets .at-start/.at-end) */
+  .tabs {
+    --fade-l: 40px;
+    --fade-r: 48px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  }
+  .tabs.at-start {
+    --fade-l: 0px;
+  }
+  .tabs.at-end {
+    --fade-r: 0px;
+  }
+}
 /* The line is its own element (placed under the current tab by a tiny script in each page) so it can slide */
 .tabs {
   position: relative;
@@ -220,7 +234,7 @@ h2 small {
     transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-live:hover {
-  background: #9a5cf5;
+  background: #772ce8;
   color: #fff;
 }
 .nav-live:active {
@@ -267,7 +281,7 @@ h2 small {
   border-color: var(--twitch);
 }
 .btn.live:hover {
-  background: #9a5cf5;
+  background: #772ce8;
 }
 .dot {
   width: 8px;
@@ -402,6 +416,9 @@ h2 small {
   gap: 20px;
   flex-wrap: wrap;
   padding-block: 44px 20px;
+}
+::placeholder {
+  color: #8a807a; /* readable on --surface (4.6:1); the browser grey was 3.9:1 */
 }
 .page-head > div {
   min-width: 0; /* a long "New" line must not widen the page on phones */
