@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [
+      "marquee"
+    ],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "reason": "Site text font, Jun's choice (DESIGN.md)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "sora",
+        "reason": "Site heading font, Jun's choice (DESIGN.md)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "reason": "Site number font, Jun's choice (DESIGN.md)"
+      }
+    ]
+  },
+  "telemetry": false
+}

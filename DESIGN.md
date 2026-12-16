@@ -49,6 +49,40 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
 | Several directions to pick from | `prototype` (type `/prototype`) |
 | Naming a motion effect | `animation-vocabulary` |
 | Turning Jun's corrections into rules in this file | `learn-taste` (type `/learn-taste`) |
+| Screenshots, clicking through a page, checking hover/focus/phone, recording a short clip | `playwright-cli` |
+| Ideas for a pattern the site doesn't have yet (dense tables, art-led grids, command search, timelines) | `design-references` (ideas only, never their look) |
+
+## Checking the work
+
+Every visual change, before Jun sees previews:
+
+1. Serve the site: `python3 -m http.server 8765 -d public`.
+2. Look at it with `playwright-cli` (`npx playwright cli` in Claude's cloud sessions): 1440 and 390
+   wide, plus hover, focus and open states. For plain screenshots at both sizes,
+   `.claude/skills/impeccable/scripts/impeccable shot <url>` is one command.
+3. Run Impeccable's detector once on the changed pages:
+   `.claude/skills/impeccable/scripts/impeccable detect --json <changed files or page url>`. Fix what
+   the change caused; mention older findings, don't fix them inside an unrelated task.
+4. Send Jun the 1440 and 390 screenshots.
+
+### Detector findings we keep
+
+`.impeccable/config.json` already hides the site's fonts (Geist, Sora, Geist Mono) and the Twitch
+shine. These still show up and are known:
+
+- `dark-glow`: the glow on tier letters (Tier list, Home tier card), on a picked build card and on
+  the Draft helper's power-combo mark. Jun picked the card glow. A new coloured glow somewhere else
+  is a real finding.
+- `radial-halo`: the faint coral light behind the Home island. Don't add more.
+- `repeating-stripes-gradient` (advisory): the hatched fill of an empty talent or icon slot. Keep.
+- `broken-image` on Updates: the picture viewer's `<img>` is filled in by script. Not a bug.
+- `numbered-section-labels` (advisory) on the Overlay page: 01 to 06 number the overlay's features.
+
+Real ones still open (a fix is a visual change, so it needs Jun's OK first): the pulsing red dot
+also pulses on Follow on Twitch buttons when not live; white on the Twitch hover purple `#9a5cf5`
+is 4.0:1 (needs 4.5:1); the Backups page coral hover is 2.7:1; dim text on the Home island is
+3.1:1; side bars on rounded boxes (`side-tab`) on the Overlay page, patch notes and Match history;
+`cramped-padding` on the Overlay page's feature sections (check in the render before calling it).
 
 ## When the skills disagree
 

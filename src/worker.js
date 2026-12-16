@@ -439,7 +439,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // AI crawlers get a 403 on every page and API (src/ai-bots.js); everyone else carries on
+    // AI crawlers get a 403 on the API, build pages and sitemap (src/ai-bots.js); everyone else carries on
     const blocked = blockAiBot(request, url);
     if (blocked) return blocked;
 
