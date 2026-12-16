@@ -60,7 +60,8 @@ if (site) {
     const r = await fetch(site + path, { headers: { "user-agent": UA[who] }, redirect: "manual" });
     return { status: r.status, text: await r.text() };
   };
-  for (const path of ["/", "/tierlist/", "/builds/valla", "/api/tierlist?meta"]) {
+  // Plain pages ("/", "/tierlist/") skip the Worker (wrangler.jsonc), so only Cloudflare's "Block AI bots" switch covers them
+  for (const path of ["/builds/valla", "/api/tierlist?meta"]) {
     for (const who of Object.keys(UA)) {
       const want = blocked.includes(who) ? 403 : 200;
       const got = (await get(path, who)).status;

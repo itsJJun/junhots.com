@@ -1,4 +1,4 @@
-// Cloudflare settings: serve public/ as the website, through src/worker.js (AI crawler block, /api/*, /builds/* hero link previews, /sitemap.xml).
+// Cloudflare settings: serve public/ as the website, and run src/worker.js for /api/*, /builds/* (hero link previews) and /sitemap.xml, with the AI crawler block on those.
 {
   "name": "junhots",
   "main": "src/worker.js",
@@ -7,9 +7,11 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // Every request runs src/worker.js first (so AI crawlers get a 403, src/ai-bots.js), except fonts, pictures,
-    // scripts and styles, which come straight from public/ and don't count as Worker requests
-    "run_worker_first": ["/*", "!/fonts/*", "!/img/*", "!/vendor/*", "!/*.js", "!/*.css"]
+    // Only these run src/worker.js (which also gives AI crawlers a 403 there, src/ai-bots.js). Everything else comes
+    // straight from public/: free, unlimited, and still served when the free plan's 100,000 Worker requests a day
+    // run out. Sending every page through the Worker (PR #81) used up that limit on 2026-12-16 and took the whole
+    // site down with Cloudflare error 1027. Block AI crawlers on pages with Cloudflare's own "Block AI bots" switch.
+    "run_worker_first": ["/api/*", "/builds/*", "/sitemap.xml"]
   },
   // Storage for "Jun's builds". The id comes from Cloudflare: Storage & databases -> KV.
   // Keep the plain variables typed in the Cloudflare dashboard (like TURNSTILE_SITEKEY for the feedback form)
