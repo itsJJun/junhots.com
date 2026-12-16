@@ -25,6 +25,8 @@ window.SITE_TEXT = {
   card_maker_text: "Rank heroes or pick talents your way, then share it with one link.",
   card_overlay_title: "Stream overlay",
   card_overlay_text: "The one on stream, free for yours.",
+  card_draft_title: "Draft helper",
+  card_draft_text: "Add each pick and ban as it happens and get the best answer for every step of a ranked draft.",
 
   // Home page: the block at the bottom, and the line under JunHotS in the footer
   close_title: "Watch the next ranked game live",
