@@ -29,7 +29,7 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
 | Overlay | `overlay/` |
-| Updates log | `updates/` (entries in `data/updates.json`, pictures in `img/updates/`) |
+| Updates log | `updates/` (entries in `data/updates.json`, pictures in `img/updates/`). For viewers: only new features or new info get an entry, never look/design/polish changes |
 | Feedback inbox (Jun only) | `inbox/` |
 
 Shared by every page: `nav.js` (top bar, search, Feedback button), `site.css`, `site.js`, `map-picker.js/.css`.

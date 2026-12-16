@@ -51,7 +51,7 @@ window.SITE_TEXT = {
     "Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, talents and the draft edge.",
 
   updates_title: "Updates",
-  updates_text: "Everything new on the stream overlay and on junhots.com, newest first.",
+  updates_text: "New features and info on the stream overlay and junhots.com, newest first.",
 
   overlay_title: "Stream overlay",
   overlay_text:
