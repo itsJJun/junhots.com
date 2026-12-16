@@ -1,3 +1,7 @@
 .wrangler
 node_modules
 .dev.vars
+# Design tools: screenshots and run state stay local (config.json is shared)
+.impeccable/*
+!.impeccable/config.json
+.playwright-cli/
