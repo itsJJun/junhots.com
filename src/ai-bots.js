@@ -1,35 +1,35 @@
-// Keep AI crawlers and scrapers off junhots.com.
-// public/robots.txt asks them to stay out; this answers 403 to the ones that ignore it.
-// A bot is matched by a piece of its User-Agent, any letter case. Search engines (Googlebot, Bingbot, Applebot)
-// and link previews (Discordbot, Twitterbot, Slackbot, facebookexternalhit) aren't on the list, so they still get
-// every page. Google-Extended and Applebot-Extended are only robots.txt names (they never send a User-Agent),
+// Keep AI training crawlers and AI "read this page for me" fetchers off junhots.com (Jun's rule, 2026-12-16:
+// AI search may find and list the site, AI may not read it).
+// public/robots.txt asks them to stay out; this answers 403 to the ones that ignore it, but only on what already
+// runs the Worker (/api/*, /builds/*, /sitemap.xml). Pages are static on purpose: never send every request through
+// the Worker for this (run_worker_first "/*" used up the free plan's 100,000 requests a day and took the site down,
+// 2026-12-16). Pages are covered by Cloudflare's dashboard AI bot settings instead.
+// A bot is matched by a piece of its User-Agent, any letter case. Search engines (Googlebot, Bingbot, Applebot),
+// AI search indexers (OAI-SearchBot, Claude-SearchBot, PerplexityBot, YouBot) and link previews (Discordbot,
+// Twitterbot, Slackbot, facebookexternalhit) aren't on the list, so they still get in. Google-Extended and Applebot-Extended are only robots.txt names (they never send a User-Agent),
 // so they're in robots.txt but not here.
 // When adding a bot: add it here AND to public/robots.txt, then run `node tools/check_ai_bots.mjs`.
 export const AI_BOTS = [
   "GPTBot",
   "ChatGPT-User",
-  "OAI-SearchBot",
-  "ClaudeBot",
   "Claude-User",
-  "Claude-SearchBot",
+  "Perplexity-User",
+  "MistralAI-User",
+  "DuckAssistBot",
+  "Meta-ExternalFetcher",
+  "ClaudeBot",
   "Claude-Web",
   "anthropic-ai",
-  "PerplexityBot",
-  "Perplexity-User",
   "CCBot",
   "Bytespider",
   "Amazonbot",
   "Meta-ExternalAgent",
-  "Meta-ExternalFetcher",
   "FacebookBot",
   "cohere-ai",
   "cohere-training-data-crawler",
   "Diffbot",
   "AI2Bot",
   "Ai2Bot-Dolma",
-  "YouBot",
-  "DuckAssistBot",
-  "MistralAI-User",
   "PanguBot",
   "Timpibot",
   "omgili",

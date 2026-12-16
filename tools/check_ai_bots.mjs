@@ -1,4 +1,4 @@
-// Checks the AI crawler block (src/ai-bots.js + public/robots.txt).
+// Checks the AI crawler block (src/ai-bots.js + public/robots.txt + wrangler.jsonc).
 //   node tools/check_ai_bots.mjs                         -> quick check of the bot list and robots.txt (no internet)
 //   node tools/check_ai_bots.mjs https://junhots.com     -> also asks the live site as GPTBot, a browser, Googlebot...
 // Prints each check and ends with "All good" or a list of what failed.
@@ -18,6 +18,12 @@ const UA = {
   CCBot: "CCBot/2.0 (https://commoncrawl.org/faq/)",
   Bytespider:
     "Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)",
+  OAISearchBot:
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.0; +https://openai.com/searchbot",
+  ClaudeSearchBot: "Mozilla/5.0 (compatible; Claude-SearchBot/1.0; +Claude-SearchBot@anthropic.com)",
+  PerplexityBot:
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+  YouBot: "Mozilla/5.0 (compatible; YouBot (+http://www.you.com))",
   browser:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   headless:
@@ -38,6 +44,8 @@ const UA = {
   python: "python-requests/2.32.3",
 };
 const blocked = ["GPTBot", "ClaudeBot", "CCBot", "Bytespider"];
+// AI search indexers: Jun wants AI search to list the site, so these must stay allowed everywhere
+const SEARCH_INDEXERS = ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "YouBot"];
 
 // 1. The bot list
 for (const name of Object.keys(UA))
@@ -50,10 +58,32 @@ const robots = readFileSync(new URL("public/robots.txt", root), "utf8");
 const agents = new Set([...robots.matchAll(/^User-agent:\s*(.+?)\s*$/gim)].map((m) => m[1].toLowerCase()));
 for (const bot of [...AI_BOTS, "Google-Extended", "Applebot-Extended"])
   check(agents.has(bot.toLowerCase()), `robots.txt lists ${bot}`);
+for (const bot of SEARCH_INDEXERS) {
+  check(!agents.has(bot.toLowerCase()), `robots.txt doesn't list AI search indexer ${bot}`);
+  check(
+    !AI_BOTS.some((b) => b.toLowerCase() === bot.toLowerCase()),
+    `the Worker doesn't block AI search indexer ${bot}`,
+  );
+}
 check(/User-agent: \*\s*\nAllow: \//.test(robots), "robots.txt lets everyone else in");
 check(robots.includes("Sitemap: https://junhots.com/sitemap.xml"), "robots.txt still has the sitemap");
 
-// 3. The live site (only with a web address)
+// 3. Pages stay static: run_worker_first must never send every request through the Worker. That used up the free
+// plan's 100,000 Worker requests a day and took the site down with error 1027 on 2026-12-16.
+const wrangler = readFileSync(new URL("wrangler.jsonc", root), "utf8");
+const rwf = wrangler.match(/"run_worker_first"\s*:\s*(true|false|\[[^\]]*\])/);
+check(!!rwf, "wrangler.jsonc has run_worker_first");
+if (rwf) {
+  const v = rwf[1];
+  const patterns = v.startsWith("[") ? [...v.matchAll(/"([^"]*)"/g)].map((m) => m[1]) : [];
+  check(v !== "true", "run_worker_first is not true");
+  check(
+    !patterns.some((p) => p === "/*" || p === "/" || p === "*" || p === "/**"),
+    'run_worker_first has no "/*" catch-all',
+  );
+}
+
+// 4. The live site (only with a web address)
 const site = process.argv[2]?.replace(/\/$/, "");
 if (site) {
   const get = async (path, who) => {
