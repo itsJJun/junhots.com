@@ -403,6 +403,9 @@ h2 small {
   flex-wrap: wrap;
   padding-block: 44px 20px;
 }
+.page-head > div {
+  min-width: 0; /* a long "New" line must not widen the page on phones */
+}
 .page-head h1 {
   margin: 0;
   font-size: clamp(28px, 4.5vw, 36px);

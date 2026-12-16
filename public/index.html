@@ -2434,7 +2434,7 @@
         <span class="t"><small>${esc(T.media_live || "Live now on Twitch")}</small><b>${esc(m.twitch.title || "Come say hi")}</b></span></a>`,
               );
             } else {
-              document.querySelectorAll(".cta .dot, .nav-live .dot").forEach((d) => d.classList.add("off"));
+              document.querySelectorAll(".cta .dot, .close-btns .dot, .nav-live .dot").forEach((d) => d.classList.add("off"));
               // Offline: ask for the follow (Twitch tells followers when I go live) instead of "Watch" on an empty channel
               tw.querySelector("[data-edit]").textContent = T.twitch_follow_button || "Follow on Twitch";
             }
