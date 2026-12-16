@@ -36,7 +36,11 @@ Shared by every page: `nav.js` (top bar, search, Feedback button), `site.css`, `
 
 ## Server (`src/`)
 `worker.js` handles `/api/*`, `/builds/<hero>` share links and `/sitemap.xml`; the list of every API is at the top of that file.
-Helpers: `feedback.js`, `community.js`, `schedule.js`, `patch-notes.js`, `vods.js`.
+Helpers: `feedback.js`, `community.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
+
+**AI crawlers** (GPTBot, ClaudeBot, CCBot...) are asked to stay out in `public/robots.txt` and get a 403 from
+`src/ai-bots.js`; search engines and link previews are not affected. To add a bot, add it to both, then run
+`node tools/check_ai_bots.mjs` (add `https://junhots.com` to also test the live site).
 Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare dashboard, never in this repo
 (`ADMIN_PASSWORD`, `FEEDBACK_WEBHOOK`, `TURNSTILE_SECRET`, plus the `TURNSTILE_SITEKEY` variable).
 

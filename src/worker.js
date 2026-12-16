@@ -27,6 +27,8 @@
 //   GET  /api/vods     -> everyone: my Twitch VODs of the last 60 days, for "Watch this game" (src/vods.js)
 //   POST /api/hit, GET /api/stats -> anonymous visit and click counts for Jun's /stats/ page (src/stats.js)
 //   GET/POST /api/backup -> Jun only (password): daily backups of builds, tier list, games... for /backups/ (src/backup.js)
+// Every request except fonts, images and the vendor folder runs through here first, so AI crawlers get a 403
+// (src/ai-bots.js; the list of names is also in public/robots.txt). Pages not handled below come from public/.
 // It also serves /builds/<hero> (share links) as the Builds page with that hero's link preview picture,
 // and /sitemap.xml (every page and hero, so Google finds them).
 // Needs in Cloudflare: KV binding BUILDS (see wrangler.jsonc) and the secret ADMIN_PASSWORD.
@@ -39,6 +41,7 @@ import { community } from "./community.js";
 import { refreshVods, vodList } from "./vods.js";
 import { stats } from "./stats.js";
 import { backup, makeBackup } from "./backup.js";
+import { blockAiBot } from "./ai-bots.js";
 export { Stats } from "./stats.js";
 
 const KEY = "builds";
@@ -435,6 +438,10 @@ async function media(request, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // AI crawlers get a 403 on every page and API (src/ai-bots.js); everyone else carries on
+    const blocked = blockAiBot(request, url);
+    if (blocked) return blocked;
 
     if (url.pathname === "/api/media" && request.method === "GET") return media(request, ctx);
     if (url.pathname === "/api/schedule" && request.method === "GET") return schedule(request, env, ctx);

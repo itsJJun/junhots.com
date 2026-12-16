@@ -1,4 +1,4 @@
-// Cloudflare settings: serve public/ as the website, and run src/worker.js for /api/* (Jun's builds editor, tier list, games, community tier list), /builds/* (hero link previews) and /sitemap.xml.
+// Cloudflare settings: serve public/ as the website, through src/worker.js (AI crawler block, /api/*, /builds/* hero link previews, /sitemap.xml).
 {
   "name": "junhots",
   "main": "src/worker.js",
@@ -7,7 +7,9 @@
     "directory": "./public",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*", "/builds/*", "/sitemap.xml"]
+    // Every request runs src/worker.js first (so AI crawlers get a 403, src/ai-bots.js), except fonts, pictures,
+    // scripts and styles, which come straight from public/ and don't count as Worker requests
+    "run_worker_first": ["/*", "!/fonts/*", "!/img/*", "!/vendor/*", "!/*.js", "!/*.css"]
   },
   // Storage for "Jun's builds". The id comes from Cloudflare: Storage & databases -> KV.
   // Keep the plain variables typed in the Cloudflare dashboard (like TURNSTILE_SITEKEY for the feedback form)
