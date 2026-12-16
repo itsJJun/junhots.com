@@ -38,8 +38,12 @@ Shared by every page: `nav.js` (top bar, search, Feedback button), `site.css`, `
 `worker.js` handles `/api/*`, `/builds/<hero>` share links and `/sitemap.xml`; the list of every API is at the top of that file.
 Helpers: `feedback.js`, `community.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
 
-**AI crawlers** (GPTBot, ClaudeBot, CCBot...) are asked to stay out in `public/robots.txt` and get a 403 from
-`src/ai-bots.js`; search engines and link previews are not affected. To add a bot, add it to both, then run
+**AI crawlers**: AI search may list the site, AI may not read it. Training crawlers and "read this page for me"
+fetchers (GPTBot, ChatGPT-User, ClaudeBot, CCBot...) are asked to stay out in `public/robots.txt` and get a 403 from
+`src/ai-bots.js` on `/api/*`, `/builds/*` and `/sitemap.xml`. AI search indexers (OAI-SearchBot, Claude-SearchBot,
+PerplexityBot, YouBot), search engines and link previews are allowed. Pages are blocked by Cloudflare's dashboard
+AI bot settings, not by the Worker: never set `run_worker_first` to `true` or `"/*"` (that used up the free plan's
+100,000 Worker requests a day and took the site down on 2026-12-16). To add a bot, add it to both files, then run
 `node tools/check_ai_bots.mjs` (add `https://junhots.com` to also test the live site).
 Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare dashboard, never in this repo
 (`ADMIN_PASSWORD`, `FEEDBACK_WEBHOOK`, `TURNSTILE_SECRET`, plus the `TURNSTILE_SITEKEY` variable).

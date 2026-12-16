@@ -27,8 +27,8 @@
 //   GET  /api/vods     -> everyone: my Twitch VODs of the last 60 days, for "Watch this game" (src/vods.js)
 //   POST /api/hit, GET /api/stats -> anonymous visit and click counts for Jun's /stats/ page (src/stats.js)
 //   GET/POST /api/backup -> Jun only (password): daily backups of builds, tier list, games... for /backups/ (src/backup.js)
-// Every request except fonts, images and the vendor folder runs through here first, so AI crawlers get a 403
-// (src/ai-bots.js; the list of names is also in public/robots.txt). Pages not handled below come from public/.
+// AI training crawlers get a 403 on what runs here (src/ai-bots.js; the same names are in public/robots.txt).
+// Pages come straight from public/ without running this (wrangler.jsonc run_worker_first).
 // It also serves /builds/<hero> (share links) as the Builds page with that hero's link preview picture,
 // and /sitemap.xml (every page and hero, so Google finds them).
 // Needs in Cloudflare: KV binding BUILDS (see wrangler.jsonc) and the secret ADMIN_PASSWORD.
