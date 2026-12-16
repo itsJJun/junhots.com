@@ -761,9 +761,405 @@
         font-weight: 600;
       }
 
+      /* Draft order: the 16 steps of a ranked draft in game order. The step that's up next is coral; done steps
+         show the hero. It decides which row the picker adds to and which suggestions show. */
+      .order {
+        display: flex;
+        align-items: center;
+        gap: 16px 22px;
+        margin: 0 0 20px;
+        padding: 12px 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .order .now {
+        width: 168px;
+        flex: none;
+        display: grid;
+        gap: 4px;
+      }
+      .order .now > small {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        gap: 10px;
+      }
+      .order .now b {
+        font: 600 16px/1.15 var(--display);
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      .order .now b::before {
+        content: "";
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c, var(--muted));
+      }
+      .order .skip {
+        all: unset;
+        cursor: pointer;
+        color: var(--brand);
+        font-weight: 600;
+      }
+      .order .skip:hover {
+        text-decoration: underline;
+      }
+      .order .steps {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        gap: 14px;
+      }
+      .order .ph {
+        display: grid;
+        gap: 6px;
+        align-content: start;
+      }
+      .order .ph > span {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      /* Two lanes: your steps on top, the enemy's below, in game order from left to right */
+      .order .ph > div {
+        display: grid;
+        grid-template-columns: repeat(var(--n, 1), 34px);
+        grid-template-rows: 34px 34px;
+        gap: 4px;
+      }
+      /* A thin track line through each lane (your team on top, the enemy below); the chips sit on it */
+      .order .cells {
+        background:
+          linear-gradient(
+              color-mix(in srgb, var(--good) 40%, transparent),
+              color-mix(in srgb, var(--good) 40%, transparent)
+            )
+            0 calc(25% - 0.5px) / 100% 1px no-repeat,
+          linear-gradient(
+              color-mix(in srgb, var(--bad) 40%, transparent),
+              color-mix(in srgb, var(--bad) 40%, transparent)
+            )
+            0 calc(75% - 0.5px) / 100% 1px no-repeat;
+      }
+      .ln {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font: 600 12.5px/1 var(--sans);
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .ln::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .ln i {
+        font: 700 9.5px/1 var(--mono);
+        font-style: normal;
+        padding: 3px 5px;
+        border-radius: 4px;
+        background: var(--brand);
+        color: #1f0b05;
+      }
+      .st {
+        all: unset;
+        box-sizing: border-box;
+        cursor: pointer;
+        position: relative;
+        min-width: 0;
+        border-radius: 8px;
+        border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
+        background: var(--surface-2);
+        display: grid;
+        place-items: center;
+        font: 500 10.5px/1 var(--mono);
+        color: var(--muted);
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .st:hover {
+        border-color: var(--c);
+      }
+      .st img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 7px;
+      }
+      .st.ban img {
+        filter: grayscale(1) brightness(0.55);
+      }
+      .st.cur {
+        border: 1.5px solid var(--brand);
+        color: var(--brand);
+        background: color-mix(in srgb, var(--brand) 10%, var(--surface-2));
+        box-shadow: 0 0 0 3px rgba(242, 106, 75, 0.12);
+      }
+      .order .first {
+        flex: none;
+        display: grid;
+        gap: 6px;
+        justify-items: end;
+      }
+      .order .first > span {
+        font: 600 12.5px/1.2 var(--sans);
+        color: var(--text);
+      }
+      .order .first > span small {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .order .first .seg {
+        padding: 3px;
+      }
+      .order .first .tab {
+        height: 32px;
+        padding: 0 14px;
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .order .first .tab::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .order .first .tab[aria-pressed="true"]::before {
+        background: #1f0b05;
+      }
+      /* Suggested heroes for this step, marked in the hero grid (top 3, numbered) */
+      .hc.sug img {
+        border-color: var(--brand);
+      }
+      .hc .rk {
+        position: absolute;
+        top: -5px;
+        left: -5px;
+        width: 16px;
+        height: 16px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--brand);
+        color: #1f0b05;
+        font: 700 10px/1 var(--mono);
+        box-shadow: 0 0 0 2px var(--surface);
+        pointer-events: none;
+      }
+      .bans .slot.skipped {
+        border: 1px solid var(--line);
+        font: 500 11px var(--sans);
+      }
+
+      .slot .lb {
+        display: none;
+      }
+      /* Wide screens: the draft gets the whole width. Your team on the left, the enemy on the right, the hero grid
+         and the suggestions between them. */
+      @media (min-width: 1400px) {
+        .stage {
+          --w: min(1640px, calc(100vw - 64px));
+          width: var(--w);
+          margin-left: calc((100% - var(--w)) / 2);
+        }
+        .board {
+          grid-template-columns: 232px minmax(0, 1fr) 400px 232px;
+          grid-template-areas:
+            "you edge edge them"
+            "you grid sugg them";
+          gap: 16px;
+        }
+        .board > .panel:first-child {
+          display: contents;
+        }
+        .board > .panel:first-child > h2 {
+          display: none;
+        }
+        .team.you {
+          grid-area: you;
+        }
+        .team.them {
+          grid-area: them;
+        }
+        .edge {
+          grid-area: edge;
+        }
+        .chooser {
+          grid-area: grid;
+        }
+        .panel.sugg {
+          grid-area: sugg;
+        }
+        .board .team,
+        .board .edge,
+        .board .chooser {
+          margin: 0;
+          padding: 16px 18px;
+          border: 1px solid var(--line);
+          border-radius: 14px;
+          background: var(--surface);
+          align-self: start;
+        }
+        .board .edge {
+          padding: 14px 18px;
+        }
+        .team h3 {
+          font: 600 15px/1.2 var(--display);
+          color: var(--text);
+          margin-bottom: 14px;
+        }
+        .slots {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .slots .slot {
+          aspect-ratio: auto;
+          height: 58px;
+          display: flex;
+          gap: 12px;
+          padding: 0 14px;
+          font-size: 14px;
+        }
+        .slots .slot .pl {
+          font-size: 20px;
+          width: 28px;
+          text-align: center;
+        }
+        .slots .slot .lb {
+          display: inline;
+          font: 500 13px var(--sans);
+        }
+        .slots .slot img {
+          width: 58px;
+          right: auto;
+          border-radius: 9px 0 0 9px;
+        }
+        .slots .slot .nm {
+          left: 70px;
+          right: 8px;
+          top: 0;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          background: none;
+          border-radius: 0;
+          font: 600 14px/1.2 var(--sans);
+          text-align: left;
+        }
+        .team .bans {
+          margin-top: 16px;
+          padding-top: 14px;
+          border-top: 1px solid var(--line);
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .team .bans > span:first-child {
+          width: 100%;
+        }
+        .team .bans .slot {
+          width: 56px;
+        }
+        .chooser h3 {
+          font: 600 15px/1.2 var(--display);
+          color: var(--text);
+          margin-bottom: 12px;
+        }
+        .grid {
+          grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+        }
+        .order .steps {
+          justify-content: center;
+          gap: 22px;
+        }
+        .order .ph > div {
+          gap: 5px;
+          grid-template-columns: repeat(var(--n, 1), 40px);
+          grid-template-rows: 40px 40px;
+        }
+        .order .lanes > div {
+          grid-template-columns: auto;
+        }
+        .order .st {
+          font-size: 11px;
+        }
+        .order .now {
+          width: 232px;
+        }
+      }
+
+      @media (max-width: 1180px) {
+        .order {
+          flex-wrap: wrap;
+        }
+        .order .steps {
+          order: 3;
+          flex-basis: 100%;
+        }
+        .order .first {
+          margin-left: auto;
+        }
+      }
       @media (max-width: 860px) {
         .board {
           grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .order {
+          padding: 12px 14px;
+        }
+        .order .steps {
+          gap: 7px;
+        }
+        .order .ph > span {
+          display: none;
+        }
+        .order .ph > div {
+          gap: 2px;
+          grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
+          grid-template-rows: 26px 26px;
+        }
+        .order .ph {
+          flex: var(--n) 1 0;
+          min-width: 0;
+        }
+        .order .ph.lanes {
+          flex: none;
+        }
+        .order .lanes > div {
+          grid-template-columns: auto;
+        }
+        .ln {
+          font-size: 11px;
+          gap: 5px;
+        }
+        .ln i {
+          display: none;
+        }
+        .order .st {
+          font-size: 9px;
+          border-radius: 6px;
+        }
+        .st img {
+          border-radius: 5px;
+        }
+        .order .first > span small {
+          display: none;
+        }
+        .order .now {
+          width: auto;
         }
       }
       @media (max-width: 520px) {
@@ -828,95 +1224,99 @@
         }
       </script>
 
-      <header class="page-head">
-        <div>
-          <h1 data-edit="draft_title">Draft helper</h1>
-          <p class="sub" data-edit="draft_text">
-            Add the bans and picks so far and get the best picks for your team, from the tier list, counters and win
-            rates.
-          </p>
-        </div>
-        <div class="controls">
-          <span id="map"></span>
-          <button class="reset" id="clear" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              /></svg
-            >Reset
-          </button>
-        </div>
-      </header>
+      <main class="stage">
+        <header class="page-head">
+          <div>
+            <h1 data-edit="draft_title">Draft helper</h1>
+            <p class="sub" data-edit="draft_text">
+              Add the bans and picks so far and get the best picks for your team, from the tier list, counters and win
+              rates.
+            </p>
+          </div>
+          <div class="controls">
+            <span id="map"></span>
+            <button class="reset" id="clear" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+              >Reset
+            </button>
+          </div>
+        </header>
 
-      <div class="board">
-        <section class="panel" aria-label="The draft">
-          <h2>The draft <small>Click a hero below to add it</small></h2>
-          <div class="team" style="--c: var(--bad)">
-            <h3>Enemy team</h3>
-            <div class="slots" id="enemy"></div>
-            <div class="bans"><span>Bans</span><span style="display: contents" id="eban"></span></div>
-          </div>
-          <div class="edge" id="edge"></div>
-          <div class="team" style="--c: var(--good)">
-            <h3>Your team</h3>
-            <div class="slots" id="ally"></div>
-            <div class="bans"><span>Bans</span><span style="display: contents" id="aban"></span></div>
-          </div>
-          <div class="chooser">
-            <h3>Add a hero to</h3>
-            <div class="addto seg" id="addto" role="group" aria-label="Add to"></div>
-            <div class="qrow">
-              <input
-                id="q"
-                type="text"
-                placeholder="Search heroes (just start typing)"
-                autocomplete="off"
-                aria-label="Search heroes"
-              /><button class="reset" id="undo" type="button" disabled title="Undo (Ctrl+Z)">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  /></svg
-                >Undo
-              </button>
+        <section class="order" id="order" aria-label="Draft order"></section>
+
+        <div class="board">
+          <section class="panel" aria-label="The draft">
+            <h2>The draft <small>Click a hero below to add it</small></h2>
+            <div class="team them" style="--c: var(--bad)">
+              <h3>Enemy team</h3>
+              <div class="slots" id="enemy"></div>
+              <div class="bans"><span>Bans</span><span style="display: contents" id="eban"></span></div>
             </div>
-            <div class="grid" id="grid"></div>
-          </div>
-        </section>
-        <section class="panel" aria-label="Best picks">
-          <h2>
-            <span class="seg kind" id="kind" role="group" aria-label="Show"
-              ><button class="tab" data-kind="pick" aria-pressed="true">Best picks</button
-              ><button class="tab" data-kind="ban" aria-pressed="false">Best bans</button></span
-            ><small id="for"></small>
-          </h2>
-          <div class="controls" style="margin-bottom: 12px">
-            <div class="seg" id="roles" role="group" aria-label="Role"></div>
-            <div class="seg" id="mineSeg" hidden>
-              <button
-                class="tab"
-                id="mineTog"
-                aria-pressed="false"
-                title="Only heroes Jun has played 5+ times in ranked, ranked by draft edge plus Jun's win rate on them"
-              >
-                Jun's heroes
-              </button>
+            <div class="edge" id="edge"></div>
+            <div class="team you" style="--c: var(--good)">
+              <h3>Your team</h3>
+              <div class="slots" id="ally"></div>
+              <div class="bans"><span>Bans</span><span style="display: contents" id="aban"></span></div>
             </div>
-          </div>
-          <div class="picks" id="picks"></div>
-          <p class="note" id="note"></p>
-        </section>
-      </div>
+            <div class="chooser">
+              <h3>Add a hero to</h3>
+              <div class="addto seg" id="addto" role="group" aria-label="Add to"></div>
+              <div class="qrow">
+                <input
+                  id="q"
+                  type="text"
+                  placeholder="Search heroes (just start typing)"
+                  autocomplete="off"
+                  aria-label="Search heroes"
+                /><button class="reset" id="undo" type="button" disabled title="Undo (Ctrl+Z)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    /></svg
+                  >Undo
+                </button>
+              </div>
+              <div class="grid" id="grid"></div>
+            </div>
+          </section>
+          <section class="panel sugg" aria-label="Best picks">
+            <h2>
+              <span class="seg kind" id="kind" role="group" aria-label="Show"
+                ><button class="tab" data-kind="pick" aria-pressed="true">Best picks</button
+                ><button class="tab" data-kind="ban" aria-pressed="false">Best bans</button></span
+              ><small id="for"></small>
+            </h2>
+            <div class="controls" style="margin-bottom: 12px">
+              <div class="seg" id="roles" role="group" aria-label="Role"></div>
+              <div class="seg" id="mineSeg" hidden>
+                <button
+                  class="tab"
+                  id="mineTog"
+                  aria-pressed="false"
+                  title="Only heroes Jun has played 5+ times in ranked, ranked by draft edge plus Jun's win rate on them"
+                >
+                  Jun's heroes
+                </button>
+              </div>
+            </div>
+            <div class="picks" id="picks"></div>
+            <p class="note" id="note"></p>
+          </section>
+        </div>
+      </main>
 
       <footer>
         <span data-edit="footer_left">© 2026 Jun · junhots.com</span>
@@ -962,6 +1362,35 @@
       const PARAM = { enemy: "e", ally: "a", eban: "eb", aban: "ab" };
       const draft = { map: q.get("m") || "Overall" };
       for (const k in SIZE) draft[k] = list(PARAM[k]).slice(0, SIZE[k]);
+      // A skipped ban (the timer ran out) is stored as "none" so the draft order moves on
+      const NONE = "none";
+
+      // Ranked draft order. A = the team that picks first ("f=e" in the link when that's the enemy).
+      // Bans A B A B, picks A B B A A, bans B A, picks B B A A B.
+      const ORDER = "Ab Bb Ab Bb Ap Bp Bp Ap Ap Bb Ab Bp Bp Ap Ap Bp".split(" ");
+      const PHASES = [
+        ["Bans", 0, 4],
+        ["Picks", 4, 9],
+        ["Bans", 9, 11],
+        ["Picks", 11, 16],
+      ];
+      let youFirst = q.get("f") !== "e";
+      const rowOf = (s) => {
+        const you = (s[0] === "A") === youFirst;
+        return s[1] === "b" ? (you ? "aban" : "eban") : you ? "ally" : "enemy";
+      };
+      // Each step's row and slot number; a step is done once its row has that many heroes (filled in any order)
+      function steps() {
+        const used = { enemy: 0, ally: 0, eban: 0, aban: 0 };
+        return ORDER.map((s, i) => {
+          const row = rowOf(s),
+            n = used[row]++;
+          return { i, row, n, done: n < draft[row].length };
+        });
+      }
+      const nowStep = () => steps().find((s) => !s.done) || null;
+      const mine_ = (row) => row === "ally" || row === "aban";
+      const stepName = (s) => `${mine_(s.row) ? "Your" : "Enemy"} ${isPick(s.row) ? "pick" : "ban"} ${s.n + 1}`;
       // Cho'gall is one hero: a pick fills two slots (Cho + Gall), a ban takes one ban slot (stored as Cho).
       // "Cho'gall" stands for both in the chooser and the best picks/bans.
       const PAIR = { chogall: "gall", gall: "chogall" };
@@ -977,7 +1406,9 @@
       // A link from before (or by hand) with only Cho or Gall: picks get the other half if there's room, bans keep one Cho'gall
       function fixPairs() {
         for (const k in SIZE) {
-          const ids = [...new Set(draft[k].map((id) => (isPick(k) ? id : unitOf(id))))];
+          const ids = [];
+          for (const id of draft[k].map((id) => (isPick(k) ? id : unitOf(id))))
+            if (id === NONE || !ids.includes(id)) ids.push(id);
           if (isPick(k) && ids.includes("chogall") !== ids.includes("gall")) {
             if (ids.length < SIZE[k]) ids.push(ids.includes("chogall") ? "gall" : "chogall");
             else
@@ -993,6 +1424,7 @@
       function save() {
         const p = new URLSearchParams();
         if (draft.map !== "Overall") p.set("m", draft.map);
+        if (!youFirst) p.set("f", "e");
         for (const k in SIZE) if (draft[k].length) p.set(PARAM[k], draft[k].join(","));
         history.replaceState(null, "", location.pathname + (p.size ? "?" + p.toString().replace(/%2C/g, ",") : ""));
       }
@@ -1110,7 +1542,9 @@
         const taken = allTaken(),
           ban = kind === "ban";
         const mine = !ban && mineOn && !!MINE;
-        const full = ban ? draft.aban.length >= 3 : draft.ally.length >= 5;
+        // Where a click on a suggestion goes: on an enemy step the lists double as their likely picks / bans
+        const to = clickRow(),
+          full = draft[to].length >= SIZE[to];
         const now = edge(draft.ally, draft.enemy).pct;
         // Cho'gall needs two open slots on the team that would pick it
         const list = HEROES.filter(
@@ -1143,19 +1577,32 @@
           mine && MINE[id]
             ? ` · <i class="me" title="Jun's ranked games on this hero">Jun ${MINE[id][1]}–${MINE[id][0] - MINE[id][1]}</i>`
             : "";
-        document.getElementById("for").textContent = draft.map === "Overall" ? "Any map" : draft.map;
+        const s = nowStep();
+        document.getElementById("for").textContent =
+          (s && s.row === target ? stepName(s) + " · " : "") + (draft.map === "Overall" ? "Any map" : draft.map);
         document.getElementById("note").textContent = ban
-          ? `The heroes that would help the enemy most against your team, with the enemy's edge if they picked one (now ${100 - Math.round(now)}%).`
-          : mine
-            ? `Heroes Jun has played ${MINE_MIN}+ times in ranked, ranked by your team's edge with each (now ${Math.round(now)}%) plus Jun's win rate on them.`
-            : `Your team's edge with each hero (now ${Math.round(now)}%), from the tier list (per map), win rates, counters, "good with", power combos and team comp. A guide, not a promise: play what you're good at.`;
+          ? to === "enemy"
+            ? `The enemy picks now. These would help them most, with their edge if they take one (now ${100 - Math.round(now)}%). Click the one they picked.`
+            : `The heroes that would help the enemy most against your team, with the enemy's edge if they picked one (now ${100 - Math.round(now)}%).`
+          : to === "eban"
+            ? `The enemy bans now. They may take one of your best picks away. Click the one they banned.`
+            : mine
+              ? `Heroes Jun has played ${MINE_MIN}+ times in ranked, ranked by your team's edge with each (now ${Math.round(now)}%) plus Jun's win rate on them.`
+              : `Your team's edge with each hero (now ${Math.round(now)}%), from the tier list (per map), win rates, counters, "good with", power combos and team comp. A guide, not a promise: play what you're good at.`;
         const done = full
-          ? ban
-            ? "Your 3 bans are in."
-            : "Your team is full."
+          ? {
+              ally: "Your team is full.",
+              aban: "Your 3 bans are in.",
+              enemy: "The enemy team is full.",
+              eban: "The enemy's 3 bans are in.",
+            }[to]
           : ban && draft.enemy.length >= 5
             ? "The enemy team is full, so there's nothing left to ban."
             : "";
+        SUG = done ? [] : top.slice(0, 3).map((p) => p.id);
+        const act = { ally: "Click to pick", aban: "Click to ban", enemy: "They picked it", eban: "They banned it" }[
+          to
+        ];
         document.getElementById("picks").innerHTML = done
           ? `<div class="empty">${done}</div>`
           : top.length
@@ -1165,7 +1612,7 @@
                     h = byId[p.id];
                   return `<div class="pick" role="button" tabindex="0" data-add="${p.id}" aria-label="${ban ? "Ban" : "Pick"} ${esc(unitName(p.id))}"><img src="${unitImg(p.id)}" alt="">
       <span class="top"><b>${esc(unitName(p.id))}</b><span class="meta">${t ? esc(t.name) + " tier" : "Not ranked"}${p.lift?.tier > 0 ? ` <i class="up">→ ${esc(M.tierName(p.lift.combo.tier))}</i>` : ""}${p.wr != null ? ` · <i>${p.wr.toFixed(1)}%</i>` : ""}${myRec(p.id)}</span></span>
-      <span class="why">${p.why.length ? p.why.map(([c, w, cls]) => `<span style="--c:${c}"${cls ? ` class="${cls}"` : ""}>${esc(w)}</span>`).join("") : `<span>${roleIcon(h.grole)} ${esc(h.grole)}</span>`}</span><span class="adv${ban ? " ban" : p.after < 50 ? " low" : ""}" title="${ban ? "The enemy's edge if they pick it" : "Your team's edge with this hero"}">${p.after}%<small>${ban ? "their edge" : "your edge"}</small><span class="act">${ban ? "Click to ban" : "Click to pick"}</span></span><a class="bl" href="/builds/${p.id}">Builds ›</a></div>`;
+      <span class="why">${p.why.length ? p.why.map(([c, w, cls]) => `<span style="--c:${c}"${cls ? ` class="${cls}"` : ""}>${esc(w)}</span>`).join("") : `<span>${roleIcon(h.grole)} ${esc(h.grole)}</span>`}</span><span class="adv${ban ? " ban" : p.after < 50 ? " low" : ""}" title="${ban ? "The enemy's edge if they pick it" : "Your team's edge with this hero"}">${p.after}%<small>${ban ? "their edge" : "your edge"}</small><span class="act">${act}</span></span><a class="bl" href="/builds/${p.id}">Builds ›</a></div>`;
                 })
                 .join("")
             : `<div class="empty">${mine ? "None of Jun's heroes fit here. Switch off Jun's heroes to see all." : "No heroes left for this role."}</div>`;
@@ -1178,12 +1625,14 @@
       function drawSlots() {
         const slot = (side, i) => {
           // A pick shows Cho and Gall in their own slots (two players); a ban shows Cho'gall
-          const id = draft[side][i],
-            nm = id && (isPick(side) ? byId[id].name : unitName(id)),
+          const id = draft[side][i];
+          if (id === NONE)
+            return `<button class="slot full skipped" data-side="${side}" data-i="${i}" title="No ban" aria-label="Remove the skipped ban">–</button>`;
+          const nm = id && (isPick(side) ? byId[id].name : unitName(id)),
             pic = id && (isPick(side) ? img(id) : unitImg(id));
           return id
             ? `<button class="slot full" data-side="${side}" data-i="${i}" title="${esc(nm)}" aria-label="Remove ${esc(nm)}"><img src="${pic}" alt=""><span class="nm">${esc(nm)}</span></button>`
-            : `<button class="slot${side === target && i === draft[side].length ? " next" : ""}" data-side="${side}" data-i="${i}" aria-label="${LABEL[side]}">+</button>`;
+            : `<button class="slot${side === target && i === draft[side].length ? " next" : ""}" data-side="${side}" data-i="${i}" aria-label="${LABEL[side]}"><span class="pl">+</span><span class="lb">${isPick(side) ? "Pick" : "Ban"} ${i + 1}</span></button>`;
         };
         for (const k in SIZE)
           document.getElementById(k).innerHTML = [...Array(SIZE[k]).keys()].map((i) => slot(k, i)).join("");
@@ -1237,18 +1686,94 @@
           localStorage.setItem("junhots_draft_mine", mineOn ? "1" : "0");
         } catch {}
         drawPicks();
+        drawGrid();
       });
 
       let kind = "pick";
+      const setKind = (k) => {
+        kind = k;
+        document.querySelectorAll("#kind .tab").forEach((x) => x.setAttribute("aria-pressed", x.dataset.kind === k));
+      };
       document.getElementById("kind").addEventListener("click", (e) => {
         const b = e.target.closest("[data-kind]");
         if (!b) return;
-        kind = b.dataset.kind;
-        document.querySelectorAll("#kind .tab").forEach((x) => x.setAttribute("aria-pressed", x === b));
+        setKind(b.dataset.kind);
         drawPicks();
+        drawGrid();
+      });
+      // Which list fits each row: your picks -> Best picks, your bans -> Best bans,
+      // enemy picks -> Best bans (what helps them most), enemy bans -> Best picks (what they'd take from you)
+      const KIND = { ally: "pick", aban: "ban", enemy: "ban", eban: "pick" };
+      const clickRow = () =>
+        kind === "ban" ? (target === "enemy" ? "enemy" : "aban") : target === "eban" ? "eban" : "ally";
+      let SUG = [];
+
+      // The picker follows the draft order. Picking a row yourself (Add to, an empty slot, an order step) sticks
+      // until that row is full or you go back to the step that's up now.
+      let manual = false,
+        lastTarget = null;
+      function setTarget(row) {
+        const s = nowStep();
+        target = row;
+        manual = !s || s.row !== row;
+      }
+      function autoTarget() {
+        if (manual && draft[target].length < SIZE[target]) return;
+        manual = false;
+        const s = nowStep();
+        target = s ? s.row : ROWS.map((r) => r[0]).find((k) => draft[k].length < SIZE[k]) || target;
+      }
+
+      function drawOrder() {
+        const all = steps(),
+          s = all.find((x) => !x.done),
+          banStep = !isPick(target) && draft[target].length < SIZE[target];
+        const chip = (x, k) => {
+          const id = draft[x.row][x.n],
+            label = stepName(x),
+            c = `--c:var(--${mine_(x.row) ? "good" : "bad"})`,
+            cls = (isPick(x.row) ? "" : " ban") + (x === s ? " cur" : "");
+          const face = !x.done
+            ? (isPick(x.row) ? "P" : "B") + (x.n + 1)
+            : id === NONE
+              ? "–"
+              : `<img src="${isPick(x.row) ? img(id) : unitImg(id)}" alt="">`;
+          const who = x.done ? (id === NONE ? "skipped" : unitName(id)) : x === s ? "up now" : "";
+          return `<button class="st${cls}" data-row="${x.row}" style="${c};grid-column:${k + 1};grid-row:${mine_(x.row) ? 1 : 2}" title="${esc(label + (who ? " · " + who : ""))}" aria-label="${esc(label + (who ? ", " + who : ""))}">${face}</button>`;
+        };
+        const nowText = s
+          ? s.row === target
+            ? stepName(s)
+            : `${mine_(target) ? "Your" : "Enemy"} ${isPick(target) ? "team" : "bans"}`
+          : "Draft done";
+        document.getElementById("order").innerHTML =
+          `<div class="now" style="--c:var(--${!s ? "muted" : mine_(target) ? "good" : "bad"})">
+    <small><span>${s && s.row === target ? "Now" : s ? "Adding to" : "All 16 steps in"}</span>${banStep ? '<button class="skip" type="button" data-skip>Skip ban</button>' : ""}${s && s.row !== target ? '<button class="skip" type="button" data-back>Back to the order</button>' : ""}</small>
+    <b>${nowText}</b></div>
+    <div class="steps"><div class="ph lanes"><span>&nbsp;</span><div><span class="ln" style="--c:var(--good)">You${youFirst ? "<i>1st</i>" : ""}</span><span class="ln" style="--c:var(--bad)">Enemy${youFirst ? "" : "<i>1st</i>"}</span></div></div>${PHASES.map(([name, a, b]) => `<div class="ph" style="--n:${b - a}"><span>${name}</span><div class="cells" style="--n:${b - a}">${all.slice(a, b).map(chip).join("")}</div></div>`).join("")}</div>
+    <div class="first"><span>Who goes first <small>(first ban and first pick)</small></span><span class="seg" role="group" aria-label="Who goes first"><button class="tab" data-first="you" aria-pressed="${youFirst}" style="--c:var(--good)">Your team</button><button class="tab" data-first="enemy" aria-pressed="${!youFirst}" style="--c:var(--bad)">Enemy</button></span></div>`;
+      }
+      document.getElementById("order").addEventListener("click", (e) => {
+        const f = e.target.closest("[data-first]"),
+          st = e.target.closest("[data-row]");
+        if (f) {
+          youFirst = f.dataset.first === "you";
+          manual = false;
+        } else if (e.target.closest("[data-skip]")) {
+          if (!add(target, NONE)) return;
+        } else if (e.target.closest("[data-back]")) manual = false;
+        else if (st) setTarget(st.dataset.row);
+        else return;
+        draw();
       });
 
       function draw() {
+        autoTarget();
+        if (target !== lastTarget) {
+          lastTarget = target;
+          setKind(KIND[target]);
+        }
+        drawOrder();
         drawSlots();
         drawEdge();
         drawPicks();
@@ -1292,22 +1817,20 @@
                     ? `${nm} (row is full)`
                     : "Cho'gall needs two open slots"
                   : nm;
-              const cls = k && !off && first ? ((first = false), " first") : "";
-              return `<button class="hc${cls}" data-pick="${h.id}"${off ? " disabled" : ""} aria-label="${esc(tip)}"><img src="${unitImg(h.id)}" alt="" loading="lazy"><span class="tip">${esc(tip)}</span></button>`;
+              const r = k || off ? -1 : SUG.indexOf(h.id);
+              const cls = k && !off && first ? ((first = false), " first") : r >= 0 ? " sug" : "";
+              return `<button class="hc${cls}" data-pick="${h.id}"${off ? " disabled" : ""} aria-label="${esc(tip)}"><img src="${unitImg(h.id)}" alt="" loading="lazy">${r >= 0 ? `<span class="rk">${r + 1}</span>` : ""}<span class="tip">${esc(tip)}</span></button>`;
             })
             .join("") || '<div class="empty">No hero by that name.</div>';
       }
       function add(side, id) {
-        if (allTaken().has(id) || !roomFor(side, id)) return false;
+        if ((id !== NONE && allTaken().has(id)) || !roomFor(side, id)) return false;
         undos.push(JSON.stringify(draft));
         draft[side].push(...addIds(side, id));
-        // A full row hands over to its partner row (enemy <-> your team, enemy bans <-> your bans), then any row with room
-        const NEXT = { enemy: "ally", ally: "enemy", eban: "aban", aban: "eban" };
-        if (draft[side].length >= SIZE[side] && side === target)
-          target = [NEXT[side], ...ROWS.map((r) => r[0])].find((k) => draft[k].length < SIZE[k]) || target;
+        // The picker then moves on to the next step of the draft order (draw -> autoTarget)
         undoBtn.disabled = false;
         const where = { enemy: "the enemy team", ally: "your team", eban: "the enemy bans", aban: "your bans" }[side];
-        toast.innerHTML = `<span>${esc(unitName(id))} added to ${where}</span><button type="button" data-undo>Undo</button>`;
+        toast.innerHTML = `<span>${id === NONE ? `Ban skipped in ${where}` : `${esc(unitName(id))} added to ${where}`}</span><button type="button" data-undo>Undo</button>`;
         toast.classList.add("on");
         clearTimeout(toastT);
         toastT = setTimeout(() => toast.classList.remove("on"), 3500);
@@ -1327,7 +1850,7 @@
       document.getElementById("addto").addEventListener("click", (e) => {
         const b = e.target.closest("[data-to]");
         if (!b) return;
-        target = b.dataset.to;
+        setTarget(b.dataset.to);
         draw();
       });
       qbox.addEventListener("input", drawGrid);
@@ -1352,7 +1875,7 @@
       // A suggested hero: Best picks adds it to your team, Best bans to your bans. "Builds ›" still opens its builds.
       const fromSuggestion = (card) => {
         const id = card.dataset.add;
-        if (add(kind === "ban" ? "aban" : "ally", id)) draw();
+        if (add(clickRow(), id)) draw();
       };
       document.getElementById("picks").addEventListener("click", (e) => {
         if (e.target.closest("a")) return;
@@ -1375,8 +1898,9 @@
           undos.push(JSON.stringify(draft));
           undoBtn.disabled = false;
           const id = draft[side][+s.dataset.i];
-          draft[side] = draft[side].filter((x) => x !== id && x !== PAIR[id]);
-        } else target = side;
+          if (id === NONE) draft[side].splice(+s.dataset.i, 1);
+          else draft[side] = draft[side].filter((x) => x !== id && x !== PAIR[id]);
+        } else setTarget(side);
         draw();
       });
       // Start typing anywhere to search (desktop); Ctrl+Z undoes the last change (in the search box only while it's empty)
@@ -1399,7 +1923,7 @@
         undos.push(JSON.stringify(draft));
         undoBtn.disabled = false;
         for (const k in SIZE) draft[k] = [];
-        target = "enemy";
+        manual = false;
         draw();
       });
 
@@ -1435,6 +1959,7 @@
         role = b.dataset.role;
         document.querySelectorAll("#roles .tab").forEach((x) => x.setAttribute("aria-pressed", x === b));
         drawPicks();
+        drawGrid();
       });
 
       Promise.all([fetch("/data/heroes.json").then((r) => r.json()), loadTierlist()])
@@ -1446,12 +1971,15 @@
           TL = tl;
           M = draftModel(TL, HEROES);
           const seen = new Set(); // drop unknown heroes and any hero listed twice
-          for (const k in SIZE) draft[k] = draft[k].filter((id) => byId[id] && !seen.has(id) && seen.add(id));
+          for (const k in SIZE)
+            draft[k] = draft[k].filter(
+              (id) => (id === NONE && !isPick(k)) || (byId[id] && !seen.has(id) && seen.add(id)),
+            );
           fixPairs();
-          target = ROWS.map((r) => r[0]).find((k) => draft[k].length < SIZE[k]) || "enemy";
           draw();
         })
-        .catch(() => {
+        .catch((err) => {
+          console.error(err);
           document.getElementById("picks").innerHTML =
             '<div class="empty">The tier list couldn\'t load. Refresh the page to try again.</div>';
         });
