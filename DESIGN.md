@@ -28,6 +28,11 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
   tuck-back looked glitchy to Jun.
 - Prefer slim over big: a one-line bar beats a box that takes the screen, and the same fact shown twice
   gets cut. Why: Jun asked to shrink the patch box and remove a repeated row on build cards.
+- One loud button per view. Why: Jun OK'd quiet outline "Copy build code" buttons on build cards (2026-12),
+  with coral only on the build shown on the talents; a hint shared by every card goes once in the heading.
+- Text people read is at least 10.5 to 11px, and dim text no darker than `#8a807a` on the dark
+  surfaces. Exception: a label that would get cut off more when bigger (Tier list maker hero names).
+- Twitch hover is `#772ce8` (white text passes 4.5:1).
 - Show Jun preview screenshots (1440 and 390 wide) and get his OK before committing any visual change.
 
 ## Which skill for what
@@ -78,10 +83,8 @@ shine. These still show up and are known:
 - `broken-image` on Updates: the picture viewer's `<img>` is filled in by script. Not a bug.
 - `numbered-section-labels` (advisory) on the Overlay page: 01 to 06 number the overlay's features.
 
-Real ones still open (a fix is a visual change, so it needs Jun's OK first): the pulsing red dot
-also pulses on Follow on Twitch buttons when not live; white on the Twitch hover purple `#9a5cf5`
-is 4.0:1 (needs 4.5:1); the Backups page coral hover is 2.7:1; dim text on the Home island is
-3.1:1; side bars on rounded boxes (`side-tab`) on the Overlay page, patch notes and Match history;
+Real ones still open (a fix is a visual change, so it needs Jun's OK first): the Backups page coral
+hover is 2.7:1; dim text on the Home island is 3.1:1; side bars on rounded boxes (`side-tab`) on the Overlay page, patch notes and Match history;
 `cramped-padding` on the Overlay page's feature sections (check in the render before calling it).
 
 ## When the skills disagree

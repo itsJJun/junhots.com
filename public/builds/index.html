@@ -191,7 +191,7 @@
           overflow-wrap: anywhere;
         }
         .pick .has {
-          font-size: 10px;
+          font-size: 11px;
         }
         .pick .port .rb {
           top: 4px;
@@ -331,6 +331,22 @@
         font-size: 12px;
         color: var(--muted);
       }
+      /* One loud button per view: the card buttons stay quiet until their build is the one shown on the talents */
+      .bcard .bh .btn2.primary {
+        background: transparent;
+        color: var(--text);
+        border-color: var(--line);
+      }
+      .bcard .bh .btn2.primary:hover {
+        border-color: var(--brand);
+        color: var(--brand);
+      }
+      .bcard.on .bh .btn2.primary {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: #1f0b05;
+        font-weight: 600;
+      }
       .bcard .bh .btn2:first-of-type {
         margin-left: auto;
       }
@@ -408,7 +424,7 @@
         display: grid;
         justify-items: center;
         gap: 3px;
-        font: 500 10px var(--mono);
+        font: 500 11px var(--mono);
         color: var(--muted);
       }
       .ic {
@@ -424,7 +440,7 @@
       /* "LV" small and dim, level number bright: a lowercase "Lvl" read like "Lv 11" in the small mono font */
       .slot .lvl small,
       .sl small {
-        font-size: 9px;
+        font-size: 10px;
         letter-spacing: 0.06em;
         opacity: 0.75;
       }
@@ -1029,7 +1045,7 @@
         line-height: 1.3;
       }
       .key {
-        font: 500 10px/1 var(--mono);
+        font: 500 11px/1 var(--mono);
         color: var(--muted);
         border: 1px solid var(--line);
         border-radius: 4px;
@@ -2127,7 +2143,7 @@
     </section>
     <div id="patchx"></div>
 
-    ${MAKE ? (jun.length ? `<details class="junfold"><summary>Jun's builds <small>${jun.length} for ${esc(hero.name)}, tap to look or start from one</small></summary>${junHtml}</details>` : "") : `<h2 class="sec">Jun's builds</h2>${junHtml}`}
+    ${MAKE ? (jun.length ? `<details class="junfold"><summary>Jun's builds <small>${jun.length} for ${esc(hero.name)}, tap to look or start from one</small></summary>${junHtml}</details>` : "") : `<h2 class="sec"><span>Jun's builds</span>${jun.length ? ` <small>Click a build to show it on the talents</small>` : ""}</h2>${junHtml}`}
     ${!MAKE || you.length ? youHtml : ""}
 
     <h2 class="sec"><span>${MAKE ? "Make your build" : "Talents"}</span> <small>Pick one talent per level for your build; <span class="sitkey">Situational</span> marks a swap. Light blue numbers grow with level.<span class="mysnote" id="mysnote"></span></small></h2>
@@ -2434,7 +2450,7 @@
         ${sitRow(b.alt)}
         ${faces("Take it vs", b.good)}${faces("Take it with", b.with, "with")}
         ${noteHtml(b.note, b)}
-        <span class="clickhint">Click or tap the card to show it on the talents</span>
+        ${kind === "jun" ? "" : `<span class="clickhint">Click or tap the card to show it on the talents</span>`}
       </div>`;
       }
       const buildOf = (key) => {
