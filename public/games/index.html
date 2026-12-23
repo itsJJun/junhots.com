@@ -42,6 +42,352 @@
     <link rel="stylesheet" href="/map-picker.css" />
     <link rel="stylesheet" href="/games.css" />
     <style>
+      /* Jun's games | Yours: whose match history this is */
+      .head-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        margin-top: 14px;
+      }
+      .head-row #yearlink > * {
+        margin-top: 0;
+      }
+      .ys {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--surface);
+      }
+      .ys a {
+        font: 500 13px/1 var(--sans);
+        color: var(--muted);
+        padding: 8px 12px;
+        border-radius: 6px;
+        text-decoration: none;
+      }
+      .ys a:hover {
+        color: var(--text);
+      }
+      .ys a[aria-current="page"] {
+        color: var(--text);
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px #4a413c;
+      }
+      /* Your match history: the folder box (no games yet), then a slim line to add more or forget them */
+      #subtext b {
+        color: var(--text);
+        font-family: var(--mono);
+      }
+      .mg {
+        margin-bottom: 14px;
+      }
+      .mg-empty {
+        padding: 28px 28px 24px;
+        max-width: 720px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .mg-empty h2 {
+        margin: 0 0 8px;
+        font: 600 22px/1.25 var(--display);
+        letter-spacing: -0.01em;
+      }
+      .mg-empty p {
+        margin: 0 0 18px;
+        color: var(--muted);
+        line-height: 1.55;
+        max-width: 60ch;
+      }
+      .mg-go {
+        height: 44px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 9px;
+        font: 600 15px var(--sans);
+        color: #1f0b05;
+        background: var(--brand);
+        cursor: pointer;
+      }
+      .mg-go:hover {
+        background: #f47e63;
+      }
+      .mg-go:active {
+        transform: scale(0.98);
+      }
+      .mg-empty .mg-up {
+        margin: 12px 0 0;
+        font-size: 14px;
+        color: var(--text);
+      }
+      .mg-empty .mg-safe {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 8px 0 0;
+        font-size: 14px;
+      }
+      .mg-safe svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        color: var(--good);
+      }
+      .mg-empty .mg-help {
+        margin: 18px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .mg code {
+        font: 12.5px var(--mono);
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 1px 6px;
+        overflow-wrap: anywhere;
+      }
+      .mg-link {
+        font: 500 13px var(--sans);
+        color: var(--accent);
+        background: none;
+        border: 0;
+        padding: 2px 4px;
+        cursor: pointer;
+      }
+      .mg-link:hover {
+        text-decoration: underline;
+      }
+      .mg-link.mg-quiet {
+        color: var(--muted);
+      }
+      .mg-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin-top: -6px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .mg-acts {
+        display: flex;
+        gap: 6px;
+        margin-left: -4px;
+      }
+      .mg-note {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .mg-empty .mg-note {
+        margin-top: 12px;
+        color: var(--bad);
+      }
+      .mg-reading {
+        max-width: 560px;
+        min-height: 26px;
+      }
+      .mg-reading .mg-count {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .mg-bar {
+        flex: 1;
+        min-width: 120px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+      .mg-bar i {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--brand);
+        transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* You vs Jun: one row per most played hero, the row links to Jun's build */
+      .vj {
+        margin-bottom: 14px;
+        padding: 12px 18px 6px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .vj-h {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+        margin-bottom: 4px;
+      }
+      .vj h2 {
+        margin: 0;
+        font: 600 17px var(--display);
+        letter-spacing: -0.01em;
+      }
+      .vj h2 span {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .vj-h p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vj-h p b {
+        color: var(--text);
+        font-family: var(--mono);
+      }
+      .vj-row {
+        display: grid;
+        grid-template-columns: 34px minmax(90px, 140px) minmax(150px, 1fr) minmax(150px, 1fr) 40px minmax(0, 1.3fr) 16px;
+        grid-template-areas: "img name you jun d tal go";
+        align-items: center;
+        gap: 8px 16px;
+        padding: 9px 6px;
+        margin: 0 -6px;
+        border-top: 1px solid var(--line);
+        border-radius: 8px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .vj-list .vj-row:first-child {
+        border-top-color: transparent;
+      }
+      a.vj-row:hover {
+        background: var(--surface-2);
+      }
+      a.vj-row:hover .vj-go {
+        color: var(--text);
+      }
+      .vj-row img {
+        grid-area: img;
+        width: 34px;
+        height: 34px;
+        border-radius: 7px;
+      }
+      .vj-name {
+        grid-area: name;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* "You" and "Jun": label, win rate bar, win rate, games (under 5 games: the record and a dim bar) */
+      .vj-st {
+        display: grid;
+        grid-template-columns: 26px 1fr 38px 22px;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vj-you {
+        grid-area: you;
+      }
+      .vj-jun {
+        grid-area: jun;
+      }
+      .vj-st b {
+        color: var(--text);
+        font: 600 13px var(--mono);
+        text-align: right;
+        white-space: nowrap;
+      }
+      .vj-st small {
+        font-size: 12px;
+      }
+      .vj-st .vj-none {
+        grid-column: 2 / -1;
+      }
+      .vj-bar {
+        height: 5px;
+        border-radius: 3px;
+        background: #2c2724;
+        overflow: hidden;
+      }
+      .vj-bar i {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+      }
+      .vj-bar .up {
+        background: var(--good);
+      }
+      .vj-bar .down {
+        background: var(--bad);
+      }
+      .vj-st.few .vj-bar i {
+        opacity: 0.4;
+      }
+      .vj-d {
+        grid-area: d;
+        font: 600 13px var(--mono);
+        text-align: right;
+      }
+      .vj-d .up {
+        color: var(--good);
+      }
+      .vj-d .down {
+        color: var(--bad);
+      }
+      .vj-tal {
+        grid-area: tal;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vj-go {
+        grid-area: go;
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+      }
+      /* No games of your own yet: only the folder box shows */
+      .you-empty #sum,
+      .you-empty #vsjun,
+      .you-empty #byhero,
+      .you-empty #pp,
+      .you-empty #nemesis,
+      .you-empty .filters,
+      .you-empty #list,
+      .you-empty #more {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        .mg-empty {
+          padding: 22px 18px 18px;
+        }
+        .vj {
+          padding: 12px 14px 6px;
+        }
+        .vj-row {
+          grid-template-columns: 34px 1fr 1fr 36px 14px;
+          grid-template-areas:
+            "img name name d go"
+            "img you jun jun go"
+            "img tal tal tal go";
+          gap: 4px 12px;
+        }
+        .vj-row img {
+          align-self: start;
+        }
+        .vj-st {
+          grid-template-columns: auto auto;
+          justify-content: start;
+        }
+        .vj-st .vj-bar,
+        .vj-st small:last-child:not(:first-child) {
+          display: none;
+        }
+      }
       /* Summary of the games shown (follows the filters) */
       .sum {
         display: flex;
@@ -539,6 +885,37 @@
       .filters .mp-btn {
         height: 38px;
         border-radius: 9px;
+      }
+      /* Game mode (Your match history only): a plain dropdown next to the map picker */
+      .msel {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+      .msel[hidden] {
+        display: none;
+      }
+      .msel select {
+        appearance: none;
+        height: 38px;
+        padding: 0 34px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--text);
+        font: 500 13px var(--sans);
+        cursor: pointer;
+      }
+      .msel select:hover {
+        border-color: #4a413c;
+      }
+      .msel svg {
+        position: absolute;
+        right: 11px;
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        pointer-events: none;
       }
       .seg {
         display: flex;
@@ -1193,9 +1570,17 @@
             Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, talents and the
             draft edge.
           </p>
-          <div id="yearlink"></div>
+          <div class="head-row">
+            <nav class="ys" aria-label="Whose games">
+              <a href="/games/" id="ys-jun">Jun's games</a><a href="/games/?v=you" id="ys-you">Yours</a>
+            </nav>
+            <div id="yearlink"></div>
+          </div>
         </div>
       </header>
+
+      <section id="mine" aria-label="Your replays" hidden></section>
+      <section class="vj" id="vsjun" aria-label="You vs Jun" hidden></section>
 
       <section class="yr" id="yr" aria-label="The year in review" hidden></section>
       <section class="sum" id="sum" aria-label="Summary"></section>
@@ -1211,6 +1596,18 @@
           ><input id="hq" type="search" placeholder="Search hero" autocomplete="off" aria-label="Search hero"
         /></label>
         <span id="map"></span>
+        <label class="msel" id="mode" hidden
+          ><select aria-label="Game mode"></select
+          ><svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4 6l4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+        ></label>
         <div class="seg" id="res" role="group" aria-label="Result">
           <button data-r="" aria-pressed="true">All</button><button data-r="win" aria-pressed="false">Wins</button
           ><button data-r="loss" aria-pressed="false">Losses</button>
@@ -1238,19 +1635,25 @@
     <script src="/edge.js"></script>
     <script src="/games.js"></script>
     <script src="/year.js"></script>
+    <script src="/my-games.js"></script>
     <script>
       // Match history: every game from /api/games as a row; click one for its card (public/games.js).
       // Filters (hero, map, result, patch, party) live in the link (?h=chen&m=Cursed+Hollow&r=win&p=2.57.1&n=1),
       // so a filtered list can be shared. Party n: 1 = solo, 2 = duo...
       // ?y=2026 is the year in review: only that year's games, with the year box (public/year.js) on top.
+      // ?v=you is "Your match history": the visitor's own games, read from their replays in this browser
+      // (public/my-games.js), with a game mode filter (?g=ARAM) and You vs Jun on top.
       const q = new URLSearchParams(location.search);
+      const YOU = q.get("v") === "you";
       const F = {
         h: q.get("h") || "",
         m: q.get("m") || "",
         r: q.get("r") || "",
         p: q.get("p") || "",
         n: q.get("n") || "",
-        y: /^20\d\d$/.test(q.get("y") || "") ? q.get("y") : "",
+        y: !YOU && /^20\d\d$/.test(q.get("y") || "") ? q.get("y") : "",
+        g: YOU ? q.get("g") || "" : "",
+        v: YOU ? "you" : "",
       };
       const PAGE = 25;
       let ALL = [], // every game; GAMES = the ones of the year in review, or all of them
@@ -1272,7 +1675,8 @@
             (!F.m || g.map === F.m) &&
             (!F.r || g.result === F.r) &&
             (!F.p || g.patch === F.p) &&
-            (!F.n || String(g.party || "") === F.n),
+            (!F.n || String(g.party || "") === F.n) &&
+            (!F.g || g.mode === F.g),
         );
 
       function drawSum(list) {
@@ -1482,6 +1886,7 @@
         const parties = Object.entries(tally("party")).sort((a, b) => a[0] - b[0]);
         if (
           patches.length + parties.length === 0 ||
+          (!parties.length && patches.length < 2) ||
           (!F.p && !F.n && list.filter((g) => g.patch || g.party).length < 10)
         ) {
           box.hidden = true;
@@ -1496,11 +1901,13 @@
     <span class="bar"><i style="width:${Math.round(r * 100)}%"></i><u style="left:${Math.round(base * 100)}%"></u></span><span class="pc">${Math.round(r * 100)}%</span></button>`;
         };
         const col = (title, rows) =>
-          rows.length ? `<div><h3 style="--c:var(--accent)"><i></i>${title}</h3>${rows.join("")}</div>` : "";
+          rows.length
+            ? `<div>${title ? `<h3 style="--c:var(--accent)"><i></i>${title}</h3>` : ""}${rows.join("")}</div>`
+            : "";
         const who = F.h ? ` on ${kit.esc(kit.byId[F.h]?.name || F.h)}` : "";
-        box.innerHTML = `<div class="nb-h"><h2>Patches and parties${who}</h2><p>Usual win rate is <b>${Math.round(base * 100)}%</b> (grey line) · click a row to see those games</p>${F.p || F.n ? '<button class="clr" type="button">Show all</button>' : ""}</div>
+        box.innerHTML = `<div class="nb-h"><h2>${parties.length ? "Patches and parties" : "By patch"}${who}</h2><p>Usual win rate is <b>${Math.round(base * 100)}%</b> (grey line) · click a row to see those games</p>${F.p || F.n ? '<button class="clr" type="button">Show all</button>' : ""}</div>
     <div class="nb-cols">${col(
-      "By patch",
+      parties.length ? "By patch" : "",
       patches.map(([p, s], i) => row("p", p, i === 0 ? "NOW" : "", kit.esc(p), s, i === 0)),
     )}${col(
       "Solo or with friends",
@@ -1635,6 +2042,7 @@
         drawNemesis();
         document.querySelectorAll("#heroes .hf").forEach((b) => b.setAttribute("aria-pressed", b.dataset.h === F.h));
         document.querySelectorAll("#res button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.r === F.r));
+        document.querySelector("#mode select").value = F.g;
         const box = document.getElementById("list");
         box.innerHTML = list.length
           ? `<div class="head" aria-hidden="true"><span>Game</span><span>K / D / A</span><span>Best stat</span><span>Draft edge</span><span>Length</span><span>When</span></div>${list
@@ -1666,7 +2074,15 @@
           HEAD.sub = sub.innerHTML;
           HEAD.doc = document.title;
         }
-        if (F.y) {
+        if (YOU) {
+          t.textContent = "Your match history";
+          document.title = "Your match history · JunHotS";
+          const n = ALL.length;
+          sub.innerHTML = n
+            ? `<b>${n}</b> game${n > 1 ? "s" : ""} from your replays. They stay in this browser. Open one for both teams, the scoreboard and your talents.`
+            : "Your own games, read from your replays. Pick your folder below and they show up like Jun's.";
+          link.innerHTML = "";
+        } else if (F.y) {
           const S = YEAR_STATS;
           t.innerHTML = `<span class="yr-y">${F.y}</span> in review`;
           document.title = `${F.y} in review · JunHotS`;
@@ -1914,42 +2330,135 @@
         draw();
       });
 
-      Promise.all([
-        fetch("/api/games").then((r) => (r.ok ? r.json() : Promise.reject())),
-        fetch("/data/heroes.json").then((r) => r.json()),
-        loadTierlist().catch(() => null),
-      ])
-        .then(([d, heroes, tl]) => {
-          kit = gameKit(heroes, tl);
-          ALL = (d.games || []).filter((g) => kit.byId[g.hero]);
-          GAMES = F.y ? ALL.filter((g) => yearOf(g.at) === +F.y) : ALL;
-          if (F.y && !GAMES.length) {
-            F.y = "";
-            GAMES = ALL;
-          }
-          // Paintings behind the title: the heroes of my most recent games
-          headArt();
-          if (F.h && !kit.byId[F.h]) F.h = "";
-          picker = mapPicker(document.getElementById("map"), {
-            value: F.m || "Overall",
-            overall: "All maps",
-            onChange: (m) => {
-              F.m = m === "Overall" ? "" : m;
-              shown = PAGE;
-              draw();
-            },
-          });
-          drawHeroes();
-          draw();
-          drawYear();
-          kit.loadVods().then((v) => {
-            if (v.length) draw();
-          }); // the ▶ on games Twitch still has
-        })
-        .catch(() => {
-          document.getElementById("list").innerHTML =
-            '<div class="empty">Games couldn\'t load. Refresh the page to try again.</div>';
+      document.getElementById(YOU ? "ys-you" : "ys-jun").setAttribute("aria-current", "page");
+      document.querySelector("#mode select").addEventListener("change", (e) => {
+        F.g = e.target.value;
+        shown = PAGE;
+        draw();
+        drawVs();
+      });
+      // Game modes in the visitor's games (only shown when there's more than one)
+      function drawModes() {
+        const box = document.getElementById("mode"),
+          count = {};
+        for (const g of ALL) count[g.mode] = (count[g.mode] || 0) + 1;
+        const modes = Object.keys(count).sort((a, b) => count[b] - count[a]);
+        box.hidden = modes.length < 2;
+        if (F.g && !count[F.g]) F.g = "";
+        const sel = box.querySelector("select");
+        sel.innerHTML = [["", "All modes"], ...modes.map((m) => [m, m])]
+          .map(([g, name]) => `<option value="${kit.esc(g)}">${kit.esc(name)} (${g ? count[g] : ALL.length})</option>`)
+          .join("");
+        sel.value = F.g;
+      }
+
+      // The map picker, then the first draw
+      function start() {
+        if (F.h && !kit.byId[F.h]) F.h = "";
+        picker = mapPicker(document.getElementById("map"), {
+          value: F.m || "Overall",
+          overall: "All maps",
+          onChange: (m) => {
+            F.m = m === "Overall" ? "" : m;
+            shown = PAGE;
+            draw();
+          },
         });
+        drawHeroes();
+        draw();
+      }
+
+      const loadJun = () => fetch("/api/games").then((r) => (r.ok ? r.json() : Promise.reject()));
+      let drawVs = () => {}; // You vs Jun (Your match history only)
+      const loaded = YOU
+        ? Promise.all([
+            myGames.load(),
+            fetch("/data/heroes.json").then((r) => r.json()),
+            loadTierlist().catch(() => null),
+          ]).then(([mine, heroes, tl]) => {
+            kit = gameKit(heroes, tl, { local: true });
+            const known = (list) => list.filter((g) => kit.byId[g.hero]).sort((a, b) => b.at - a.at);
+            ALL = GAMES = known(mine);
+            // Jun's games and builds: only loaded once there are games of yours to compare with
+            let jun = null;
+            const junData = () =>
+              (jun ||= Promise.all([
+                loadJun().catch(() => ({ games: [] })),
+                fetch("/api/builds")
+                  .then((r) => (r.ok ? r.json() : Promise.reject()))
+                  .catch(() => fetch("/data/builds.json").then((r) => r.json()))
+                  .catch(() => ({})),
+              ]).then(([j, builds]) => ({ games: (j.games || []).filter((g) => kit.byId[g.hero]), builds })));
+            const vs = document.getElementById("vsjun");
+            drawVs = () => {
+              if (!ALL.length) return void (vs.hidden = true);
+              junData().then((d) => myGames.vsJun(vs, ALL, d.games, d.builds, kit, F.g));
+            };
+            let drawn = false,
+              last = 0;
+            const redraw = () => {
+              last = Date.now();
+              document.body.classList.toggle("you-empty", !ALL.length);
+              drawVs();
+              drawModes();
+              if (!drawn) {
+                drawn = true;
+                start();
+              } else {
+                drawHeroes();
+                draw();
+              }
+              if (ALL.length) headArt();
+            };
+            const box = document.getElementById("mine");
+            box.hidden = false;
+            // Games come in while the replays are read. Show the first ones at once, then at most every 3 seconds,
+            // and never while a game card is open (drawing again would close it); always once reading ends.
+            let pending = false;
+            myGames.panel(box, {
+              count: ALL.length,
+              onGames: (games, { reset, final }) => {
+                if (games.length || reset) {
+                  const byId = new Map(reset ? [] : ALL.map((g) => [g.id, g]));
+                  for (const g of games) byId.set(g.id, g);
+                  ALL = GAMES = known([...byId.values()]);
+                  pending = true;
+                }
+                if (!pending) return;
+                const busy =
+                  document.querySelector("#list .open.on") || (ALL.length > games.length && Date.now() - last < 3000);
+                if (final || !busy) {
+                  pending = false;
+                  redraw();
+                }
+              },
+            });
+            redraw();
+          })
+        : Promise.all([
+            loadJun(),
+            fetch("/data/heroes.json").then((r) => r.json()),
+            loadTierlist().catch(() => null),
+          ]).then(([d, heroes, tl]) => {
+            kit = gameKit(heroes, tl);
+            ALL = (d.games || []).filter((g) => kit.byId[g.hero]);
+            GAMES = F.y ? ALL.filter((g) => yearOf(g.at) === +F.y) : ALL;
+            if (F.y && !GAMES.length) {
+              F.y = "";
+              GAMES = ALL;
+            }
+            // Paintings behind the title: the heroes of my most recent games
+            headArt();
+            start();
+            drawYear();
+            kit.loadVods().then((v) => {
+              if (v.length) draw();
+            }); // the ▶ on games Twitch still has
+          });
+      loaded.catch(() => {
+        document.getElementById("list").innerHTML =
+          '<div class="empty">Games couldn\'t load. Refresh the page to try again.</div>';
+      });
     </script>
   </body>
 </html>
