@@ -30,6 +30,12 @@
     <link rel="canonical" href="https://junhots.com/draft/" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Add to Home Screen: opens like an app. No service worker on purpose, so pages are never stale. -->
+    <link rel="manifest" href="/draft/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/img/app/draft-touch-180.png" />
+    <meta name="theme-color" content="#12100f" />
+    <meta name="apple-mobile-web-app-title" content="HotS Draft" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sora.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/site.css" />
@@ -1355,6 +1361,18 @@
         byId = {},
         TL = null,
         role = "All";
+      // Opened from the phone's home screen (Add to Home Screen), the phone may close the app while you look at
+      // Discord or the game, and it then starts on an empty draft. Pick the last draft back up if it changed in the
+      // last 15 minutes (a draft takes a few; a game and the queue after it take longer, so the next draft starts
+      // empty). Only in the app: in a browser tab the link already keeps the draft.
+      const APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      const LAST = "junhots_draft_last";
+      if (APP && !location.search)
+        try {
+          const last = JSON.parse(localStorage.getItem(LAST) || "null");
+          if (last && last.q && Date.now() - last.t < 15 * 60e3)
+            history.replaceState(null, "", location.pathname + "?" + last.q);
+        } catch {}
       const q = new URLSearchParams(location.search);
       const list = (k) => (q.get(k) || "").split(",").filter(Boolean);
       // enemy/ally = picks, eban/aban = each team's 3 bans
@@ -1426,7 +1444,19 @@
         if (draft.map !== "Overall") p.set("m", draft.map);
         if (!youFirst) p.set("f", "e");
         for (const k in SIZE) if (draft[k].length) p.set(PARAM[k], draft[k].join(","));
-        history.replaceState(null, "", location.pathname + (p.size ? "?" + p.toString().replace(/%2C/g, ",") : ""));
+        const qs = p.toString().replace(/%2C/g, ",");
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+        // The time is when the draft last changed, not when the app was last opened
+        if (APP) {
+          let prev = null;
+          try {
+            prev = JSON.parse(localStorage.getItem(LAST));
+          } catch {}
+          if (prev?.q !== qs)
+            try {
+              localStorage.setItem(LAST, JSON.stringify({ q: qs, t: Date.now() }));
+            } catch {}
+        }
       }
 
       // ---------- The model (public/edge.js) ----------

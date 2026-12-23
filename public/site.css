@@ -43,7 +43,28 @@
 html {
   background: var(--bg);
   scrollbar-gutter: stable;
+  /* No grey box flashing on whatever you tap on a phone */
+  -webkit-tap-highlight-color: transparent;
 } /* pages with and without a scrollbar line up, so nothing jumps sideways */
+/* Opened from a phone's home screen: on iPhone the page runs under the clock and battery (status bar style
+   black-translucent), so the site's own background shows there instead of a black bar. Push the page down by the
+   status bar's height, and keep a strip of the same background behind it so text scrolls away under it cleanly.
+   The strip is drawn exactly like the top of the page, so at the top there's no seam. Android and browser tabs
+   have no inset here, so nothing changes for them. */
+@media (display-mode: standalone) {
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 40; /* above the page (the highest there is 20), below search, menus and the feedback panel */
+    pointer-events: none;
+    background: var(--bg) radial-gradient(900px 380px at 50% -120px, rgba(242, 106, 75, 0.1), transparent 70%) no-repeat;
+  }
+}
 /* Going from page to page: the new page fades in over the old one (no white flash), the top bar stays still
    and the coral line under the tabs slides to the new tab. The switch that turns this on sits at the very top of
    each page (an inline <style>): when it only lived in this file, the browser sometimes decided before reading it.
@@ -94,7 +115,8 @@ body {
   background-repeat: no-repeat;
   color: var(--text);
   font: 15px/1.6 var(--sans);
-  padding-inline: 16px;
+  /* Keep text clear of the notch when a phone is turned sideways */
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
   -webkit-font-smoothing: antialiased;
 }
 a {

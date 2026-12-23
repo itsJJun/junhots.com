@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- junhots.com/2026: the link people share for the year in review. Chat apps (Discord, X, Twitch) read the
          picture below; people go straight on to Match history's year view. Picture: node tools/make_year_card.mjs -->
     <title>2026 in review · JunHotS</title>
@@ -25,6 +26,12 @@
     <meta name="color-scheme" content="dark" />
     <meta http-equiv="refresh" content="0; url=/games/?y=2026" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Add to Home Screen: opens like an app. No service worker on purpose, so pages are never stale. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#12100f" />
+    <meta name="apple-mobile-web-app-title" content="JunHotS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <style>
       html {
         background: #12100f;
