@@ -11,7 +11,8 @@
 // - No service worker anywhere: a service worker can keep showing old pages after an update. Without one, the app
 //   loads the same fresh pages as the browser.
 // - The manifest and icons are plain files: they never go through the Worker (free plan: 100,000 Worker requests a day).
-// - In the app, the Draft helper picks the last draft back up after the phone closed it; in a browser tab it doesn't.
+// - In the app, the Draft helper picks the last draft back up after the phone closed it (if it changed in the last
+//   15 minutes); in a browser tab it doesn't.
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -190,14 +191,23 @@ if (base) {
       back.searchParams.get("e") === "valla,muradin" && back.searchParams.get("m") === "Cursed Hollow",
       `app: reopening the Draft helper brings the last draft back (${back.search || "empty"})`,
     );
-    // Older than 30 minutes: start empty
-    await page.evaluate(() => {
-      const l = JSON.parse(localStorage.getItem("junhots_draft_last"));
-      l.t -= 31 * 60e3;
-      localStorage.setItem("junhots_draft_last", JSON.stringify(l));
-    });
+    // Reopening doesn't restart the clock: the 15 minutes count from the last change to the draft (QC 2026-12-23:
+    // the last game's draft came back at the next game's draft)
+    const age = (min) =>
+      page.evaluate((m) => {
+        const l = JSON.parse(localStorage.getItem("junhots_draft_last"));
+        l.t = Date.now() - m * 60e3;
+        localStorage.setItem("junhots_draft_last", JSON.stringify(l));
+      }, min);
+    await age(14);
     await page.goto(base + "/draft/", { waitUntil: "networkidle" });
-    check(!new URL(page.url()).search, "app: a draft older than 30 minutes is not brought back");
+    check(!!new URL(page.url()).search, "app: a draft changed 14 minutes ago comes back");
+    const t = await page.evaluate(() => JSON.parse(localStorage.getItem("junhots_draft_last")).t);
+    check(Date.now() - t > 13 * 60e3, "app: reopening the app doesn't count as a change");
+    // Older than 15 minutes: start empty
+    await age(16);
+    await page.goto(base + "/draft/", { waitUntil: "networkidle" });
+    check(!new URL(page.url()).search, "app: a draft last changed over 15 minutes ago is not brought back");
     // After Reset, reopening stays empty
     await page.goto(base + "/draft/?e=valla", { waitUntil: "networkidle" });
     await page.click("#clear");
@@ -213,6 +223,14 @@ if (base) {
     page.on("pageerror", (e) => errs.push(e.message));
     await page.goto(base + "/draft/", { waitUntil: "networkidle" });
     check(!errs.length, "app: a broken saved draft is ignored" + (errs.length ? ": " + errs[0] : ""));
+
+    // iPhone home screen apps say so with navigator.standalone
+    const ios = await browser.newContext(phone);
+    await ios.addInitScript(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
+    const ip = await ios.newPage();
+    await ip.goto(base + "/draft/?e=valla", { waitUntil: "networkidle" });
+    await ip.goto(base + "/draft/", { waitUntil: "networkidle" });
+    check(new URL(ip.url()).searchParams.get("e") === "valla", "iPhone app (navigator.standalone): draft comes back");
 
     // In a browser tab nothing is brought back: the link is the draft
     const tab = await (await browser.newContext(phone)).newPage();

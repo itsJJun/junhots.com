@@ -37,7 +37,7 @@ Shared by every page: `nav.js` (top bar, search, Feedback button), `site.css`, `
 ## On phones (Add to Home Screen)
 Visitors can add the site to a phone's home screen and it opens full screen like an app. `public/manifest.webmanifest`
 opens on Home; the Draft helper has its own (`public/draft/manifest.webmanifest`, name "HotS Draft"), so adding it from
-the Draft page opens straight on the Draft helper. In the app, the Draft helper picks the last draft back up for 30 minutes
+the Draft page opens straight on the Draft helper. In the app, the Draft helper picks the last draft back up if it changed in the last 15 minutes
 (the phone may close the app when you switch to Discord or the game). Icons come from `node tools/make_app_icons.mjs`.
 There is no service worker on purpose: it could keep showing old pages after an update. A new page you add needs the
 same few tags in its `<head>` as the others; `node tools/check_app_install.mjs` checks all of it (add a site address,

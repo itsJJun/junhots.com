@@ -1363,13 +1363,14 @@
         role = "All";
       // Opened from the phone's home screen (Add to Home Screen), the phone may close the app while you look at
       // Discord or the game, and it then starts on an empty draft. Pick the last draft back up if it changed in the
-      // last 30 minutes. Only in the app: in a browser tab the link already keeps the draft.
+      // last 15 minutes (a draft takes a few; a game and the queue after it take longer, so the next draft starts
+      // empty). Only in the app: in a browser tab the link already keeps the draft.
       const APP = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
       const LAST = "junhots_draft_last";
       if (APP && !location.search)
         try {
           const last = JSON.parse(localStorage.getItem(LAST) || "null");
-          if (last && last.q && Date.now() - last.t < 30 * 60e3)
+          if (last && last.q && Date.now() - last.t < 15 * 60e3)
             history.replaceState(null, "", location.pathname + "?" + last.q);
         } catch {}
       const q = new URLSearchParams(location.search);
@@ -1445,10 +1446,17 @@
         for (const k in SIZE) if (draft[k].length) p.set(PARAM[k], draft[k].join(","));
         const qs = p.toString().replace(/%2C/g, ",");
         history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
-        if (APP)
+        // The time is when the draft last changed, not when the app was last opened
+        if (APP) {
+          let prev = null;
           try {
-            localStorage.setItem(LAST, JSON.stringify({ q: qs, t: Date.now() }));
+            prev = JSON.parse(localStorage.getItem(LAST));
           } catch {}
+          if (prev?.q !== qs)
+            try {
+              localStorage.setItem(LAST, JSON.stringify({ q: qs, t: Date.now() }));
+            } catch {}
+        }
       }
 
       // ---------- The model (public/edge.js) ----------
