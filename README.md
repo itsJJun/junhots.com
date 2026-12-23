@@ -9,7 +9,9 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
 
 ## Where things come from
 - **Tier list**: the stream overlay uploads it each time Jun saves in the tier list editor (`PUT /api/tierlist`).
-- **Builds**: Jun edits them on the Builds page while logged in (`/api/builds`).
+- **Builds**: Jun edits them on the Builds page while logged in (`/api/builds`). The server stamps each build with when Jun last changed it
+  (`saved`, `src/build-saved.js`), so the page can say whether it was saved before or after the hero's last patch.
+  `node tools/check_builds_extras.mjs http://localhost:8765` checks that and the Best/Worst maps row.
 - **Recent games**: the overlay sends each ranked game after it ends (`/api/games`).
 - **Schedule**: Jun's Twitch schedule, plus days off from the editor on `/schedule/`.
 - **Patch notes**: read from Blizzard's news feed every few hours (`src/patch-notes.js`).
@@ -46,7 +48,7 @@ like `http://localhost:8765`, to also test the Draft helper in a browser).
 
 ## Server (`src/`)
 `worker.js` handles `/api/*`, `/builds/<hero>` share links and `/sitemap.xml`; the list of every API is at the top of that file.
-Helpers: `feedback.js`, `community.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
+Helpers: `feedback.js`, `community.js`, `build-saved.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
 
 **AI crawlers**: AI search may list the site, AI may not read it. Training crawlers and "read this page for me"
 fetchers (GPTBot, ChatGPT-User, ClaudeBot, CCBot...) are asked to stay out in `public/robots.txt` and get a 403 from

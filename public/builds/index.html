@@ -1197,6 +1197,35 @@
         font: 600 12px var(--mono);
         color: var(--muted);
       }
+      /* "Builds saved after / before this patch": Jun's builds against the hero's last patch change */
+      .px-saved {
+        padding-left: 12px;
+        border-left: 1px solid var(--line);
+        font-size: 12.5px;
+        color: var(--muted);
+        cursor: default;
+        white-space: nowrap;
+      }
+      .px-saved.old {
+        color: var(--text);
+      }
+      .tip .hname.stip {
+        display: inline-grid;
+        gap: 4px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .tip .stip b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tip .stip i {
+        font-style: normal;
+        color: var(--good);
+      }
+      .tip .stip i.old {
+        color: #e0b04f;
+      }
       .px-tog {
         margin-left: auto;
         display: inline-flex;
@@ -1470,6 +1499,82 @@
       .mug .tagp[hidden] {
         display: none;
       }
+      /* A map in the Best / Worst maps row: the map picker's line icon in the map's colour, a short name, the tier there */
+      .mug .mapp {
+        --t: var(--c);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 34px;
+        box-sizing: border-box;
+        padding: 0 12px 0 10px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+        cursor: default;
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      /* words only screen readers read (the full map name and its tier) */
+      .srt {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .mapsw {
+        display: contents; /* phones: map rows flow with the other groups */
+      }
+      .mug .mapp[hidden] {
+        display: none;
+      }
+      .mapp .mp-ico,
+      .mtip .mp-ico {
+        width: 16px;
+        height: 16px;
+        flex: none;
+        fill: none;
+        stroke: var(--t);
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .mug .mapp b {
+        padding-left: 2px;
+        font: 600 12px var(--mono);
+        color: var(--text);
+      }
+      .mug.maps .more {
+        border-radius: 999px;
+        padding: 0 12px;
+      }
+      .tip .hname.mtip {
+        display: inline-grid;
+        gap: 4px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .tip .mtip .mtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tip .mtip b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .tip .mtip b.g {
+        color: var(--good);
+      }
+      .tip .mtip b.r {
+        color: var(--bad);
+      }
       .tip .hname.tagl {
         max-width: 320px;
         font-weight: 400;
@@ -1502,6 +1607,9 @@
         .top {
           display: grid;
           grid-template-columns: auto 1fr;
+          /* the last row is empty: when the matchups column is taller than the name, abilities and last game,
+             the extra height goes there instead of spreading those apart */
+          grid-template-rows: auto auto auto 1fr;
           column-gap: 0;
         }
         .top > .who,
@@ -1510,21 +1618,49 @@
           grid-column: 1;
         }
         .top > .abinfo {
-          grid-column: 1 / -1;
+          grid-column: 1;
+          grid-row: 4; /* right under the abilities, beside the matchups */
+          align-self: start;
+          contain: inline-size; /* takes the left column's width instead of widening it */
         }
         .top > .mu {
           grid-column: 2;
-          grid-row: 1 / span 2;
-          align-self: center;
+          grid-row: 1 / span 4;
+          align-self: start; /* stays put when an ability opens below the abilities */
           flex-direction: column;
           gap: 14px;
           margin: 0 0 0 56px;
           padding-left: 28px;
           border-left: 1px solid var(--line);
-          max-width: 300px;
+          /* groups in pairs, as on phones, so five groups don't make the hero head tall */
+          display: grid;
+          grid-template-columns: repeat(2, auto);
+          justify-content: start;
+          column-gap: 36px;
+          align-content: center;
+          max-width: 440px;
         }
         .top > .mu .ps {
           flex-wrap: nowrap;
+        }
+        .top > .mu.stack {
+          grid-template-columns: auto; /* a group too long to pair: one group per line, as before */
+        }
+        /* Best / Worst maps share the last line under the pairs, and wrap before they reach the hero art */
+        .top > .mu .mapsw {
+          grid-column: 1 / -1;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px 36px;
+        }
+        .top > .mu .mapsw.half {
+          grid-column: auto;
+        }
+        .top > .mu .mapsw.pair {
+          display: contents; /* best and worst maps line up with the columns above */
+        }
+        .top > .mu .maps .ps {
+          flex-wrap: wrap;
         }
       }
       /* Role, tier, win rate, my games: each item stays whole on phones ("My / games" split before),
@@ -1996,6 +2132,7 @@
     <script src="/site.js"></script>
     <script src="/patch-changes.js"></script>
     <script src="/games.js"></script>
+    <script src="/map-picker.js"></script>
     <script>
       // Hero data: /data/heroes/<id>.json (talents and abilities from the game files, made by tools/update_builds_data.py).
       // Jun's builds: /api/builds (saved in Cloudflare by Jun's editor, see src/worker.js), falling back to /data/builds.json. "picks" = which talent was taken on each row, counting from 1 (0 = none).
@@ -2096,7 +2233,15 @@
         );
         draw();
         // Paintings behind the title: the heroes Jun played most recently (from the overlay's game uploads)
-        playedHeroes.then((ids) => artBand(app.querySelector(".page-head"), ids.filter((id) => byId[id]).slice(0, 7).map(heroArt)));
+        playedHeroes.then((ids) =>
+          artBand(
+            app.querySelector(".page-head"),
+            ids
+              .filter((id) => byId[id])
+              .slice(0, 7)
+              .map(heroArt),
+          ),
+        );
       }
       const playedHeroes = fetch("/api/games?limit=40")
         .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -2316,6 +2461,46 @@
               hero.talents[t.lvl][b.picks[LEVELS.indexOf(t.lvl)] - 1]?.name === t.name,
           );
       }
+      // Whether Jun's builds for this hero were last saved before or after its last patch change.
+      // "saved" is stamped by the server on each save (src/build-saved.js); builds saved before it existed have none,
+      // and say nothing. Hover lists each build with its date.
+      function savedNote(p) {
+        const list = BUILDS[hero.id] || [],
+          at = Date.parse(p.date),
+          known = list.filter((b) => Number.isFinite(b.saved) && b.saved > 0 && b.saved < 864e13);
+        if (!known.length || !at) return "";
+        const before = known.filter((b) => b.saved < at).length,
+          after = known.length - before,
+          n = list.length;
+        const [cls, text] =
+          before === 0
+            ? [
+                "ok",
+                after === n
+                  ? n === 1
+                    ? "Build newer than patch"
+                    : "Builds newer than patch"
+                  : `${after} of ${n} builds newer`,
+              ]
+            : [
+                "old",
+                before === n
+                  ? n === 1
+                    ? "Build older than patch"
+                    : "Builds older than patch"
+                  : `${before} of ${n} builds older`,
+              ];
+        return `<span class="px-saved ${cls}" data-tip="s-">${text}</span>`;
+      }
+      function savedTip() {
+        const at = Date.parse(PATCH?.[0]?.date);
+        return `<div class="hname stip">${(BUILDS[hero.id] || [])
+          .map(
+            (b) =>
+              `<span><b>${esc(b.name || "Build")}</b> ${Number.isFinite(b.saved) && b.saved > 0 && b.saved < 864e13 ? `saved ${pday(new Date(b.saved).toISOString())}${b.saved < at ? ' <i class="old">before</i>' : ' <i class="ok">after</i>'}` : "saved before dates were kept"}</span>`,
+          )
+          .join("")}</div>`;
+      }
       let PXOPEN = false; // "Show changes" stays open while you look at other heroes
       function drawPatch() {
         const box = document.getElementById("patchx");
@@ -2347,7 +2532,7 @@
         const old = Date.now() - new Date(last.date) > 60 * 864e5;
         box.innerHTML = `<section class="px${old ? " old" : ""}${PXOPEN ? " open" : ""}" aria-label="Patch changes">
     <div class="px-bar"><span class="px-lab">Last patch change</span><b>${pday(last.date)}</b>${PatchKit.verdict(last.verdict)}<small>${pago(last.date)}</small>
-      <span class="px-icons">${icons}</span>
+      <span class="px-icons">${icons}</span>${savedNote(last)}
       <button class="px-tog" type="button" aria-expanded="${PXOPEN}">${PXOPEN ? "Hide" : "Show"} changes<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="px-more"${PXOPEN ? "" : " hidden"}>
       <div class="px-body">${PatchKit.entries(hero, list, { hero: hero.id, picked })}</div>
@@ -2386,6 +2571,62 @@
           }
         }
       }
+      // Map names short enough for a pill; the full name is in the hover and for screen readers
+      const MAP_SHORT = {
+        "Alterac Pass": "Alterac",
+        "Battlefield of Eternity": "Battlefield",
+        "Braxis Holdout": "Braxis",
+        "Garden of Terror": "Garden",
+        "Hanamura Temple": "Hanamura",
+        "Infernal Shrines": "Shrines",
+        "Tomb of the Spider Queen": "Tomb",
+        "Towers of Doom": "Towers",
+        "Volskaya Foundry": "Volskaya",
+      };
+      // Maps where the hero's map tier is above (best) or below (worst) its overall tier, biggest gap first.
+      // A hero left out on a map ("") counts as below every tier. Only maps the map picker knows.
+      function mapRows(id) {
+        if (!window.mapIcon || !TL?.maps) return [];
+        const rank = (t) => {
+            const i = TL.tiers.findIndex((x) => x.id === t);
+            return i < 0 ? TL.tiers.length : i;
+          },
+          base = rank(TL.overall?.[id]),
+          name = (t) => {
+            const x = TL.tiers.find((y) => y.id === t);
+            return x ? `${x.name} tier on this map` : "not ranked on this map";
+          };
+        const rows = Object.entries(TL.maps)
+          .filter(([m, v]) => v && id in v && mapIcon(m))
+          .map(([map, v]) => ({
+            map,
+            gap: base - rank(v[id]),
+            tier: TL.tiers.find((x) => x.id === v[id])?.name || "–",
+            name: name(v[id]),
+          }))
+          .filter((r) => r.gap);
+        const by = (a, b) => Math.abs(b.gap) - Math.abs(a.gap) || a.map.localeCompare(b.map);
+        return [
+          ["Best maps", "var(--good)", rows.filter((r) => r.gap > 0).sort(by)],
+          ["Worst maps", "var(--bad)", rows.filter((r) => r.gap < 0).sort(by)],
+        ].filter((g) => g[2].length);
+      }
+      // Hover on a map pill: its tier there, the overall tier, and Jun's own record there once he has a few games
+      const MAPREC_MIN = 3;
+      function mapTip(map) {
+        const id = tierKey(hero.id),
+          v = TL?.maps?.[map]?.[id],
+          t = (x) => TL.tiers.find((y) => y.id === x)?.name;
+        const here = t(v) ? `<b>${esc(t(v))}</b> tier here` : "Not ranked here",
+          all = t(TL.overall?.[id]) ? ` · ${esc(t(TL.overall[id]))} overall` : "";
+        const g = (GAMES || []).filter((x) => x.hero === hero.id && x.map === map && /^(win|loss)$/.test(x.result)),
+          w = g.filter((x) => x.result === "win").length;
+        return `<div class="hname mtip"><span class="mtn" style="--t:${mapColor(map)}">${mapIcon(map)}${esc(map)}</span><span>${here}${all}</span>${
+          g.length >= MAPREC_MIN
+            ? `<span>Jun here: <b class="g">${w}</b>–<b class="r">${g.length - w}</b> in ranked</span>`
+            : ""
+        }</div>`;
+      }
       function drawMatchups() {
         const box = document.getElementById("mu"),
           tx = document.getElementById("tierx");
@@ -2416,6 +2657,15 @@
           .map(([lab, col, ids]) => [lab, col, [...ids.filter((h) => byId[h]), ...ids.filter(isTag)]])
           .filter((g) => g[2].length); // heroes first, then tags
         // Up to 6 per row; "+N" opens the rest, so a long list never takes over the page.
+        // Pairs only when two groups fit side by side (about 200px each: portraits ~39px, style tags ~105px, "+N" ~39px)
+        const shown = (ids) => {
+          const v = ids.length > 7 ? ids.slice(0, 6) : ids;
+          return v.reduce((w, h) => w + (isTag(h) ? 105 : 39), ids.length > 7 ? 39 : 0);
+        };
+        box.classList.toggle(
+          "stack",
+          groups.some((g) => shown(g[2]) > 200),
+        );
         box.innerHTML = groups
           .map(
             ([lab, col, ids]) =>
@@ -2431,6 +2681,26 @@
                 )}${ids.length > 7 ? `<button class="more" data-muall>+${ids.length - 6}</button>` : ""}</span></div>`,
           )
           .join("");
+        // Best and worst maps: maps where Jun's tier list ranks this hero above or below its overall tier. Over 4: 3 and "+N" opens the rest
+        const maps = mapRows(id);
+        // wide screens: best + worst maps sit in the two columns; one map row after an odd number of groups fills the empty half
+        if (maps.length)
+          box.insertAdjacentHTML(
+            "beforeend",
+            `<div class="mapsw${maps.length === 2 ? " pair" : maps.length === 1 && groups.length % 2 ? " half" : ""}"></div>`,
+          );
+        for (const [lab, col, list] of maps)
+          box.lastChild.insertAdjacentHTML(
+            "beforeend",
+            `<div class="mug maps" style="--c:${col}"><span class="lab">${list.length === 1 ? lab.replace("maps", "map") : lab}</span><span class="ps">${list
+              .map(
+                (r, i) =>
+                  `<span class="mapp" style="--t:${mapColor(r.map)}" data-tip="m-${esc(r.map)}"${i >= 3 && list.length > 4 ? " hidden" : ""}>${mapIcon(r.map)}<span aria-hidden="true">${esc(MAP_SHORT[r.map] || r.map)}</span><b aria-hidden="true">${esc(r.tier)}</b><span class="srt">${esc(r.map)}, ${esc(r.name)}</span></span>`,
+              )
+              .join(
+                "",
+              )}${list.length > 4 ? `<button class="more" data-muall>+${list.length - 3}</button>` : ""}</span></div>`,
+          );
         box.querySelectorAll("[data-muall]").forEach(
           (b) =>
             (b.onclick = () => {
@@ -3178,6 +3448,28 @@
               Object.keys(byId).filter((h) => !TIER_SHARED[h]),
             ).map((h) => (tierKey(h) === "chogall" ? "Cho'gall" : byId[h].name));
           tip.innerHTML = `<div class="hname tagl"><b>${esc(tagLabel(TL, t))}:</b> ${esc(list.join(", ") || "no heroes yet")}</div>`;
+          tip.on = el;
+          tip.hidden = false;
+          const r = el.getBoundingClientRect(),
+            w = tip.firstChild.offsetWidth;
+          tip.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + "px";
+          tip.style.top = r.bottom + 6 + "px";
+          return;
+        }
+        if (el.dataset.tip === "s-") {
+          // the "builds saved before / after this patch" note in the patch bar
+          tip.innerHTML = savedTip();
+          tip.on = el;
+          tip.hidden = false;
+          const r = el.getBoundingClientRect(),
+            w = tip.firstChild.offsetWidth;
+          tip.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + "px";
+          tip.style.top = r.bottom + 6 + "px";
+          return;
+        }
+        if (el.dataset.tip.startsWith("m-")) {
+          // a map pill in the Best / Worst maps row
+          tip.innerHTML = mapTip(el.dataset.tip.slice(2));
           tip.on = el;
           tip.hidden = false;
           const r = el.getBoundingClientRect(),
