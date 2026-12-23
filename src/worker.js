@@ -1,7 +1,7 @@
 // junhots.com server: serves the site from public/, plus a tiny API so Jun can
 // edit "Jun's builds" from the website.
 //   GET  /api/builds  -> everyone: the saved builds
-//   PUT  /api/builds  -> Jun only (password): replace the saved builds
+//   PUT  /api/builds  -> Jun only (password): replace the saved builds (each build gets "saved", src/build-saved.js)
 //   POST /api/login   -> Jun only: check the password
 //   GET  /api/tierlist -> everyone: Jun's tier list as the overlay last sent it (404 until it has)
 //   PUT  /api/tierlist -> Jun only (password): the overlay sends tierlist.json here when Jun saves
@@ -42,6 +42,7 @@ import { refreshVods, vodList } from "./vods.js";
 import { stats } from "./stats.js";
 import { backup, makeBackup } from "./backup.js";
 import { blockAiBot } from "./ai-bots.js";
+import { stampSaved } from "./build-saved.js";
 export { Stats } from "./stats.js";
 
 const KEY = "builds";
@@ -508,6 +509,11 @@ export default {
         } catch (e) {
           return json({ error: e.message }, 400);
         }
+        let prev = {};
+        try {
+          prev = JSON.parse((await env.BUILDS.get(KEY)) || "{}");
+        } catch {}
+        stampSaved(data, prev);
         await env.BUILDS.put(KEY, JSON.stringify(data));
         return json(data);
       }
