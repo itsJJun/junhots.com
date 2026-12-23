@@ -60,7 +60,7 @@ html {
     position: fixed;
     inset: 0 0 auto;
     height: env(safe-area-inset-top, 0px);
-    z-index: 100;
+    z-index: 40; /* above the page (the highest there is 20), below search, menus and the feedback panel */
     pointer-events: none;
     background: var(--bg) radial-gradient(900px 380px at 50% -120px, rgba(242, 106, 75, 0.1), transparent 70%) no-repeat;
   }
