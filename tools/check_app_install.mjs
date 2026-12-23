@@ -41,12 +41,13 @@ for (const page of pages.sort()) {
   const h = head(readFileSync(path.join(SITE, page), "utf8"));
   const want = page === "draft/index.html" ? "/draft/manifest.webmanifest" : "/manifest.webmanifest";
   const name = page === "draft/index.html" ? "HotS Draft" : "JunHotS";
+  const touch = page === "draft/index.html" ? "/img/app/draft-touch-180.png" : "/apple-touch-icon.png";
   check(
     h.includes(`<link rel="manifest" href="${want}" />`) &&
-      h.includes('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />') &&
+      h.includes(`<link rel="apple-touch-icon" href="${touch}" />`) &&
       h.includes('<meta name="theme-color" content="#12100f" />') &&
       h.includes(`<meta name="apple-mobile-web-app-title" content="${name}" />`) &&
-      h.includes('<meta name="apple-mobile-web-app-status-bar-style" content="black" />') &&
+      h.includes('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />') &&
       /name="viewport"[^>]*width=device-width/.test(h),
     `${page}: home screen tags in <head> (manifest ${want}, name "${name}")`,
   );
@@ -94,8 +95,24 @@ for (const [file, start] of Object.entries(manifests)) {
     check(existsSync(path.join(SITE, s.url, "index.html")), `${file}: shortcut "${s.name}" goes to a real page`);
 }
 check(ids.size === Object.keys(manifests).length, "each manifest has its own id (two separate home screen apps)");
-const touch = pngSize(path.join(SITE, "apple-touch-icon.png"));
-check(touch && touch[0] === 180 && touch[1] === 180, "apple-touch-icon.png is 180x180");
+for (const f of ["apple-touch-icon.png", "img/app/draft-touch-180.png"]) {
+  const sz = existsSync(path.join(SITE, f)) && pngSize(path.join(SITE, f));
+  check(sz && sz[0] === 180 && sz[1] === 180, `${f} is 180x180`);
+}
+const iconOf = (f) =>
+  JSON.parse(readFileSync(path.join(SITE, f), "utf8"))
+    .icons.map((i) => i.src)
+    .join();
+check(
+  iconOf("manifest.webmanifest") !== iconOf("draft/manifest.webmanifest"),
+  "the Draft helper app has its own icons (the two apps don't look alike)",
+);
+// iPhone draws the page under the clock (black-translucent): site.css must push the page down in the app
+const css = readFileSync(path.join(SITE, "site.css"), "utf8");
+check(
+  /@media \(display-mode: standalone\)[\s\S]*?padding-top: env\(safe-area-inset-top/.test(css),
+  "site.css keeps the page clear of the iPhone clock in the app",
+);
 
 // No service worker, anywhere in the site's code
 const code = [];
