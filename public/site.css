@@ -94,7 +94,8 @@ body {
   background-repeat: no-repeat;
   color: var(--text);
   font: 15px/1.6 var(--sans);
-  padding-inline: 16px;
+  /* Keep text clear of the notch when a phone is turned sideways */
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
   -webkit-font-smoothing: antialiased;
 }
 a {

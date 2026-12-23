@@ -1,0 +1,17 @@
+{
+  "id": "/draft/",
+  "name": "JunHotS Draft helper",
+  "short_name": "HotS Draft",
+  "description": "Pick the map and the heroes in your draft, and get the best picks and bans from Jun's tier list.",
+  "lang": "en",
+  "start_url": "/draft/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#12100f",
+  "theme_color": "#12100f",
+  "icons": [
+    { "src": "/img/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
