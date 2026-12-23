@@ -70,7 +70,13 @@ if (site) {
       "Volskaya Foundry": { valla: "B", lostvikings: "S" },
       "Old Removed Map": { valla: "S" },
     },
-    counters: {},
+    // 8 heroes strong against The Lost Vikings: a "Weak against" row too long to sit next to another group
+    counters: Object.fromEntries(
+      ["abathur", "ana", "anduin", "artanis", "arthas", "auriel", "azmodan", "brightwing"].map((h) => [
+        h,
+        ["lostvikings"],
+      ]),
+    ),
     synergy: {},
   };
   const builds = {
@@ -169,6 +175,19 @@ if (site) {
   );
 
   await open("lostvikings");
+  const fit = await page.evaluate(() => {
+    const mu = document.querySelector("#mu"),
+      right = mu.getBoundingClientRect().right;
+    return {
+      stack: mu.classList.contains("stack"),
+      over:
+        Math.max(...[...mu.querySelectorAll("img, .mapp, .more")].map((e) => e.getBoundingClientRect().right)) - right,
+    };
+  });
+  check(
+    fit.stack && fit.over <= 1,
+    `long matchup rows stack instead of pairing, nothing past the column (${Math.round(fit.over)}px)`,
+  );
   r = await rows();
   check(r.length === 1 && r[0].maps.length === 5, "Lost Vikings: one row with five maps");
   check(r[0].maps.filter((m) => !m.hidden).length === 3 && r[0].more === "+2", "more than 4 maps: 3 shown and +2");
@@ -201,8 +220,12 @@ if (site) {
     heard.includes("Alterac Pass, S tier on this map") && !/\bAlterac S\b/.test(heard),
     "screen readers hear the full map name and tier",
   );
-  // an opened ability sits right under the abilities, even next to a tall matchup column
+  // an opened ability sits right under the abilities, even next to a tall matchup column, and the matchups stay put
+  const muTop = () => page.evaluate(() => document.querySelector("#mu").getBoundingClientRect().top);
+  const before = await muTop();
+  check(!(await page.$eval("#mu", (m) => m.classList.contains("stack"))), "short matchup rows sit in pairs");
   await page.click(".ab");
+  check(Math.abs((await muTop()) - before) < 1, "matchups don't move when an ability opens");
   const gap = await page.evaluate(
     () =>
       document.querySelector("#abinfo").getBoundingClientRect().top -

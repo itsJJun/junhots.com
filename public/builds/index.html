@@ -1626,7 +1626,7 @@
         .top > .mu {
           grid-column: 2;
           grid-row: 1 / span 4;
-          align-self: center;
+          align-self: start; /* stays put when an ability opens below the abilities */
           flex-direction: column;
           gap: 14px;
           margin: 0 0 0 56px;
@@ -1642,6 +1642,9 @@
         }
         .top > .mu .ps {
           flex-wrap: nowrap;
+        }
+        .top > .mu.stack {
+          grid-template-columns: auto; /* a group too long to pair: one group per line, as before */
         }
         /* Best / Worst maps share the last line under the pairs, and wrap before they reach the hero art */
         .top > .mu .mapsw {
@@ -2654,6 +2657,15 @@
           .map(([lab, col, ids]) => [lab, col, [...ids.filter((h) => byId[h]), ...ids.filter(isTag)]])
           .filter((g) => g[2].length); // heroes first, then tags
         // Up to 6 per row; "+N" opens the rest, so a long list never takes over the page.
+        // Pairs only when two groups fit side by side (about 200px each: portraits ~39px, style tags ~105px, "+N" ~39px)
+        const shown = (ids) => {
+          const v = ids.length > 7 ? ids.slice(0, 6) : ids;
+          return v.reduce((w, h) => w + (isTag(h) ? 105 : 39), ids.length > 7 ? 39 : 0);
+        };
+        box.classList.toggle(
+          "stack",
+          groups.some((g) => shown(g[2]) > 200),
+        );
         box.innerHTML = groups
           .map(
             ([lab, col, ids]) =>
