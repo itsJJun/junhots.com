@@ -126,9 +126,12 @@ if (site) {
         .map((g) => ({
           lab: g.querySelector(".lab").textContent,
           maps: [...g.querySelectorAll(".mapp")].map((m) => ({
-            text: m.textContent,
+            text: [...m.children]
+              .filter((c) => !c.classList.contains("srt"))
+              .map((c) => c.textContent)
+              .join(""),
             hidden: m.hidden,
-            label: m.getAttribute("aria-label"),
+            label: m.querySelector(".srt")?.textContent,
           })),
           more: g.querySelector(".more")?.textContent || "",
         })),
@@ -147,7 +150,7 @@ if (site) {
   );
   check(!JSON.stringify(r).includes("Old Removed"), "a map the map picker doesn't know is left out");
   check(!JSON.stringify(r).includes("Volskaya"), "a map with the same tier as overall is left out");
-  check(r[0]?.maps[0].label === "Alterac Pass: S tier on this map", "full map name for screen readers");
+  check(r[0]?.maps[0].label === "Alterac Pass, S tier on this map", "full map name for screen readers");
   check((await saved()) === "1 of 2 builds older", "Valla: one of two builds saved before the patch");
   await page.hover('.mapp[data-tip="m-Alterac Pass"]');
   const tipA = await page.$eval(".tip", (t) => (t.hidden ? "" : t.textContent));
@@ -190,6 +193,22 @@ if (site) {
   await open("genji");
   check((await rows()).length === 0, "Genji: S overall and S on a map, nothing to show");
   check((await saved()) === "", "builds without a save date: no note");
+
+  // what a screen reader hears: the full map name and tier, not the short name
+  await open("valla");
+  const heard = await page.locator("#mu").ariaSnapshot();
+  check(
+    heard.includes("Alterac Pass, S tier on this map") && !/\bAlterac S\b/.test(heard),
+    "screen readers hear the full map name and tier",
+  );
+  // an opened ability sits right under the abilities, even next to a tall matchup column
+  await page.click(".ab");
+  const gap = await page.evaluate(
+    () =>
+      document.querySelector("#abinfo").getBoundingClientRect().top -
+      document.querySelector(".abrow").getBoundingClientRect().bottom,
+  );
+  check(gap >= 0 && gap < 60, `ability info right under the abilities (gap ${Math.round(gap)}px)`);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await open("valla");

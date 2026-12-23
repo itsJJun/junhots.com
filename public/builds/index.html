@@ -1517,6 +1517,15 @@
         background: var(--surface-2);
         box-shadow: inset 0 0 0 1px var(--line);
       }
+      /* words only screen readers read (the full map name and its tier) */
+      .srt {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       .mapsw {
         display: contents; /* phones: map rows flow with the other groups */
       }
@@ -1609,8 +1618,10 @@
           grid-column: 1;
         }
         .top > .abinfo {
-          grid-column: 1 / -1;
-          grid-row: 5;
+          grid-column: 1;
+          grid-row: 4; /* right under the abilities, beside the matchups */
+          align-self: start;
+          contain: inline-size; /* takes the left column's width instead of widening it */
         }
         .top > .mu {
           grid-column: 2;
@@ -2450,7 +2461,7 @@
       function savedNote(p) {
         const list = BUILDS[hero.id] || [],
           at = Date.parse(p.date),
-          known = list.filter((b) => b.saved > 0);
+          known = list.filter((b) => Number.isFinite(b.saved) && b.saved > 0 && b.saved < 864e13);
         if (!known.length || !at) return "";
         const before = known.filter((b) => b.saved < at).length,
           after = known.length - before,
@@ -2480,7 +2491,7 @@
         return `<div class="hname stip">${(BUILDS[hero.id] || [])
           .map(
             (b) =>
-              `<span><b>${esc(b.name || "Build")}</b> ${b.saved > 0 ? `saved ${pday(new Date(b.saved).toISOString())}${b.saved < at ? ' <i class="old">before</i>' : ' <i class="ok">after</i>'}` : "saved before dates were kept"}</span>`,
+              `<span><b>${esc(b.name || "Build")}</b> ${Number.isFinite(b.saved) && b.saved > 0 && b.saved < 864e13 ? `saved ${pday(new Date(b.saved).toISOString())}${b.saved < at ? ' <i class="old">before</i>' : ' <i class="ok">after</i>'}` : "saved before dates were kept"}</span>`,
           )
           .join("")}</div>`;
       }
@@ -2669,7 +2680,7 @@
             `<div class="mug maps" style="--c:${col}"><span class="lab">${list.length === 1 ? lab.replace("maps", "map") : lab}</span><span class="ps">${list
               .map(
                 (r, i) =>
-                  `<span class="mapp" style="--t:${mapColor(r.map)}" data-tip="m-${esc(r.map)}" aria-label="${esc(r.map)}: ${esc(r.name)}"${i >= 3 && list.length > 4 ? " hidden" : ""}>${mapIcon(r.map)}${esc(MAP_SHORT[r.map] || r.map)}<b>${esc(r.tier)}</b></span>`,
+                  `<span class="mapp" style="--t:${mapColor(r.map)}" data-tip="m-${esc(r.map)}"${i >= 3 && list.length > 4 ? " hidden" : ""}>${mapIcon(r.map)}<span aria-hidden="true">${esc(MAP_SHORT[r.map] || r.map)}</span><b aria-hidden="true">${esc(r.tier)}</b><span class="srt">${esc(r.map)}, ${esc(r.name)}</span></span>`,
               )
               .join(
                 "",
