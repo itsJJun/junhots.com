@@ -1653,6 +1653,9 @@
         .top > .mu .mapsw.half {
           grid-column: auto;
         }
+        .top > .mu .mapsw.pair {
+          display: contents; /* best and worst maps line up with the columns above */
+        }
         .top > .mu .maps .ps {
           flex-wrap: wrap;
         }
@@ -2668,11 +2671,11 @@
           .join("");
         // Best and worst maps: maps where Jun's tier list ranks this hero above or below its overall tier. Over 4: 3 and "+N" opens the rest
         const maps = mapRows(id);
-        // one map row after an odd number of groups fills the empty half of the last pair (wide screens)
+        // wide screens: best + worst maps sit in the two columns; one map row after an odd number of groups fills the empty half
         if (maps.length)
           box.insertAdjacentHTML(
             "beforeend",
-            `<div class="mapsw${maps.length === 1 && groups.length % 2 ? " half" : ""}"></div>`,
+            `<div class="mapsw${maps.length === 2 ? " pair" : maps.length === 1 && groups.length % 2 ? " half" : ""}"></div>`,
           );
         for (const [lab, col, list] of maps)
           box.lastChild.insertAdjacentHTML(
