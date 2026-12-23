@@ -26,6 +26,7 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Builds (all heroes, and the build maker with `?make`) | `builds/` |
 | Draft helper | `draft/` (edge math in `edge.js`, the same model as the overlay's match banner) |
 | Match history | `games/` (+ `games.js`, `games.css`) |
+| Your match history (`/games/?v=you`) | `games/` with `my-games.js`: a visitor picks their HotS folder and their replays are read in their own browser (`replay/`), kept in that browser only (IndexedDB). Nothing is uploaded |
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
 | Overlay | `overlay/` |
@@ -58,7 +59,9 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
 (`ADMIN_PASSWORD`, `FEEDBACK_WEBHOOK`, `TURNSTILE_SECRET`, plus the `TURNSTILE_SITEKEY` variable).
 
 ## After a HotS patch or a new hero
-- `python tools/update_builds_data.py` rebuilds `public/data/heroes/*.json` and the talent icons.
+- `python tools/update_builds_data.py` rebuilds `public/data/heroes/*.json`, the talent icons and `public/replay/hero-ids.json`.
+- If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
+  `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus
   `_home`, `_tierlist`, `_builds`, `_maker`, `_overlay`). Needs Playwright.
 

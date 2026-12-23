@@ -213,6 +213,11 @@ for hid, h in items.items():
     json.dump(doc, open(f'{SITE}/data/heroes/{sid}.json', 'w'), separators=(',', ':'), ensure_ascii=False)
     out_index.append(sid)
 print('written', len(out_index), 'missing', missing)
+# Game hero id -> site hero id ("Wizard" -> "liming"), for reading visitors' replays in the browser (public/replay/)
+ids = {}
+for sid in out_index:
+    ids[json.load(open(f'{SITE}/data/heroes/{sid}.json'))['gameId']] = sid
+json.dump(ids, open(f'{SITE}/replay/hero-ids.json', 'w'), separators=(',', ':'), sort_keys=True)
 print('site heroes without data', [i for i, n, r in site if i not in out_index])
 
 OUT = SITE + '/img/talents'

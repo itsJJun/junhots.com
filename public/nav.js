@@ -1,4 +1,4 @@
-// "Make your own" in the top bar opens a small menu: Tier list maker or Build maker.
+// "Make your own" in the top bar opens a small menu: Tier list maker, Build maker, or your own match history.
 // The menu sits outside the tab row (which scrolls sideways on phones) so it never gets cut off.
 (() => {
   const tab = document.querySelector('.tabs a[href="/tierlist-maker/"]');
@@ -21,11 +21,12 @@
   document.head.append(css);
 
   const building = location.pathname.startsWith("/builds") && new URLSearchParams(location.search).has("make");
-  if (building) {
+  const yours = location.pathname.startsWith("/games") && new URLSearchParams(location.search).get("v") === "you";
+  if (building || yours) {
     document.querySelector(".tabs a[aria-current]")?.removeAttribute("aria-current");
     tab.setAttribute("aria-current", "page");
   }
-  const here = location.pathname.startsWith("/tierlist-maker") ? 0 : building ? 1 : -1;
+  const here = location.pathname.startsWith("/tierlist-maker") ? 0 : building ? 1 : yours ? 2 : -1;
   tab.innerHTML = `Make your own<svg class="mk-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   tab.setAttribute("aria-haspopup", "true");
   tab.setAttribute("aria-expanded", "false");
@@ -42,6 +43,12 @@
       "Build",
       "Pick a hero, make a talent build",
       '<path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    ],
+    [
+      "/games/?v=you",
+      "Your match history",
+      "Your games, read from your replays",
+      '<path d="M3.5 7.5 6 10l4-5M3.5 17.5 6 20l4-5M13.5 7.5H21M13.5 17.5H21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     ],
   ];
   const menu = document.createElement("div");
