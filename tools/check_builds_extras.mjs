@@ -60,12 +60,13 @@ if (site) {
   const tierlist = {
     version: 1,
     tiers: ["S", "A", "B", "C", "D"].map((id, color) => ({ id, name: id, color })),
-    overall: { valla: "B", jaina: "A", lostvikings: "D", genji: "S" },
+    overall: { valla: "B", jaina: "A", lostvikings: "D", genji: "S", hogger: "A", raynor: "C" },
     maps: {
-      "Alterac Pass": { valla: "S", lostvikings: "A" },
-      "Cursed Hollow": { valla: "A", lostvikings: "S", genji: "S" },
-      "Dragon Shire": { valla: "D", lostvikings: "S" },
-      "Towers of Doom": { valla: "", lostvikings: "S" },
+      "Alterac Pass": { valla: "S", lostvikings: "A", raynor: "B" },
+      "Infernal Shrines": { hogger: "S" },
+      "Cursed Hollow": { valla: "A", lostvikings: "S", genji: "S", raynor: "B" },
+      "Dragon Shire": { valla: "D", lostvikings: "S", raynor: "B" },
+      "Towers of Doom": { valla: "", lostvikings: "S", raynor: "B" },
       "Volskaya Foundry": { valla: "B", lostvikings: "S" },
       "Old Removed Map": { valla: "S" },
     },
@@ -147,7 +148,7 @@ if (site) {
   check(!JSON.stringify(r).includes("Old Removed"), "a map the map picker doesn't know is left out");
   check(!JSON.stringify(r).includes("Volskaya"), "a map with the same tier as overall is left out");
   check(r[0]?.maps[0].label === "Alterac Pass: S tier on this map", "full map name for screen readers");
-  check((await saved()) === "1 of 2 builds saved before this patch", "Valla: one of two builds saved before the patch");
+  check((await saved()) === "1 of 2 builds older", "Valla: one of two builds saved before the patch");
   await page.hover('.mapp[data-tip="m-Alterac Pass"]');
   const tipA = await page.$eval(".tip", (t) => (t.hidden ? "" : t.textContent));
   check(
@@ -167,12 +168,24 @@ if (site) {
   await open("lostvikings");
   r = await rows();
   check(r.length === 1 && r[0].maps.length === 5, "Lost Vikings: one row with five maps");
-  check(r[0].maps.filter((m) => !m.hidden).length === 3 && r[0].more === "+2", "more than 3 maps: 3 shown and +2");
-  check((await saved()) === "Build saved before this patch", "one build saved before the patch");
+  check(r[0].maps.filter((m) => !m.hidden).length === 3 && r[0].more === "+2", "more than 4 maps: 3 shown and +2");
+  check((await saved()) === "Build older than patch", "one build saved before the patch");
+
+  await open("hogger");
+  r = await rows();
+  check(
+    r.length === 1 && r[0].lab === "Best map" && r[0].maps[0].text === "ShrinesS",
+    "one map: 'Best map', short name",
+  );
+  check((await saved()) === "", "no builds: no note");
+
+  await open("raynor");
+  r = await rows();
+  check(r[0]?.maps.length === 4 && r[0].maps.every((m) => !m.hidden) && !r[0].more, "exactly 4 maps: all shown, no +N");
 
   await open("jaina");
   check((await rows()).length === 0, "Jaina: no map tiers, no maps row");
-  check((await saved()) === "Build saved after this patch", "Jaina: build saved after the patch");
+  check((await saved()) === "Build newer than patch", "Jaina: build saved after the patch");
 
   await open("genji");
   check((await rows()).length === 0, "Genji: S overall and S on a map, nothing to show");

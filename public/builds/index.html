@@ -1199,22 +1199,15 @@
       }
       /* "Builds saved after / before this patch": Jun's builds against the hero's last patch change */
       .px-saved {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        padding-left: 12px;
+        border-left: 1px solid var(--line);
         font-size: 12.5px;
         color: var(--muted);
         cursor: default;
+        white-space: nowrap;
       }
-      .px-saved::before {
-        content: "";
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--good);
-      }
-      .px-saved.old::before {
-        background: #e0b04f;
+      .px-saved.old {
+        color: var(--text);
       }
       .tip .hname.stip {
         display: inline-grid;
@@ -1517,16 +1510,15 @@
         padding: 0 12px 0 10px;
         border-radius: 999px;
         font-size: 12.5px;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--text);
         white-space: nowrap;
         cursor: default;
         background: var(--surface-2);
         box-shadow: inset 0 0 0 1px var(--line);
-        transition: transform 0.12s;
       }
-      .mug .mapp:hover {
-        transform: translateY(-2px);
+      .mapsw {
+        display: contents; /* phones: map rows flow with the other groups */
       }
       .mug .mapp[hidden] {
         display: none;
@@ -1543,11 +1535,13 @@
         stroke-linejoin: round;
       }
       .mug .mapp b {
-        margin-left: 1px;
-        padding-left: 8px;
-        border-left: 1px solid var(--line);
+        padding-left: 2px;
         font: 600 12px var(--mono);
-        color: var(--c);
+        color: var(--text);
+      }
+      .mug.maps .more {
+        border-radius: 999px;
+        padding: 0 12px;
       }
       .tip .hname.mtip {
         display: inline-grid;
@@ -1627,13 +1621,29 @@
           margin: 0 0 0 56px;
           padding-left: 28px;
           border-left: 1px solid var(--line);
-          max-width: 300px;
+          /* groups in pairs, as on phones, so five groups don't make the hero head tall */
+          display: grid;
+          grid-template-columns: repeat(2, auto);
+          justify-content: start;
+          column-gap: 36px;
+          align-content: center;
+          max-width: 440px;
         }
         .top > .mu .ps {
           flex-wrap: nowrap;
         }
+        /* Best / Worst maps share the last line under the pairs, and wrap before they reach the hero art */
+        .top > .mu .mapsw {
+          grid-column: 1 / -1;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px 36px;
+        }
+        .top > .mu .mapsw.half {
+          grid-column: auto;
+        }
         .top > .mu .maps .ps {
-          flex-wrap: wrap; /* map names are wider than portraits: wrap inside the column, never into the hero art */
+          flex-wrap: wrap;
         }
       }
       /* Role, tier, win rate, my games: each item stays whole on phones ("My / games" split before),
@@ -2451,17 +2461,17 @@
                 "ok",
                 after === n
                   ? n === 1
-                    ? "Build saved after this patch"
-                    : "Builds saved after this patch"
-                  : `${after} of ${n} builds saved after this patch`,
+                    ? "Build newer than patch"
+                    : "Builds newer than patch"
+                  : `${after} of ${n} builds newer`,
               ]
             : [
                 "old",
                 before === n
                   ? n === 1
-                    ? "Build saved before this patch"
-                    : "Builds saved before this patch"
-                  : `${before} of ${n} builds saved before this patch`,
+                    ? "Build older than patch"
+                    : "Builds older than patch"
+                  : `${before} of ${n} builds older`,
               ];
         return `<span class="px-saved ${cls}" data-tip="s-">${text}</span>`;
       }
@@ -2551,6 +2561,7 @@
         "Braxis Holdout": "Braxis",
         "Garden of Terror": "Garden",
         "Hanamura Temple": "Hanamura",
+        "Infernal Shrines": "Shrines",
         "Tomb of the Spider Queen": "Tomb",
         "Towers of Doom": "Towers",
         "Volskaya Foundry": "Volskaya",
@@ -2644,18 +2655,25 @@
                 )}${ids.length > 7 ? `<button class="more" data-muall>+${ids.length - 6}</button>` : ""}</span></div>`,
           )
           .join("");
-        // Best and worst maps: maps where Jun's tier list ranks this hero above or below its overall tier. Up to 3 each, "+N" opens the rest
-        for (const [lab, col, list] of mapRows(id))
+        // Best and worst maps: maps where Jun's tier list ranks this hero above or below its overall tier. Over 4: 3 and "+N" opens the rest
+        const maps = mapRows(id);
+        // one map row after an odd number of groups fills the empty half of the last pair (wide screens)
+        if (maps.length)
           box.insertAdjacentHTML(
             "beforeend",
-            `<div class="mug maps" style="--c:${col}"><span class="lab">${lab}</span><span class="ps">${list
+            `<div class="mapsw${maps.length === 1 && groups.length % 2 ? " half" : ""}"></div>`,
+          );
+        for (const [lab, col, list] of maps)
+          box.lastChild.insertAdjacentHTML(
+            "beforeend",
+            `<div class="mug maps" style="--c:${col}"><span class="lab">${list.length === 1 ? lab.replace("maps", "map") : lab}</span><span class="ps">${list
               .map(
                 (r, i) =>
-                  `<span class="mapp" style="--t:${mapColor(r.map)}" data-tip="m-${esc(r.map)}" aria-label="${esc(r.map)}: ${esc(r.name)}"${i >= 3 ? " hidden" : ""}>${mapIcon(r.map)}${esc(MAP_SHORT[r.map] || r.map)}<b>${esc(r.tier)}</b></span>`,
+                  `<span class="mapp" style="--t:${mapColor(r.map)}" data-tip="m-${esc(r.map)}" aria-label="${esc(r.map)}: ${esc(r.name)}"${i >= 3 && list.length > 4 ? " hidden" : ""}>${mapIcon(r.map)}${esc(MAP_SHORT[r.map] || r.map)}<b>${esc(r.tier)}</b></span>`,
               )
               .join(
                 "",
-              )}${list.length > 3 ? `<button class="more" data-muall>+${list.length - 3}</button>` : ""}</span></div>`,
+              )}${list.length > 4 ? `<button class="more" data-muall>+${list.length - 3}</button>` : ""}</span></div>`,
           );
         box.querySelectorAll("[data-muall]").forEach(
           (b) =>
