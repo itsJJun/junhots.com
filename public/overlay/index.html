@@ -369,6 +369,9 @@
         margin: 0;
         color: var(--muted);
       }
+      .cmds dd code {
+        white-space: nowrap;
+      }
 
       /* Call to action at the bottom */
       .cta {
@@ -719,6 +722,11 @@
             <dd>The build you're playing, ready to paste in game. <code>!build valla</code> for any hero</dd>
             <dt><code>!patch</code></dt>
             <dd>What the latest HotS patch changed</dd>
+            <dt><code>!talent</code></dt>
+            <dd>
+              What any talent does, like <code>!talent ice lance</code>. In a game, <code>!talent 16</code> shows your
+              level 16 pick
+            </dd>
           </dl>
         </div>
       </section>
