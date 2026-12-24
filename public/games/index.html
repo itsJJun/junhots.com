@@ -42,6 +42,352 @@
     <link rel="stylesheet" href="/map-picker.css" />
     <link rel="stylesheet" href="/games.css" />
     <style>
+      /* Jun's games | Yours: whose match history this is */
+      .head-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        margin-top: 14px;
+      }
+      .head-row #yearlink > * {
+        margin-top: 0;
+      }
+      .ys {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--surface);
+      }
+      .ys a {
+        font: 500 13px/1 var(--sans);
+        color: var(--muted);
+        padding: 8px 12px;
+        border-radius: 6px;
+        text-decoration: none;
+      }
+      .ys a:hover {
+        color: var(--text);
+      }
+      .ys a[aria-current="page"] {
+        color: var(--text);
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px #4a413c;
+      }
+      /* Your match history: the folder box (no games yet), then a slim line to add more or forget them */
+      #subtext b {
+        color: var(--text);
+        font-family: var(--mono);
+      }
+      .mg {
+        margin-bottom: 14px;
+      }
+      .mg-empty {
+        padding: 28px 28px 24px;
+        max-width: 720px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .mg-empty h2 {
+        margin: 0 0 8px;
+        font: 600 22px/1.25 var(--display);
+        letter-spacing: -0.01em;
+      }
+      .mg-empty p {
+        margin: 0 0 18px;
+        color: var(--muted);
+        line-height: 1.55;
+        max-width: 60ch;
+      }
+      .mg-go {
+        height: 44px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 9px;
+        font: 600 15px var(--sans);
+        color: #1f0b05;
+        background: var(--brand);
+        cursor: pointer;
+      }
+      .mg-go:hover {
+        background: #f47e63;
+      }
+      .mg-go:active {
+        transform: scale(0.98);
+      }
+      .mg-empty .mg-up {
+        margin: 12px 0 0;
+        font-size: 14px;
+        color: var(--text);
+      }
+      .mg-empty .mg-safe {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 8px 0 0;
+        font-size: 14px;
+      }
+      .mg-safe svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        color: var(--good);
+      }
+      .mg-empty .mg-help {
+        margin: 18px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+      }
+      .mg code {
+        font: 12.5px var(--mono);
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 1px 6px;
+        overflow-wrap: anywhere;
+      }
+      .mg-link {
+        font: 500 13px var(--sans);
+        color: var(--accent);
+        background: none;
+        border: 0;
+        padding: 2px 4px;
+        cursor: pointer;
+      }
+      .mg-link:hover {
+        text-decoration: underline;
+      }
+      .mg-link.mg-quiet {
+        color: var(--muted);
+      }
+      .mg-line {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin-top: -6px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .mg-acts {
+        display: flex;
+        gap: 6px;
+        margin-left: -4px;
+      }
+      .mg-note {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .mg-empty .mg-note {
+        margin-top: 12px;
+        color: var(--bad);
+      }
+      .mg-reading {
+        max-width: 560px;
+        min-height: 26px;
+      }
+      .mg-reading .mg-count {
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .mg-bar {
+        flex: 1;
+        min-width: 120px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+      .mg-bar i {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--brand);
+        transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* You vs Jun: one row per most played hero, the row links to Jun's build */
+      .vj {
+        margin-bottom: 14px;
+        padding: 12px 18px 6px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface);
+      }
+      .vj-h {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+        margin-bottom: 4px;
+      }
+      .vj h2 {
+        margin: 0;
+        font: 600 17px var(--display);
+        letter-spacing: -0.01em;
+      }
+      .vj h2 span {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .vj-h p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vj-h p b {
+        color: var(--text);
+        font-family: var(--mono);
+      }
+      .vj-row {
+        display: grid;
+        grid-template-columns: 34px minmax(90px, 140px) minmax(150px, 1fr) minmax(150px, 1fr) 40px minmax(0, 1.3fr) 16px;
+        grid-template-areas: "img name you jun d tal go";
+        align-items: center;
+        gap: 8px 16px;
+        padding: 9px 6px;
+        margin: 0 -6px;
+        border-top: 1px solid var(--line);
+        border-radius: 8px;
+        color: inherit;
+        text-decoration: none;
+      }
+      .vj-list .vj-row:first-child {
+        border-top-color: transparent;
+      }
+      a.vj-row:hover {
+        background: var(--surface-2);
+      }
+      a.vj-row:hover .vj-go {
+        color: var(--text);
+      }
+      .vj-row img {
+        grid-area: img;
+        width: 34px;
+        height: 34px;
+        border-radius: 7px;
+      }
+      .vj-name {
+        grid-area: name;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* "You" and "Jun": label, win rate bar, win rate, games (under 5 games: the record and a dim bar) */
+      .vj-st {
+        display: grid;
+        grid-template-columns: 26px 1fr 38px 22px;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vj-you {
+        grid-area: you;
+      }
+      .vj-jun {
+        grid-area: jun;
+      }
+      .vj-st b {
+        color: var(--text);
+        font: 600 13px var(--mono);
+        text-align: right;
+        white-space: nowrap;
+      }
+      .vj-st small {
+        font-size: 12px;
+      }
+      .vj-st .vj-none {
+        grid-column: 2 / -1;
+      }
+      .vj-bar {
+        height: 5px;
+        border-radius: 3px;
+        background: #2c2724;
+        overflow: hidden;
+      }
+      .vj-bar i {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+      }
+      .vj-bar .up {
+        background: var(--good);
+      }
+      .vj-bar .down {
+        background: var(--bad);
+      }
+      .vj-st.few .vj-bar i {
+        opacity: 0.4;
+      }
+      .vj-d {
+        grid-area: d;
+        font: 600 13px var(--mono);
+        text-align: right;
+      }
+      .vj-d .up {
+        color: var(--good);
+      }
+      .vj-d .down {
+        color: var(--bad);
+      }
+      .vj-tal {
+        grid-area: tal;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .vj-go {
+        grid-area: go;
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+      }
+      /* No games of your own yet: only the folder box shows */
+      .you-empty #sum,
+      .you-empty #vsjun,
+      .you-empty #byhero,
+      .you-empty #pp,
+      .you-empty #nemesis,
+      .you-empty .filters,
+      .you-empty #list,
+      .you-empty #more {
+        display: none !important;
+      }
+      @media (max-width: 640px) {
+        .mg-empty {
+          padding: 22px 18px 18px;
+        }
+        .vj {
+          padding: 12px 14px 6px;
+        }
+        .vj-row {
+          grid-template-columns: 34px 1fr 1fr 36px 14px;
+          grid-template-areas:
+            "img name name d go"
+            "img you jun jun go"
+            "img tal tal tal go";
+          gap: 4px 12px;
+        }
+        .vj-row img {
+          align-self: start;
+        }
+        .vj-st {
+          grid-template-columns: auto auto;
+          justify-content: start;
+        }
+        .vj-st .vj-bar,
+        .vj-st small:last-child:not(:first-child) {
+          display: none;
+        }
+      }
       /* Summary of the games shown (follows the filters) */
       .sum {
         display: flex;
@@ -540,6 +886,37 @@
         height: 38px;
         border-radius: 9px;
       }
+      /* Game mode (Your match history only): a plain dropdown next to the map picker */
+      .msel {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+      .msel[hidden] {
+        display: none;
+      }
+      .msel select {
+        appearance: none;
+        height: 38px;
+        padding: 0 34px 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--text);
+        font: 500 13px var(--sans);
+        cursor: pointer;
+      }
+      .msel select:hover {
+        border-color: #4a413c;
+      }
+      .msel svg {
+        position: absolute;
+        right: 11px;
+        width: 14px;
+        height: 14px;
+        color: var(--muted);
+        pointer-events: none;
+      }
       .seg {
         display: flex;
         gap: 4px;
@@ -724,6 +1101,420 @@
         text-align: center;
         color: var(--muted);
       }
+      /* The year in review (?y=2026): one big number and the months, a row of highlights, then the share picture.
+         Sits on the page like the title (no outer box). Coral only for the year itself and Save picture. */
+      .yr-y {
+        color: var(--brand);
+      }
+      .yr-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--muted);
+        transition: color 0.2s;
+      }
+      .yr-back:hover {
+        color: var(--text);
+      }
+      .yr-back svg {
+        width: 14px;
+        height: 14px;
+      }
+      .yr {
+        margin-bottom: 28px;
+      }
+      .yr-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 40px;
+        align-items: end;
+        padding-bottom: 8px;
+      }
+      .yr-n {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .yr-n b {
+        font: 700 clamp(64px, 8vw, 104px) / 0.9 var(--display);
+        letter-spacing: -0.045em;
+      }
+      .yr-n span {
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .yr-line {
+        margin: 14px 0 0;
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .yr-line > span {
+        white-space: nowrap;
+      }
+      .yr-line .w,
+      .yt .w {
+        color: var(--good);
+        font-family: var(--mono);
+      }
+      .yr-line .l,
+      .yt .l {
+        color: var(--bad);
+        font-family: var(--mono);
+      }
+      .yr-months {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .yr-months div {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 5px;
+        height: 150px;
+      }
+      .yr-months span {
+        font: 500 11px var(--mono);
+        color: var(--muted);
+      }
+      .yr-months i {
+        width: 100%;
+        height: calc(var(--h) * 1.1px);
+        border-radius: 4px 4px 2px 2px;
+        background: #3a332f;
+      }
+      .yr-months .peak i {
+        background: #8a807a;
+      }
+      .yr-months .peak span {
+        color: var(--text);
+      }
+      /* a month with no games: the hatched fill of an empty slot (games.css) */
+      .yr-months .none i {
+        height: 12px;
+        background: repeating-linear-gradient(135deg, var(--surface-2) 0 4px, transparent 4px 8px);
+      }
+      .yr-months small {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .yr-tiles {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 24px;
+      }
+      .yt {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+      }
+      .yt > small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .yt-h {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .yt-h img,
+      .yt-g > img {
+        width: 44px;
+        height: 44px;
+        border-radius: 9px;
+        flex: none;
+      }
+      .yt-h div {
+        display: grid;
+        gap: 3px;
+        min-width: 0;
+      }
+      .yt-h b,
+      .yt-g b,
+      .yt-m {
+        font: 600 18px / 1.2 var(--display);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .yt-h span,
+      .yt-sub {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .yt-sub,
+      .yt-next {
+        margin-top: auto;
+      }
+      .yt-n + .yt-next {
+        margin-top: 0;
+      }
+      .yt-n {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 26px / 1.1 var(--mono);
+      }
+      .yt-n em {
+        font: 400 14px var(--sans);
+        color: var(--muted);
+      }
+      .yt-aw {
+        width: 32px;
+        height: 32px;
+        margin-block: -4px;
+      }
+      .yt-faces,
+      .yt-next {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+      }
+      .yt-faces {
+        gap: 4px;
+      }
+      .yt-faces img {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+      }
+      .yt-next {
+        font: 500 12px var(--mono);
+        color: var(--muted);
+      }
+      /* a narrow tile keeps its faces on one line */
+      .yt {
+        container-type: inline-size;
+      }
+      @container (max-width: 250px) {
+        .yt-next > span:nth-child(n + 4) {
+          display: none;
+        }
+      }
+      .yt-next span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .yt-next img {
+        width: 24px;
+        height: 24px;
+        border-radius: 5px;
+      }
+      .yt.map::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--art) right center / cover no-repeat;
+        opacity: 0.32;
+        -webkit-mask-image: linear-gradient(90deg, transparent 15%, #000);
+        mask-image: linear-gradient(90deg, transparent 15%, #000);
+      }
+      .yt.wide {
+        grid-column: span 2;
+      }
+      /* Best game: the whole tile opens the game's card under the highlights */
+      .yt-best {
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .yt-best:hover,
+      .yt-best[aria-expanded="true"] {
+        border-color: #4a413c;
+      }
+      .yt-g {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto auto 12px;
+        align-items: center;
+        gap: 14px;
+        margin-top: auto;
+      }
+      .yt-g > span:nth-child(2) {
+        display: grid;
+        gap: 3px;
+        min-width: 0;
+      }
+      .yt-g > span:nth-child(2) > span {
+        font-size: 13px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .yt-kda {
+        display: grid;
+        justify-items: end;
+        gap: 2px;
+      }
+      .yt-kda b {
+        font: 600 15px var(--mono);
+      }
+      .yt-kda i {
+        margin: 0 4px;
+        color: var(--muted);
+        font-style: normal;
+      }
+      .yt-kda small {
+        font: 500 12px var(--mono);
+        color: var(--muted);
+      }
+      .yt-g .car {
+        width: 12px;
+        height: 12px;
+        color: var(--muted);
+        transition: transform 0.25s;
+      }
+      .yt-best[aria-expanded="true"] .car {
+        transform: rotate(90deg);
+      }
+      .yr-open .gc {
+        margin: 10px 0 0;
+      }
+      /* Share: a slim row with the picture as a thumbnail */
+      .yr-share {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-top: 10px;
+        padding: 10px 12px 10px 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .yr-share canvas {
+        display: block;
+        width: 200px;
+        height: auto;
+        aspect-ratio: 1200 / 630;
+        border-radius: 7px;
+        background: var(--bg);
+        flex: none;
+      }
+      .yr-url {
+        display: grid;
+        gap: 3px;
+        font-size: 13px;
+        color: var(--muted);
+        min-width: 0;
+      }
+      .yr-url b {
+        font: 500 15px var(--mono);
+        color: var(--text);
+      }
+      .yr-acts {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .yr-acts button {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--text);
+        font: 500 14px var(--sans);
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .yr-acts button:hover {
+        background: var(--surface-2);
+      }
+      .yr-acts .yr-copy {
+        min-width: 116px;
+      }
+      .yr-acts .yr-save {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: #1f0b05;
+        font-weight: 600;
+      }
+      .yr-acts .yr-save:hover {
+        background: var(--accent);
+      }
+      .yr-acts button:active {
+        transform: translateY(1px);
+      }
+      @media (max-width: 960px) {
+        .yr-top {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .yr-months div {
+          height: 120px;
+        }
+        .yr-months i {
+          height: calc(var(--h) * 0.8px);
+        }
+        .yr-tiles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 560px) {
+        .yr-tiles {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .yt.wide {
+          grid-column: auto;
+        }
+        .yt {
+          padding: 12px 14px;
+        }
+        .yt-g {
+          grid-template-columns: 40px minmax(0, 1fr) auto 12px;
+          gap: 12px;
+        }
+        .yt-g > img {
+          width: 40px;
+          height: 40px;
+        }
+        .yt-g .yt-aw {
+          display: none;
+        }
+        .yt-g > span:nth-child(2) > span {
+          white-space: normal;
+        }
+        .yr-share {
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .yr-share canvas {
+          width: 132px;
+        }
+        .yr-acts {
+          margin-left: 0;
+          width: 100%;
+        }
+        .yr-acts button {
+          flex: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .yt-g .car {
+          transition: none;
+        }
+      }
       @media (max-width: 860px) {
         .row,
         .head {
@@ -774,14 +1565,24 @@
 
       <header class="page-head">
         <div>
-          <h1 data-edit="history_title">Match history</h1>
-          <p class="sub" data-edit="history_text">
+          <h1 data-edit="history_title" id="title">Match history</h1>
+          <p class="sub" data-edit="history_text" id="subtext">
             Every ranked game the overlay recorded, newest first. Open a game for both teams, bans, talents and the
             draft edge.
           </p>
+          <div class="head-row">
+            <nav class="ys" aria-label="Whose games">
+              <a href="/games/" id="ys-jun">Jun's games</a><a href="/games/?v=you" id="ys-you">Yours</a>
+            </nav>
+            <div id="yearlink"></div>
+          </div>
         </div>
       </header>
 
+      <section id="mine" aria-label="Your replays" hidden></section>
+      <section class="vj" id="vsjun" aria-label="You vs Jun" hidden></section>
+
+      <section class="yr" id="yr" aria-label="The year in review" hidden></section>
       <section class="sum" id="sum" aria-label="Summary"></section>
       <section class="bh" id="byhero" aria-label="By hero" hidden></section>
       <section class="nb" id="pp" aria-label="Patches and parties" hidden></section>
@@ -795,6 +1596,18 @@
           ><input id="hq" type="search" placeholder="Search hero" autocomplete="off" aria-label="Search hero"
         /></label>
         <span id="map"></span>
+        <label class="msel" id="mode" hidden
+          ><select aria-label="Game mode"></select
+          ><svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M4 6l4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+        ></label>
         <div class="seg" id="res" role="group" aria-label="Result">
           <button data-r="" aria-pressed="true">All</button><button data-r="win" aria-pressed="false">Wins</button
           ><button data-r="loss" aria-pressed="false">Losses</button>
@@ -821,20 +1634,30 @@
     <script src="/map-picker.js"></script>
     <script src="/edge.js"></script>
     <script src="/games.js"></script>
+    <script src="/year.js"></script>
+    <script src="/my-games.js"></script>
     <script>
       // Match history: every game from /api/games as a row; click one for its card (public/games.js).
       // Filters (hero, map, result, patch, party) live in the link (?h=chen&m=Cursed+Hollow&r=win&p=2.57.1&n=1),
       // so a filtered list can be shared. Party n: 1 = solo, 2 = duo...
+      // ?y=2026 is the year in review: only that year's games, with the year box (public/year.js) on top.
+      // ?v=you is "Your match history": the visitor's own games, read from their replays in this browser
+      // (public/my-games.js), with a game mode filter (?g=ARAM) and You vs Jun on top.
       const q = new URLSearchParams(location.search);
+      const YOU = q.get("v") === "you";
       const F = {
         h: q.get("h") || "",
         m: q.get("m") || "",
         r: q.get("r") || "",
         p: q.get("p") || "",
         n: q.get("n") || "",
+        y: !YOU && /^20\d\d$/.test(q.get("y") || "") ? q.get("y") : "",
+        g: YOU ? q.get("g") || "" : "",
+        v: YOU ? "you" : "",
       };
       const PAGE = 25;
-      let GAMES = [],
+      let ALL = [], // every game; GAMES = the ones of the year in review, or all of them
+        GAMES = [],
         kit = null,
         shown = PAGE;
       const car =
@@ -852,7 +1675,8 @@
             (!F.m || g.map === F.m) &&
             (!F.r || g.result === F.r) &&
             (!F.p || g.patch === F.p) &&
-            (!F.n || String(g.party || "") === F.n),
+            (!F.n || String(g.party || "") === F.n) &&
+            (!F.g || g.mode === F.g),
         );
 
       function drawSum(list) {
@@ -1034,7 +1858,7 @@
         const col = (title, c, rows) =>
           `<div><h3 style="--c:var(--${c})"><i></i>${title}</h3>${rows.length ? rows.map((r) => row(r, c)).join("") : '<div class="none">Not enough games yet</div>'}</div>`;
         const who = F.h ? ` on ${kit.esc(kit.byId[F.h]?.name || F.h)}` : "";
-        box.innerHTML = `<div class="nb-h"><h2>Worst matchups and best allies${who}</h2><p>Heroes in ${min}+ of these ${list.length} games · usual win rate is <b>${Math.round(base * 100)}%</b> (grey line)</p></div>
+        box.innerHTML = `<div class="nb-h"><h2>Worst matchups and best allies${who}</h2><p>Heroes met in ${min}+ games · usual win rate is <b>${Math.round(base * 100)}%</b> (grey line)</p></div>
     <div class="nb-cols">${col("Toughest to play against", "bad", top(vs, true))}${col("Best teammates", "good", top(w, false))}</div>`;
         box.hidden = false;
       }
@@ -1062,6 +1886,7 @@
         const parties = Object.entries(tally("party")).sort((a, b) => a[0] - b[0]);
         if (
           patches.length + parties.length === 0 ||
+          (!parties.length && patches.length < 2) ||
           (!F.p && !F.n && list.filter((g) => g.patch || g.party).length < 10)
         ) {
           box.hidden = true;
@@ -1076,11 +1901,13 @@
     <span class="bar"><i style="width:${Math.round(r * 100)}%"></i><u style="left:${Math.round(base * 100)}%"></u></span><span class="pc">${Math.round(r * 100)}%</span></button>`;
         };
         const col = (title, rows) =>
-          rows.length ? `<div><h3 style="--c:var(--accent)"><i></i>${title}</h3>${rows.join("")}</div>` : "";
+          rows.length
+            ? `<div>${title ? `<h3 style="--c:var(--accent)"><i></i>${title}</h3>` : ""}${rows.join("")}</div>`
+            : "";
         const who = F.h ? ` on ${kit.esc(kit.byId[F.h]?.name || F.h)}` : "";
-        box.innerHTML = `<div class="nb-h"><h2>Patches and parties${who}</h2><p>Usual win rate is <b>${Math.round(base * 100)}%</b> (grey line) · click a row to see those games</p>${F.p || F.n ? '<button class="clr" type="button">Show all</button>' : ""}</div>
+        box.innerHTML = `<div class="nb-h"><h2>${parties.length ? "Patches and parties" : "By patch"}${who}</h2><p>Usual win rate is <b>${Math.round(base * 100)}%</b> (grey line) · click a row to see those games</p>${F.p || F.n ? '<button class="clr" type="button">Show all</button>' : ""}</div>
     <div class="nb-cols">${col(
-      "By patch",
+      parties.length ? "By patch" : "",
       patches.map(([p, s], i) => row("p", p, i === 0 ? "NOW" : "", kit.esc(p), s, i === 0)),
     )}${col(
       "Solo or with friends",
@@ -1207,12 +2034,15 @@
 
       function draw() {
         const list = pick();
+        drawHead();
         drawSum(list);
+        document.getElementById("sum").hidden = !!F.y && !(F.h || F.m || F.r || F.p || F.n);
         drawByHero();
         drawPatchParty();
         drawNemesis();
         document.querySelectorAll("#heroes .hf").forEach((b) => b.setAttribute("aria-pressed", b.dataset.h === F.h));
         document.querySelectorAll("#res button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.r === F.r));
+        document.querySelector("#mode select").value = F.g;
         const box = document.getElementById("list");
         box.innerHTML = list.length
           ? `<div class="head" aria-hidden="true"><span>Game</span><span>K / D / A</span><span>Best stat</span><span>Draft edge</span><span>Length</span><span>When</span></div>${list
@@ -1226,6 +2056,243 @@
         more.textContent = `Show more (${list.length - shown} left)`;
         save();
       }
+
+      // ---------- The year in review (?y=2026) ----------
+      // In December and January the normal view has a line to the year in review; the year view swaps the title.
+      const HEAD = { title: "", sub: "" };
+      function reviewYear() {
+        const now = new Date(),
+          y = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getMonth() === 11 ? now.getFullYear() : 0;
+        return y && ALL.some((g) => yearOf(g.at) === y) ? y : 0;
+      }
+      function drawHead() {
+        const t = document.getElementById("title"),
+          sub = document.getElementById("subtext"),
+          link = document.getElementById("yearlink");
+        if (!HEAD.title) {
+          HEAD.title = t.innerHTML;
+          HEAD.sub = sub.innerHTML;
+          HEAD.doc = document.title;
+        }
+        if (YOU) {
+          t.textContent = "Your match history";
+          document.title = "Your match history · JunHotS";
+          const n = ALL.length;
+          sub.innerHTML = n
+            ? `<b>${n}</b> game${n > 1 ? "s" : ""} from your replays. They stay in this browser. Open one for both teams, the scoreboard and your talents.`
+            : "Your own games, read from your replays. Pick your folder below and they show up like Jun's.";
+          link.innerHTML = "";
+        } else if (F.y) {
+          const S = YEAR_STATS;
+          t.innerHTML = `<span class="yr-y">${F.y}</span> in review`;
+          document.title = `${F.y} in review · JunHotS`;
+          sub.innerHTML = S
+            ? `Every ranked game of ${F.y} the overlay recorded${S.day(S.first) === S.day(S.last) ? `, on ${S.day(S.first)}` : `, from ${S.day(S.first)} to ${S.day(S.last)}`}.`
+            : HEAD.sub;
+          link.innerHTML = `<a class="yr-back" href="/games/" data-y=""><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Every game</a>`;
+        } else {
+          t.innerHTML = HEAD.title;
+          document.title = HEAD.doc;
+          sub.innerHTML = HEAD.sub;
+          const y = reviewYear(),
+            S = y && yearStats(ALL, y);
+          link.innerHTML = S
+            ? `<a class="whatsnew" href="/games/?y=${y}" data-y="${y}"><b>${y}</b><span>The year in review</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`
+            : "";
+        }
+      }
+      // Switch between the year view and all games without loading the page again
+      document.querySelector(".page-head").addEventListener("click", (e) => {
+        const a = e.target.closest("a[data-y]");
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        history.pushState(null, "", a.getAttribute("href"));
+        switchTo(a.dataset.y);
+      });
+      // Back and Forward move between the year view and every game
+      addEventListener("popstate", () => {
+        const p = new URLSearchParams(location.search),
+          y = p.get("y") || "";
+        if (kit && y !== F.y) switchTo(/^20\d\d$/.test(y) ? y : "", p);
+      });
+      // p: the link's other filters (Back to a filtered list); none when switching with the pill or "Every game"
+      function switchTo(y, p) {
+        F.y = y;
+        for (const k of ["h", "m", "r", "p", "n"]) F[k] = p?.get(k) || "";
+        if (F.h && !kit.byId[F.h]) F.h = "";
+        GAMES = F.y ? ALL.filter((g) => yearOf(g.at) === +F.y) : ALL;
+        if (F.y && !GAMES.length) {
+          F.y = "";
+          GAMES = ALL;
+        }
+        shown = PAGE;
+        picker?.set(F.m || "Overall");
+        document.getElementById("hq").value = "";
+        drawHeroes();
+        draw();
+        drawYear();
+      }
+
+      // Paintings behind the title: the heroes of the most recent games, or the year's most played heroes
+      function headArt() {
+        const ids = YEAR_STATS
+          ? YEAR_STATS.heroes.slice(0, 7).map((h) => h.id)
+          : [...new Set(GAMES.map((g) => g.hero))].slice(0, 7);
+        artBand(document.querySelector(".page-head"), ids.map(heroArt));
+      }
+      let YEAR_STATS = null,
+        picker = null;
+      const MVP_ICON = "/img/awards/mvp.webp";
+      function drawYear() {
+        const box = document.getElementById("yr");
+        YEAR_STATS = F.y ? yearStats(ALL, +F.y) : null;
+        const S = YEAR_STATS;
+        box.hidden = !S;
+        drawHead();
+        headArt();
+        if (!S) return (box.innerHTML = "");
+        const name = (id) => kit.esc(kit.byId[id]?.name || id);
+        const face = (id) => `<img src="/img/heroes/${id}.webp" alt="" loading="lazy">`;
+        const wl = (r) => `<span class="w">${r.w}</span>–<span class="l">${r.n - r.w}</span>`;
+        const pct = (r) => Math.round((100 * r.w) / r.n) + "%";
+        const most = S.heroes[0],
+          max = Math.max(...S.months.map((m) => m.n));
+        // A row of small faces under a tile's main line (next most played, next best win rates)
+        const faces = (rows, val) =>
+          rows.length
+            ? `<span class="yt-next">${rows.map((h) => `<span title="${name(h.id)}: ${val(h)}">${face(h.id)}${val(h)}</span>`).join("")}</span>`
+            : "";
+        const tile = (label, body, cls = "", style = "") =>
+          `<div class="yt ${cls}"${style ? ` style="${style}"` : ""}><small>${label}</small>${body}</div>`;
+        const heroLine = (h, sub) =>
+          `<div class="yt-h">${face(h.id)}<div><b>${name(h.id)}</b><span>${sub}</span></div></div>`;
+        const wr = S.winRates;
+        const b = S.best,
+          kdaRatio = b && ((b.me.k + b.me.a) / Math.max(1, b.me.d)).toFixed(1).replace(/\.0$/, ""),
+          bestAw = b && kit.award(b);
+        const tiles = [
+          tile(
+            "Most played",
+            heroLine(most, `${S.plural(most.n, "game")} · ${wl(most)}`) + faces(S.heroes.slice(1, 5), (h) => `${h.n}`),
+          ),
+          wr.length
+            ? tile("Best win rate", heroLine(wr[0], `${pct(wr[0])} · ${wl(wr[0])}`) + faces(wr.slice(1, 4), pct))
+            : "",
+          S.streak
+            ? tile(
+                "Longest win streak",
+                `<b class="yt-n">${S.streak.length} <em>wins in a row</em></b><span class="yt-faces">${[
+                  ...new Set(S.streak.map((g) => g.hero)),
+                ]
+                  .slice(0, 6)
+                  .map(face)
+                  .join(
+                    "",
+                  )}</span><span class="yt-sub">${S.day(S.streak[0].at)}${S.day(S.streak[0].at) !== S.day(S.streak[S.streak.length - 1].at) ? ` to ${S.day(S.streak[S.streak.length - 1].at)}` : ""}</span>`,
+              )
+            : "",
+          S.mvp
+            ? tile(
+                "MVP",
+                `<b class="yt-n"><img class="yt-aw" src="${MVP_ICON}" alt="">${S.mvp} <em>time${S.mvp === 1 ? "" : "s"}</em></b>${faces(S.mvpHeroes, (h) => `${h.n}`)}<span class="yt-sub">In ${Math.round((100 * S.mvp) / S.n)}% of games</span>`,
+              )
+            : "",
+          S.bestMap
+            ? tile(
+                "Best map",
+                `<b class="yt-m">${kit.esc(S.bestMap.id)}</b><span class="yt-sub">${pct(S.bestMap)} · ${wl(S.bestMap)}</span>`,
+                "map",
+                `--art:url('${mapArtUrl(S.bestMap.id)}')`,
+              )
+            : "",
+          tile(
+            "Biggest night",
+            `<b class="yt-n">${S.night.games.length} <em>game${S.night.games.length === 1 ? "" : "s"}</em></b><span class="yt-sub">${S.day(S.night.at)} · ${wl({ n: S.night.games.length, w: S.night.w })}</span>`,
+          ),
+          b
+            ? `<button class="yt wide yt-best" type="button" aria-expanded="false"><small>Best game</small><span class="yt-g">${face(b.hero)}<span><b>${name(b.hero)}</b><span>${S.day(b.at)}${b.map ? ` · ${kit.esc(b.map)}` : ""}</span></span><span class="yt-kda">${kit.kda(b.me)}<small>${kdaRatio} KDA</small></span>${bestAw && kit.awIcon(bestAw) ? `<img class="yt-aw" src="${kit.awIcon(bestAw)}" alt="${kit.esc(bestAw)}" title="${kit.esc(bestAw)}">` : ""}${car}</span></button>`
+            : "",
+        ].filter(Boolean);
+        const peak = S.months.reduce((a, m) => (m.n > a.n ? m : a));
+        box.innerHTML = `<div class="yr-top">
+      <div class="yr-big">
+        <div class="yr-n"><b>${S.n.toLocaleString("en-US")}</b><span>ranked game${S.n === 1 ? "" : "s"}</span></div>
+        <p class="yr-line">${[
+          `<span>${wl(S)}</span>`,
+          `${S.pct}% wins`,
+          S.hours ? S.plural(S.hours, "hour") : "",
+          S.plural(S.heroes.length, "hero").replace(/os$/, "oes"),
+          S.plural(S.nights, "stream night"),
+        ]
+          .filter(Boolean)
+          .map((x) => (x.startsWith("<span>") ? x : `<span>${x}</span>`))
+          .join(" · ")}</p>
+      </div>
+      <div class="yr-months" role="img" aria-label="Games per month: ${S.months
+        .filter((m) => m.n)
+        .map((m) => `${m.name} ${m.n}`)
+        .join(", ")}">${S.months
+        .map(
+          (m) =>
+            `<div class="${m.n ? (m === peak ? "peak" : "") : "none"}" title="${m.n ? `${m.name}: ${m.n} games, ${m.w}–${m.n - m.w}` : `${m.name}: no games recorded`}"><span>${m.n || ""}</span><i style="--h:${m.n ? Math.max(4, Math.round((100 * m.n) / max)) : 0}"></i><small>${m.name[0]}</small></div>`,
+        )
+        .join("")}</div>
+    </div>
+    <div class="yr-tiles">${tiles.join("")}</div>
+    <div class="open yr-open"><div></div></div>
+    <div class="yr-share">
+      <canvas width="1200" height="630" aria-label="Share picture: ${F.y} in review, ${S.n} ranked games, ${S.pct}% wins"></canvas>
+      <span class="yr-url">Share the year<b>junhots.com/${S.year}</b></span>
+      <span class="yr-acts"><button class="yr-save" type="button">Save picture</button><button class="yr-copy" type="button">Copy link</button></span>
+    </div>`;
+        const names = Object.fromEntries(Object.values(kit.byId).map((h) => [h.id, h.name]));
+        yearCard(box.querySelector("canvas"), S, names, 1);
+        box.querySelector(".yr-save").onclick = () => {
+          const cv = document.createElement("canvas");
+          yearCard(cv, S, names, 2).then(() =>
+            cv.toBlob((blob) => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `junhots-${S.year}.png`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            }, "image/png"),
+          );
+        };
+        box.querySelector(".yr-copy").onclick = (e) => {
+          const btn = e.currentTarget,
+            url = `https://junhots.com/${S.year}/`;
+          const said = (t) => {
+            btn.textContent = t;
+            setTimeout(() => (btn.textContent = "Copy link"), 2400);
+          };
+          // No clipboard (old browser, not https, refused): select the link next to it to copy by hand
+          const select = () => {
+            getSelection().selectAllChildren(box.querySelector(".yr-url b"));
+            said("Link selected");
+          };
+          if (!navigator.clipboard) return select();
+          navigator.clipboard.writeText(url).then(() => said("Link copied"), select);
+        };
+        const g = box.querySelector(".yt-best");
+        if (g)
+          g.onclick = () => {
+            const open = box.querySelector(".yr-open"),
+              was = g.getAttribute("aria-expanded") === "true";
+            g.setAttribute("aria-expanded", !was);
+            if (!was && !open.firstElementChild.innerHTML) {
+              open.firstElementChild.innerHTML = kit.card(b);
+              kit.fill(open.firstElementChild);
+            }
+            open.classList.toggle("on", !was);
+          };
+      }
+      // Map art file, like games.js (/img/maps/<slug>.webp)
+      const mapArtUrl = (m) =>
+        `/img/maps/${m
+          .toLowerCase()
+          .replace(/'/g, "")
+          .replace(/[^a-z0-9]+/g, "-")}.webp`;
 
       document.getElementById("list").addEventListener("click", (e) => {
         const r = e.target.closest(".row");
@@ -1263,39 +2330,135 @@
         draw();
       });
 
-      Promise.all([
-        fetch("/api/games").then((r) => (r.ok ? r.json() : Promise.reject())),
-        fetch("/data/heroes.json").then((r) => r.json()),
-        loadTierlist().catch(() => null),
-      ])
-        .then(([d, heroes, tl]) => {
-          kit = gameKit(heroes, tl);
-          GAMES = (d.games || []).filter((g) => kit.byId[g.hero]);
-          // Paintings behind the title: the heroes of my most recent games
-          artBand(
-            document.querySelector(".page-head"),
-            [...new Set(GAMES.map((g) => g.hero))].slice(0, 7).map(heroArt),
-          );
-          if (F.h && !kit.byId[F.h]) F.h = "";
-          mapPicker(document.getElementById("map"), {
-            value: F.m || "Overall",
-            overall: "All maps",
-            onChange: (m) => {
-              F.m = m === "Overall" ? "" : m;
-              shown = PAGE;
-              draw();
-            },
-          });
-          drawHeroes();
-          draw();
-          kit.loadVods().then((v) => {
-            if (v.length) draw();
-          }); // the ▶ on games Twitch still has
-        })
-        .catch(() => {
-          document.getElementById("list").innerHTML =
-            '<div class="empty">Games couldn\'t load. Refresh the page to try again.</div>';
+      document.getElementById(YOU ? "ys-you" : "ys-jun").setAttribute("aria-current", "page");
+      document.querySelector("#mode select").addEventListener("change", (e) => {
+        F.g = e.target.value;
+        shown = PAGE;
+        draw();
+        drawVs();
+      });
+      // Game modes in the visitor's games (only shown when there's more than one)
+      function drawModes() {
+        const box = document.getElementById("mode"),
+          count = {};
+        for (const g of ALL) count[g.mode] = (count[g.mode] || 0) + 1;
+        const modes = Object.keys(count).sort((a, b) => count[b] - count[a]);
+        box.hidden = modes.length < 2;
+        if (F.g && !count[F.g]) F.g = "";
+        const sel = box.querySelector("select");
+        sel.innerHTML = [["", "All modes"], ...modes.map((m) => [m, m])]
+          .map(([g, name]) => `<option value="${kit.esc(g)}">${kit.esc(name)} (${g ? count[g] : ALL.length})</option>`)
+          .join("");
+        sel.value = F.g;
+      }
+
+      // The map picker, then the first draw
+      function start() {
+        if (F.h && !kit.byId[F.h]) F.h = "";
+        picker = mapPicker(document.getElementById("map"), {
+          value: F.m || "Overall",
+          overall: "All maps",
+          onChange: (m) => {
+            F.m = m === "Overall" ? "" : m;
+            shown = PAGE;
+            draw();
+          },
         });
+        drawHeroes();
+        draw();
+      }
+
+      const loadJun = () => fetch("/api/games").then((r) => (r.ok ? r.json() : Promise.reject()));
+      let drawVs = () => {}; // You vs Jun (Your match history only)
+      const loaded = YOU
+        ? Promise.all([
+            myGames.load(),
+            fetch("/data/heroes.json").then((r) => r.json()),
+            loadTierlist().catch(() => null),
+          ]).then(([mine, heroes, tl]) => {
+            kit = gameKit(heroes, tl, { local: true });
+            const known = (list) => list.filter((g) => kit.byId[g.hero]).sort((a, b) => b.at - a.at);
+            ALL = GAMES = known(mine);
+            // Jun's games and builds: only loaded once there are games of yours to compare with
+            let jun = null;
+            const junData = () =>
+              (jun ||= Promise.all([
+                loadJun().catch(() => ({ games: [] })),
+                fetch("/api/builds")
+                  .then((r) => (r.ok ? r.json() : Promise.reject()))
+                  .catch(() => fetch("/data/builds.json").then((r) => r.json()))
+                  .catch(() => ({})),
+              ]).then(([j, builds]) => ({ games: (j.games || []).filter((g) => kit.byId[g.hero]), builds })));
+            const vs = document.getElementById("vsjun");
+            drawVs = () => {
+              if (!ALL.length) return void (vs.hidden = true);
+              junData().then((d) => myGames.vsJun(vs, ALL, d.games, d.builds, kit, F.g));
+            };
+            let drawn = false,
+              last = 0;
+            const redraw = () => {
+              last = Date.now();
+              document.body.classList.toggle("you-empty", !ALL.length);
+              drawVs();
+              drawModes();
+              if (!drawn) {
+                drawn = true;
+                start();
+              } else {
+                drawHeroes();
+                draw();
+              }
+              if (ALL.length) headArt();
+            };
+            const box = document.getElementById("mine");
+            box.hidden = false;
+            // Games come in while the replays are read. Show the first ones at once, then at most every 3 seconds,
+            // and never while a game card is open (drawing again would close it); always once reading ends.
+            let pending = false;
+            myGames.panel(box, {
+              count: ALL.length,
+              onGames: (games, { reset, final }) => {
+                if (games.length || reset) {
+                  const byId = new Map(reset ? [] : ALL.map((g) => [g.id, g]));
+                  for (const g of games) byId.set(g.id, g);
+                  ALL = GAMES = known([...byId.values()]);
+                  pending = true;
+                }
+                if (!pending) return;
+                const busy =
+                  document.querySelector("#list .open.on") || (ALL.length > games.length && Date.now() - last < 3000);
+                if (final || !busy) {
+                  pending = false;
+                  redraw();
+                }
+              },
+            });
+            redraw();
+          })
+        : Promise.all([
+            loadJun(),
+            fetch("/data/heroes.json").then((r) => r.json()),
+            loadTierlist().catch(() => null),
+          ]).then(([d, heroes, tl]) => {
+            kit = gameKit(heroes, tl);
+            ALL = (d.games || []).filter((g) => kit.byId[g.hero]);
+            GAMES = F.y ? ALL.filter((g) => yearOf(g.at) === +F.y) : ALL;
+            if (F.y && !GAMES.length) {
+              F.y = "";
+              GAMES = ALL;
+            }
+            // Paintings behind the title: the heroes of my most recent games
+            headArt();
+            start();
+            drawYear();
+            kit.loadVods().then((v) => {
+              if (v.length) draw();
+            }); // the ▶ on games Twitch still has
+          });
+      loaded.catch(() => {
+        document.getElementById("list").innerHTML =
+          '<div class="empty">Games couldn\'t load. Refresh the page to try again.</div>';
+      });
     </script>
   </body>
 </html>

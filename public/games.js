@@ -139,12 +139,16 @@
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const GAMES = new Map(); // game id -> game, for the cards whose heroes can be clicked
 
-  window.gameKit = (heroes, TL) => {
+  // local: a visitor's own games from their replays ("Your match history"): everyone's lines come with the game,
+  // and Jun's Twitch VODs don't apply
+  window.gameKit = (heroes, TL, { local = false } = {}) => {
     const byId = Object.fromEntries(heroes.map(([id, name, role, grole]) => [id, { id, name, grole }]));
     const M = TL && window.draftModel ? draftModel(TL, Object.values(byId)) : null;
     const full = (g) => g.ally?.length === 5 && g.enemy?.length === 5;
     // The Draft helper's edge for this game's teams, with today's tier list
-    const edge = (g) => (M && full(g) ? M.shown(M.edge(g.ally, g.enemy, g.map || "Overall").pct) : null);
+    // ARAM heroes are random, so no draft edge there
+    const edge = (g) =>
+      M && full(g) && g.mode !== "ARAM" ? M.shown(M.edge(g.ally, g.enemy, g.map || "Overall").pct) : null;
     // The stat that says most about the game for the hero's role
     const best = (g, m = g.me, hero = g.hero) => {
       const r = byId[hero]?.grole;
@@ -196,7 +200,17 @@
         aw = award(g, m),
         c = code(g, m);
       const party = g.party ? ["", "Solo", "Duo", "Trio", "Party of 4", "Party of 5"][g.party] : "";
-      const meta = [g.map, g.len ? len(g.len) : "", ago(g.at), g.patch ? `Patch ${g.patch}` : "", party].filter(Boolean).map(esc).join(" · ");
+      const meta = [
+        g.map,
+        local ? g.mode : "",
+        g.len ? len(g.len) : "",
+        ago(g.at),
+        g.patch ? `Patch ${g.patch}` : "",
+        party,
+      ]
+        .filter(Boolean)
+        .map(esc)
+        .join(" · ");
       const stats = m
         ? `<div class="gc-stats">${kda(m)}<small>K / D / A</small>${b ? `<span><b>${num(b[0])}</b> ${b[1]}</span>` : ""}${aw ? `<span class="gc-aw${awIcon(aw) ? " ic" : ""}">${awIcon(aw) ? `<img src="${awIcon(aw)}" alt="">` : ""}${esc(aw)}</span>` : ""}</div>`
         : "";
@@ -235,14 +249,14 @@
           <span class="gc-vod" data-start="${startOf(g)}" hidden></span>
         </div>
         ${teams}
-        ${e != null ? `<p class="gc-note">Draft edge uses today's tier list, not the one from that day.</p>` : !g.me && !g.ally ? `<p class="gc-note">This game was sent before the overlay sent teams and stats.</p>` : ""}
+        ${e != null ? `<p class="gc-note">${local ? "Draft edge uses Jun's tier list as it is today." : "Draft edge uses today's tier list, not the one from that day."}</p>` : !g.me && !g.ally ? `<p class="gc-note">This game was sent before the overlay sent teams and stats.</p>` : ""}
       </div>`;
     }
 
     // Puts the talent icons into a card made by card()
     async function fill(el) {
       const vb = el.querySelector(".gc-vod");
-      if (vb)
+      if (vb && !local)
         loadVods().then(() => {
           // "Watch this game" when Twitch still has the VOD
           const v = vodAt(+vb.dataset.start);
@@ -266,10 +280,12 @@
     // Shows one player of game g on the card's left side (their line comes from the server on the first click)
     const extra = {}; // game id -> promise of { pl: { hero: line } (all ten players), tl: timeline or null }
     const extraOf = (g) =>
-      (extra[g.id] ||= fetch(`/api/games?players=${encodeURIComponent(g.id)}`)
-        .then((r) => (r.ok ? r.json() : {}))
-        .then((d) => ({ pl: d.pl || {}, tl: d.tl || null }))
-        .catch(() => ({ pl: {}, tl: null })));
+      (extra[g.id] ||= local
+        ? Promise.resolve({ pl: g.pl || {}, tl: g.tl || null })
+        : fetch(`/api/games?players=${encodeURIComponent(g.id)}`)
+            .then((r) => (r.ok ? r.json() : {}))
+            .then((d) => ({ pl: d.pl || {}, tl: d.tl || null }))
+            .catch(() => ({ pl: {}, tl: null })));
     const linesOf = (g) => extraOf(g).then((d) => d.pl);
     async function show(root, g, hero) {
       const cur = root.querySelector(".gc-p.on");
@@ -372,7 +388,8 @@
                 d = typeof x === "string" ? x.localeCompare(y) : x - y;
               return sort.up ? d : -d;
             });
-          const what = sort.k === "name" ? "hero name" : [...COLS, ...MORE].find(([k]) => k === sort.k)[2].toLowerCase();
+          const what =
+            sort.k === "name" ? "hero name" : [...COLS, ...MORE].find(([k]) => k === sort.k)[2].toLowerCase();
           const dir = sort.k === "name" ? (sort.up ? "A to Z" : "Z to A") : sort.up ? "low to high" : "high to low";
           note = `<span class="gc-sbn"><span>By ${what}, ${dir}</span><button type="button" class="gc-sbx">Reset</button></span>`;
         } else sort = null;
@@ -402,7 +419,9 @@
         else if (v) view = v.dataset.view;
         else return;
         render();
-        box.querySelector(b ? `.gc-sbs[data-k="${b.dataset.k}"]` : v ? `[data-view="${view}"]` : ".gc-sbs")?.focus({ preventScroll: true });
+        box
+          .querySelector(b ? `.gc-sbs[data-k="${b.dataset.k}"]` : v ? `[data-view="${view}"]` : ".gc-sbs")
+          ?.focus({ preventScroll: true });
       };
       box.onkeydown = (e) => {
         const r = e.target.closest(".gc-sbr");
@@ -490,14 +509,20 @@
         })
         .join("");
       const camps = tl.c
-        .map(([t, s, k]) => `<circle class="tl-c ${s}" cx="${X(t).toFixed(1)}" cy="${mid}" r="3"><title>${s === "a" ? "We" : "Enemy"} took a ${k} camp at ${mmss(t)}</title></circle>`)
+        .map(
+          ([t, s, k]) =>
+            `<circle class="tl-c ${s}" cx="${X(t).toFixed(1)}" cy="${mid}" r="3"><title>${s === "a" ? "We" : "Enemy"} took a ${k} camp at ${mmss(t)}</title></circle>`,
+        )
         .join("");
       // Talent timing line: when each team hit 10 and 20, the biggest lead, the kill count
       const reach = (n) => {
         const a = lv("a", n),
           e = lv("e", n);
         if (!a && !e) return "";
-        const who = (s, t) => (t ? mmss(t) : `never (${s === "a" ? "Lvl " + (g.lvl?.[0] || tl.lv.a.length) : "Lvl " + (g.lvl?.[1] || tl.lv.e.length)})`);
+        const who = (s, t) =>
+          t
+            ? mmss(t)
+            : `never (${s === "a" ? "Lvl " + (g.lvl?.[0] || tl.lv.a.length) : "Lvl " + (g.lvl?.[1] || tl.lv.e.length)})`;
         return `<span><b>Level ${n}</b> us ${who("a", a)} · them ${who("e", e)}</span>`;
       };
       const best = diffs.reduce((b, d, i) => (Math.abs(d) > Math.abs(b[0]) ? [d, (i + 1) * 60] : b), [0, 0]);
@@ -536,6 +561,22 @@
       }).join("");
     }
 
-    return { byId, edge, best, award, awIcon, card, fill, kda, num, len, ago, esc, vod, loadVods, TWITCH_ICON };
+    return {
+      byId,
+      edge,
+      best,
+      award,
+      awIcon,
+      card,
+      fill,
+      kda,
+      num,
+      len,
+      ago,
+      esc,
+      vod: local ? () => null : vod,
+      loadVods: local ? () => Promise.resolve([]) : loadVods,
+      TWITCH_ICON,
+    };
   };
 })();

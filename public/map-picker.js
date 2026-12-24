@@ -40,6 +40,10 @@
     ["Volskaya Foundry", "#d7c49e", "Protector"],
   ];
   window.MAPS = INFO.slice(1).map((m) => m[0]);
+  // For other pages (Builds "Best maps" row): a map's line icon and colour; null for a map not in the list
+  window.mapIcon = (name) =>
+    ICONS[name] ? `<svg class="mp-ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>` : null;
+  window.mapColor = (name) => INFO.find((m) => m[0] === name)?.[1] || null;
   // The map's art in /img/maps ("Hanamura Temple" -> hanamura-temple.webp), faded in behind its tile
   const art = (name) =>
     `/img/maps/${name

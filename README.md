@@ -9,7 +9,9 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
 
 ## Where things come from
 - **Tier list**: the stream overlay uploads it each time Jun saves in the tier list editor (`PUT /api/tierlist`).
-- **Builds**: Jun edits them on the Builds page while logged in (`/api/builds`).
+- **Builds**: Jun edits them on the Builds page while logged in (`/api/builds`). The server stamps each build with when Jun last changed it
+  (`saved`, `src/build-saved.js`), so the page can say whether it was saved before or after the hero's last patch.
+  `node tools/check_builds_extras.mjs http://localhost:8765` checks that and the Best/Worst maps row.
 - **Recent games**: the overlay sends each ranked game after it ends (`/api/games`).
 - **Schedule**: Jun's Twitch schedule, plus days off from the editor on `/schedule/`.
 - **Patch notes**: read from Blizzard's news feed every few hours (`src/patch-notes.js`).
@@ -26,6 +28,7 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Builds (all heroes, and the build maker with `?make`) | `builds/` |
 | Draft helper | `draft/` (edge math in `edge.js`, the same model as the overlay's match banner) |
 | Match history | `games/` (+ `games.js`, `games.css`) |
+| Your match history (`/games/?v=you`) | `games/` with `my-games.js`: a visitor picks their HotS folder and their replays are read in their own browser (`replay/`), kept in that browser only (IndexedDB). Nothing is uploaded |
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
 | Overlay | `overlay/` |
@@ -45,7 +48,7 @@ like `http://localhost:8765`, to also test the Draft helper in a browser).
 
 ## Server (`src/`)
 `worker.js` handles `/api/*`, `/builds/<hero>` share links and `/sitemap.xml`; the list of every API is at the top of that file.
-Helpers: `feedback.js`, `community.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
+Helpers: `feedback.js`, `community.js`, `build-saved.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
 
 **AI crawlers**: AI search may list the site, AI may not read it. Training crawlers and "read this page for me"
 fetchers (GPTBot, ChatGPT-User, ClaudeBot, CCBot...) are asked to stay out in `public/robots.txt` and get a 403 from
@@ -58,7 +61,9 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
 (`ADMIN_PASSWORD`, `FEEDBACK_WEBHOOK`, `TURNSTILE_SECRET`, plus the `TURNSTILE_SITEKEY` variable).
 
 ## After a HotS patch or a new hero
-- `python tools/update_builds_data.py` rebuilds `public/data/heroes/*.json` and the talent icons.
+- `python tools/update_builds_data.py` rebuilds `public/data/heroes/*.json`, the talent icons and `public/replay/hero-ids.json`.
+- If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
+  `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus
   `_home`, `_tierlist`, `_builds`, `_maker`, `_overlay`). Needs Playwright.
 
