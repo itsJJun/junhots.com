@@ -38,6 +38,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/sora.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/jj-bar/jj-bar.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/jj-bar/jj-bar.css" />
+    <script src="/jj-bar/jj-bar.js" defer></script>
     <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/games.css" />
     <script>
@@ -1967,7 +1970,7 @@
       }
       .foot-cols {
         display: grid;
-        grid-template-columns: 2fr repeat(4, 1fr);
+        grid-template-columns: 2fr repeat(5, 1fr);
         gap: 24px;
       }
       .foot-cols h3 {
@@ -2037,6 +2040,18 @@
     <script src="/nav.js" defer></script>
   </head>
   <body>
+    <!-- Shared top bar on all of Jun's sites (public/jj-bar/): the same on every site, so don't restyle it here.
+         Only this site's own link (HotS) is marked current. -->
+    <!-- prettier-ignore -->
+    <nav id="jjbar" aria-label="Jun's sites">
+      <a class="jjb-home" href="https://itsjjun.com" aria-label="itsjjun.com, all of Jun's sites"><svg class="jjb-logo" viewBox="-62 -1630 3580 2060" aria-hidden="true"><g fill="var(--jjb-hub)"><path d="M115 -1118V42C115 117 82 153 -17 153H-59V418H12C287 418 464 323 464 48V-1118ZM623.3 -1118V42C623.3 117 590.3 153 491.3 153H449.3V418H520.3C795.3 418 972.3 323 972.3 48V-1118Z"/><path d="M290 -1598a181 181 0 1 1 0 362a181 181 0 1 1 0 -362Z"/><path d="M668 -1580L978 -1417L668 -1254Z" stroke-width="84" stroke-linejoin="round" stroke="var(--jjb-hub)"/></g><path fill="var(--jjb-ink)" d="M1519.6 14C1699.6 14 1809.6 -86 1869.6 -242L1874.6 0H2202.6V-1118H1853.6V-480C1853.6 -350 1776.6 -273 1662.6 -273C1548.6 -273 1480.6 -348 1480.6 -474V-1118H1131.6V-406C1131.6 -153 1284.6 14 1519.6 14ZM2709.9 -638C2709.9 -768 2786.9 -845 2900.9 -845C3014.9 -845 3082.9 -770 3082.9 -644V0H3431.9V-712C3431.9 -965 3278.9 -1132 3044.9 -1132C2863.9 -1132 2753.9 -1032 2694.9 -877L2688.9 -1118H2360.9V0H2709.9Z"/></svg></a>
+      <div class="jjb-list">
+        <a data-id="poe2" href="https://poe2.junhots.com"><svg viewBox="4.6 0 22.8 31.4" aria-hidden="true"><g transform="rotate(-12 16 5)" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round"><path d="M8.6 5A7.4 2.4 0 0 1 23.4 5"/><path d="M23.4 5A7.4 2.4 0 0 1 8.6 5"/></g><path fill="currentColor" fill-rule="evenodd" d="M5.8 20.6a10.2 10.2 0 1 0 20.4 0a10.2 10.2 0 1 0-20.4 0zM10.2 19.6h4.4v.8a2.2 2.2 0 0 1-4.4 0zM17.4 19.6h4.4v.8a2.2 2.2 0 0 1-4.4 0z"/></svg><b>PoE2</b></a>
+        <a data-id="wow" href="https://wow.junhots.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 .6a11.4 11.4 0 1 0 0 22.8a11.4 11.4 0 1 0 0-22.8zM10.5 4.6h3l-.65 9.8h-1.7zM12 16.65a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5z"/></svg><b>WoW</b></a>
+        <a data-id="hots" href="https://junhots.com" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z"/><path fill="var(--jjb-bg)" d="M13.9 4.4L7 13.2H11.2L9.9 19.6L17 10.6H12.6Z"/></svg><b>HotS</b></a>
+      </div>
+      <a class="jjb-twitch" href="https://www.twitch.tv/junhots_" aria-label="Twitch"><i></i><b>Twitch</b><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></a>
+    </nav>
     <div class="wrap">
       <nav>
         <a class="logo" href="/">Jun<span>HotS</span></a>
@@ -2241,6 +2256,10 @@
             ><a href="https://www.youtube.com/@junhots" target="_blank" rel="noopener">YouTube</a
             ><a href="https://x.com/junhots_" target="_blank" rel="noopener">X</a
             ><a href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Discord</a>
+          </div>
+          <div>
+            <h3>Jun's other sites</h3>
+            <a href="https://poe2.junhots.com">jjPoE2</a><a href="https://wow.junhots.com">jjWoW</a><a href="https://itsjjun.com">itsjjun.com</a>
           </div>
         </div>
         <div class="foot-legal">

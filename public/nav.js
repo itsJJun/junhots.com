@@ -863,7 +863,7 @@
       try {
         shut = sessionStorage.getItem("junhots_livebar") === "x";
       } catch {}
-      const nav = document.querySelector("nav");
+      const nav = document.querySelector("nav:not(#jjbar)"); // not the shared top bar of all my sites (jj-bar)
       // Builds pages stay about builds: a hero page says "playing her right now" itself when that's true (builds/index.html)
       if (shut || !nav || document.querySelector(".livebar") || location.pathname.startsWith("/builds")) return;
       // The game I'm in right now (the overlay tells /api/now at each loading screen), else the stream title
