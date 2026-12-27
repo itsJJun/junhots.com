@@ -62,9 +62,22 @@ register(
       `export async function resolve(s, c, n) { return s.startsWith("cloudflare:") ? { url: "data:text/javascript,export class DurableObject {}", shortCircuit: true } : n(s, c); }`,
     ),
 );
+// Like Cloudflare: a cache hit comes back with the site's "Browser Cache TTL" (4 hours) in place of our cache-control
 const store = new Map();
 globalThis.caches = {
-  default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => void store.set(k.url, r) },
+  default: {
+    match: async (k) => {
+      const kept = store.get(k.url);
+      if (!kept) return undefined;
+      const hit = kept.clone();
+      const headers = new Headers(hit.headers);
+      headers.set("cache-control", "public, max-age=14400");
+      headers.set("cf-cache-status", "HIT");
+      headers.set("age", "12");
+      return new Response(hit.body, { status: hit.status, headers });
+    },
+    put: async (k, r) => void store.set(k.url, r),
+  },
 };
 let twitchPage = "",
   twitchDown = false,
@@ -76,8 +89,9 @@ globalThis.fetch = async () => {
 };
 const { default: worker } = await import("../src/worker.js");
 const env = { ASSETS: { fetch: async () => new Response("", { status: 404 }) } };
-const live = async () => {
-  const res = await worker.fetch(new Request("https://junhots.com/api/live"), env, { waitUntil: (p) => p });
+const live = async (method = "GET", path = "/api/live") => {
+  const res = await worker.fetch(new Request("https://junhots.com" + path, { method }), env, { waitUntil: (p) => p });
+  if (method === "HEAD") return { res };
   await new Promise((r) => setTimeout(r, 5));
   return { res, body: await res.json() };
 };
@@ -87,8 +101,37 @@ check(body.live === true, "/api/live says true while streaming");
 check(res.headers.get("access-control-allow-origin") === "*", "/api/live can be read by the other sites");
 check(/max-age=60/.test(res.headers.get("cache-control") || ""), "/api/live is kept a minute");
 twitchPage = "offline";
-({ body } = await live());
+({ res, body } = await live());
 check(body.live === true && asked === 1, "/api/live answers from the cache within the minute");
+// Bug 2026-12-27: every cache hit told browsers max-age=14400, so the Live dot could be 4 hours late on every site
+check(
+  res.headers.get("cache-control") === "public, max-age=60" &&
+    !res.headers.has("cf-cache-status") &&
+    !res.headers.has("age"),
+  "/api/live from the cache still tells browsers one minute, not Cloudflare's 4 hours",
+);
+check(
+  res.headers.get("access-control-allow-origin") === "*",
+  "/api/live from the cache can still be read by the other sites",
+);
+({ res } = await live("HEAD"));
+check(res.status === 200, "HEAD /api/live answers 200 (was 404)");
+for (const [path, maxAge] of [
+  ["/api/media", 60],
+  ["/api/schedule", 120],
+]) {
+  store.set(
+    `https://junhots.com${path}`,
+    new Response("{}", {
+      headers: { "content-type": "application/json", "cache-control": `public, max-age=${maxAge}` },
+    }),
+  );
+  const hit = await worker.fetch(new Request("https://junhots.com" + path), env, { waitUntil: (p) => p });
+  check(
+    hit.headers.get("cache-control") === `public, max-age=${maxAge}`,
+    `${path} from the cache tells browsers ${maxAge}s, not 4 hours`,
+  );
+}
 store.clear();
 ({ body } = await live());
 check(body.live === false, "/api/live says false when not streaming");
