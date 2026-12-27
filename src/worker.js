@@ -13,6 +13,7 @@
 //   POST /api/games    -> Jun only (password): the overlay sends one game here when a match ends,
 //                         or {games: [...]} (up to 200) from the GUI's "Import old replays" button
 //   GET  /api/media    -> everyone: my latest YouTube videos and whether I'm live on Twitch (for the Home page)
+//   GET  /api/live     -> everyone, any site: {"live": true|false}, for the Live dot in the top bar all my sites share
 //   GET  /api/schedule -> everyone: my next streams from my Twitch schedule + my days off (src/schedule.js)
 //   /api/schedule/*   -> Jun only (password): days off, weekly streams editor, Connect Twitch (src/schedule.js)
 //   GET  /api/patch-notes -> everyone: Blizzard's official patch notes list, with the heroes each one changed and how (src/patch-notes.js)
@@ -43,6 +44,7 @@ import { stats } from "./stats.js";
 import { backup, makeBackup } from "./backup.js";
 import { blockAiBot } from "./ai-bots.js";
 import { stampSaved } from "./build-saved.js";
+import { cacheHit } from "./cache-hit.js";
 export { Stats } from "./stats.js";
 
 const KEY = "builds";
@@ -424,13 +426,33 @@ async function media(request, ctx) {
   const cache = caches.default,
     key = new Request(new URL("/api/media", request.url).toString());
   const hit = await cache.match(key);
-  if (hit) return hit;
+  if (hit) return cacheHit(hit, "public, max-age=60");
   const [videos, tw] = await Promise.all([
     youtube().catch(() => []),
     twitch().catch(() => ({ channel: TWITCH, live: false, title: "" })),
   ]);
   const res = new Response(JSON.stringify({ youtube: { handle: YT_HANDLE, videos }, twitch: tw }), {
     headers: { "content-type": "application/json", "cache-control": "public, max-age=60" },
+  });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+// The shared top bar on all of my sites (public/jj-bar/) shows a Live dot from this, also on jjPoE2, jjWoW and
+// itsjjun.com, so any site may read it. Same Twitch check as the Home page, kept for a minute; false when Twitch
+// can't be reached. Each visitor's browser keeps the answer for 3 minutes as well (jj-bar.js).
+async function liveNow(request, ctx) {
+  const cache = caches.default,
+    key = new Request(new URL("/api/live", request.url).toString());
+  const hit = await cache.match(key);
+  if (hit) return cacheHit(hit, "public, max-age=60");
+  const { live } = await twitch().catch(() => ({ live: false }));
+  const res = new Response(JSON.stringify({ live }), {
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "public, max-age=60",
+      "access-control-allow-origin": "*",
+    },
   });
   ctx.waitUntil(cache.put(key, res.clone()));
   return res;
@@ -445,6 +467,8 @@ export default {
     if (blocked) return blocked;
 
     if (url.pathname === "/api/media" && request.method === "GET") return media(request, ctx);
+    if (url.pathname === "/api/live" && (request.method === "GET" || request.method === "HEAD"))
+      return liveNow(request, ctx);
     if (url.pathname === "/api/schedule" && request.method === "GET") return schedule(request, env, ctx);
     if (url.pathname.startsWith("/api/schedule/")) return scheduleAdmin(request, env, ctx, passwordOk);
     if (url.pathname === "/api/patch-notes" && request.method === "GET") return patchNotes(request, env, ctx);
