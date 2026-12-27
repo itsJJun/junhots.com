@@ -835,7 +835,7 @@
 .livebar .go:hover { background: #772ce8; }
 .livebar .x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--muted, #a89f99); font-size: 17px; line-height: 1; cursor: pointer; }
 .livebar .x:hover { color: var(--text, #f4efec); background: rgba(255, 255, 255, .06); }
-@media (max-width: 640px) { .livebar .sep, .livebar .on, .livebar .pl, .livebar .long { display: none; } .livebar { gap: 8px; } }
+@media (max-width: 640px) { .livebar .on, .livebar .long { display: none; } .livebar { gap: 8px; } }
 .tabs a:has(.newdot) { position: relative; }
 .tabs a .newdot { position: absolute; top: calc(50% - 10px); right: -7px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand, #f26a4b); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .livebar { animation: none; } }`;
@@ -882,10 +882,12 @@
         : name
           ? `<img src="/img/heroes/${esc(now.hero)}.webp" alt=""><span class="pl">Playing </span><b>${esc(name)}</b>${now.map ? `<span class="on"> on ${esc(now.map)}</span>` : ""}`
           : esc(tw.title || "Ranked Heroes of the Storm");
+      // No "Live now" label here: the top bar of all my sites and the Twitch button already say it, so the strip says what
+      // I'm playing
       nav.insertAdjacentHTML(
         "afterend",
-        `<div class="livebar" role="status"><span class="lt"><span class="dot"></span>Live now</span><span class="sep" aria-hidden="true">·</span><span class="what">${what}</span>
-      <a class="go" href="https://www.twitch.tv/${esc(tw.channel || "junhots_")}" target="_blank" rel="noopener">Watch<span class="long"> on Twitch</span></a><button class="x" type="button" aria-label="Hide">×</button></div>`,
+        `<div class="livebar" role="status" aria-label="Live now on Twitch"><span class="what">${what}</span>
+      <a class="go" href="https://www.twitch.tv/${esc(tw.channel || "junhots_")}" target="_blank" rel="noopener">Watch<span class="long">&nbsp;on Twitch</span></a><button class="x" type="button" aria-label="Hide">×</button></div>`,
       );
       document.querySelector(".livebar .x").onclick = (e) => {
         e.currentTarget.parentNode.remove();

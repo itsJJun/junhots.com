@@ -615,6 +615,14 @@ footer .social {
   flex-wrap: wrap; /* on a phone the links went past the screen edge */
   gap: 8px 18px;
 }
+/* Jun's other sites (jjPoE2, jjWoW, itsjjun.com) as their own group at the end of the footer links */
+footer .social .sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
 footer a:hover {
   color: var(--text);
 }
@@ -622,6 +630,11 @@ footer a:hover {
 @media (max-width: 640px) {
   nav {
     gap: 0 20px;
+  }
+  footer .social .sites {
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
   }
   .tabs {
     order: 3;
