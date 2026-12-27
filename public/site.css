@@ -72,15 +72,23 @@ html {
 nav {
   view-transition-name: topbar;
 }
+/* The shared top bar of all of Jun's sites (public/jj-bar/) stays still too. "body >" so this wins over the
+   bar's own reset (all: initial) whichever file loads first. */
+body > #jjbar {
+  view-transition-name: jjbar;
+}
 .tab-ind {
   view-transition-name: tab-ind;
 }
 /* The top bar switches at once (no blend between the old and new bar), so only the line moves */
 ::view-transition-group(topbar),
-::view-transition-new(topbar) {
+::view-transition-new(topbar),
+::view-transition-group(jjbar),
+::view-transition-new(jjbar) {
   animation: none;
 }
-::view-transition-old(topbar) {
+::view-transition-old(topbar),
+::view-transition-old(jjbar) {
   display: none;
 }
 ::view-transition-group(tab-ind) {
@@ -107,6 +115,13 @@ nav {
 
 [hidden] {
   display: none !important;
+}
+/* The shared top bar (public/jj-bar/jj-bar.css) reaches past the body's side padding to both edges. Layer 18:
+   above the page (Home's art heads are 6) and below every popup, scrim, menu and search (19 and up). */
+:root {
+  --jjb-left: max(16px, env(safe-area-inset-left, 0px));
+  --jjb-right: max(16px, env(safe-area-inset-right, 0px));
+  --jjb-z: 18;
 }
 body {
   margin: 0;
@@ -600,6 +615,14 @@ footer .social {
   flex-wrap: wrap; /* on a phone the links went past the screen edge */
   gap: 8px 18px;
 }
+/* Jun's other sites (jjPoE2, jjWoW, itsjjun.com) as their own group at the end of the footer links */
+footer .social .sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
 footer a:hover {
   color: var(--text);
 }
@@ -607,6 +630,11 @@ footer a:hover {
 @media (max-width: 640px) {
   nav {
     gap: 0 20px;
+  }
+  footer .social .sites {
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
   }
   .tabs {
     order: 3;
