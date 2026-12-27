@@ -14,6 +14,8 @@
 //   POST /api/schedule/disconnect -> Jun: forget the Twitch login
 // A daily cron (wrangler.jsonc) refreshes the Twitch login so it never runs out.
 
+import { cacheHit } from "./cache-hit.js";
+
 export const TWITCH_ID = "131819650"; // junhots_ (Twitch's number for the channel)
 export const ICAL = `https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=${TWITCH_ID}`;
 // "Hots Overlay by Junhots_" (my Twitch app, a public client: same one the overlay's "Log in with Twitch" uses)
@@ -304,7 +306,7 @@ export async function schedule(request, env, ctx) {
   const cache = caches.default,
     key = new Request(new URL("/api/schedule", request.url).toString());
   const hit = await cache.match(key);
-  if (hit) return hit;
+  if (hit) return cacheHit(hit, "public, max-age=120");
   const now = Date.now(),
     from = now - 864e5,
     to = now + DAYS * 864e5;

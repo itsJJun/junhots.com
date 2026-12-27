@@ -44,6 +44,7 @@ import { stats } from "./stats.js";
 import { backup, makeBackup } from "./backup.js";
 import { blockAiBot } from "./ai-bots.js";
 import { stampSaved } from "./build-saved.js";
+import { cacheHit } from "./cache-hit.js";
 export { Stats } from "./stats.js";
 
 const KEY = "builds";
@@ -425,7 +426,7 @@ async function media(request, ctx) {
   const cache = caches.default,
     key = new Request(new URL("/api/media", request.url).toString());
   const hit = await cache.match(key);
-  if (hit) return hit;
+  if (hit) return cacheHit(hit, "public, max-age=60");
   const [videos, tw] = await Promise.all([
     youtube().catch(() => []),
     twitch().catch(() => ({ channel: TWITCH, live: false, title: "" })),
@@ -443,18 +444,17 @@ async function media(request, ctx) {
 async function liveNow(request, ctx) {
   const cache = caches.default,
     key = new Request(new URL("/api/live", request.url).toString());
-  let res = await cache.match(key);
-  if (!res) {
-    const { live } = await twitch().catch(() => ({ live: false }));
-    res = new Response(JSON.stringify({ live }), {
-      headers: {
-        "content-type": "application/json",
-        "cache-control": "public, max-age=60",
-        "access-control-allow-origin": "*",
-      },
-    });
-    ctx.waitUntil(cache.put(key, res.clone()));
-  }
+  const hit = await cache.match(key);
+  if (hit) return cacheHit(hit, "public, max-age=60");
+  const { live } = await twitch().catch(() => ({ live: false }));
+  const res = new Response(JSON.stringify({ live }), {
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "public, max-age=60",
+      "access-control-allow-origin": "*",
+    },
+  });
+  ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 
@@ -467,7 +467,8 @@ export default {
     if (blocked) return blocked;
 
     if (url.pathname === "/api/media" && request.method === "GET") return media(request, ctx);
-    if (url.pathname === "/api/live" && request.method === "GET") return liveNow(request, ctx);
+    if (url.pathname === "/api/live" && (request.method === "GET" || request.method === "HEAD"))
+      return liveNow(request, ctx);
     if (url.pathname === "/api/schedule" && request.method === "GET") return schedule(request, env, ctx);
     if (url.pathname.startsWith("/api/schedule/")) return scheduleAdmin(request, env, ctx, passwordOk);
     if (url.pathname === "/api/patch-notes" && request.method === "GET") return patchNotes(request, env, ctx);
