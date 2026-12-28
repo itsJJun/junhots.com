@@ -124,6 +124,8 @@
 @media (max-width: 900px) { .qk { width: auto; } .qk i { display: none; } }
 @media (max-width: 640px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .qk { margin-left: auto; width: 34px; padding: 0; justify-content: center; } .qk span, .qk kbd { display: none; } }
 @media (max-width: 640px) { .qk + .nav-live { margin-left: 14px; } }
+/* Fingers: the small icon buttons in the top bar take taps a little outside their box (42 x 44) and dip when pressed */
+@media (pointer: coarse) { .qk, nav .fb-btn { position: relative; } .qk::after, nav .fb-btn::after { content: ""; position: absolute; inset: -7px -5px; } .qk:active, nav .fb-btn:active { transform: scale(.97); } }
 .qk-box { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; background: rgba(5, 6, 8, 0.6); backdrop-filter: blur(3px); animation: qk-fade .12s ease-out; }
 @keyframes qk-fade { from { opacity: 0; } }
 .qk-panel { width: min(560px, 100%); max-height: 70vh; display: grid; grid-template-rows: auto 1fr auto; border-radius: 14px; border: 1px solid #3d3531; background: var(--surface, #1a1716); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); overflow: hidden; font: 14px/1.4 var(--sans, "Geist", system-ui, sans-serif); color: var(--text, #f4efec); animation: qk-in .14s ease-out; }
@@ -453,6 +455,8 @@
 nav .fb-btn { position: relative; right: auto; bottom: auto; z-index: auto; flex: none; width: 34px; height: 32px; padding: 0; justify-content: center; border-radius: 8px; border-color: var(--line, #332d2a); background: var(--surface, #1a1716); backdrop-filter: none; box-shadow: none; color: var(--muted, #a89f99); transform: none; }
 nav .fb-btn span { display: none; }
 nav .fb-btn svg { width: 16px; height: 16px; color: inherit; }
+nav .qk:has(+ .fb-btn) { margin-right: -6px; } /* the two icons read as a pair */
+nav .fb-btn + .nav-live { margin-left: 0; }
 nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
 .fb-panel { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); z-index: 55; width: 360px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 36px); overflow: auto; border-radius: 14px; border: 1px solid #3d3531; background: var(--surface, #1a1716); box-shadow: 0 24px 60px rgba(0, 0, 0, .6); color: var(--text, #f4efec); font: 14px/1.45 var(--sans, "Geist", system-ui, sans-serif); transform-origin: bottom right; animation: fb-in .16s cubic-bezier(.22, 1, .36, 1); }
 @keyframes fb-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
@@ -560,13 +564,16 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
   btn.setAttribute("aria-expanded", "false");
   btn.innerHTML = BUBBLE + "<span>Feedback</span>";
   btn.title = "Send feedback to Jun";
+  btn.setAttribute("aria-label", btn.title);
   // It floats over the bottom right corner, except on a phone turned sideways: that screen is so short that the
   // button always sat on top of something you tap (Enemy on Draft, Community on Tier list), so there it goes in the top bar
   const sideways = matchMedia("(pointer: coarse) and (orientation: landscape) and (max-height: 500px)");
   const place = () => {
-    const live = sideways.matches && document.querySelector("nav .nav-live");
+    const live = sideways.matches && document.querySelector("nav .nav-live"),
+      focused = document.activeElement === btn;
     if (live) live.before(btn);
     else document.body.append(btn);
+    if (focused) btn.focus({ preventScroll: true });
   };
   place();
   sideways.addEventListener("change", place);
@@ -581,7 +588,7 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
     a.textContent = "Feedback";
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      open();
+      open(a);
     });
     social.prepend(a);
   }
@@ -755,6 +762,7 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
   }
   const badge = (n) => {
     btn.querySelector("b")?.remove();
+    btn.setAttribute("aria-label", btn.title + (n ? `, ${n} new in your inbox` : ""));
     if (n) btn.insertAdjacentHTML("beforeend", `<b title="${n} new in your inbox">${n}</b>`);
     const link = panel.querySelector(".fb-inbox b");
     if (link) link.textContent = n + " new";
@@ -766,8 +774,10 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
         badge(JSON.parse(e.newValue)?.n || 0);
       } catch {}
   });
-  function open() {
+  let opener = btn; // closing gives the focus back to what opened it
+  function open(from = btn) {
     if (!panel.hidden) return;
+    opener = from;
     form();
     openedAt = Date.now();
     panel.hidden = false;
@@ -778,9 +788,9 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
   function close() {
     panel.hidden = true;
     btn.setAttribute("aria-expanded", "false");
-    btn.focus({ preventScroll: true });
+    opener.focus({ preventScroll: true });
   }
-  btn.addEventListener("click", open);
+  btn.addEventListener("click", () => open());
   // Sit above a bar stuck to the bottom of the page (the "Your build" bar on Builds) instead of covering its buttons
   const lift = () => {
     const bar = document.querySelector(".mine"),
@@ -1014,12 +1024,22 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
     tabs.classList.toggle("at-end", tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 2);
   };
   // A page whose tab sits past the right edge (Overlay, Make your own) starts with its tab in view
-  const cur = tabs.querySelector('a[aria-current="page"]');
   // (sideways phones and tablets: also when it only sits under the fade there, like Patch notes on a small phone)
-  const fade = innerWidth > 640 && matchMedia("(pointer: coarse)").matches ? 48 : 0;
-  if (cur && cur.offsetLeft + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth - fade)
-    tabs.scrollLeft = cur.offsetLeft - (fade || 16);
+  const cur = tabs.querySelector('a[aria-current="page"]');
+  const show = () => {
+    const fade = innerWidth > 640 && matchMedia("(pointer: coarse)").matches ? 48 : 0;
+    if (
+      cur &&
+      tabs.scrollWidth > tabs.clientWidth &&
+      (cur.offsetLeft < tabs.scrollLeft || cur.offsetLeft + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth - fade)
+    )
+      tabs.scrollLeft = cur.offsetLeft - (fade || 16);
+    check();
+  };
   tabs.addEventListener("scroll", check, { passive: true });
-  addEventListener("resize", check);
-  check();
+  show();
+  // Again whenever the room changes, not only on a window resize: turning the phone also moves Feedback into the bar,
+  // "Twitch" grows to "Live now", and the tabs widen when their font arrives
+  const room = new ResizeObserver(show);
+  [tabs, ...tabs.querySelectorAll("a")].forEach((el) => room.observe(el));
 })();

@@ -207,13 +207,7 @@ h2 small {
   .tabs {
     --fade-l: 40px;
     --fade-r: 48px;
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 var(--fade-l),
-      #000 calc(100% - var(--fade-r)),
-      transparent
-    );
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
   }
   .tabs.at-start {
     --fade-l: 0px;
@@ -301,6 +295,12 @@ h2 small {
 @media (min-width: 641px) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   nav:has(> .tabs) {
     column-gap: 16px;
+  }
+  nav > .logo {
+    margin-right: 6px;
+  }
+  .tabs {
+    gap: 20px;
   }
 }
 
@@ -595,13 +595,7 @@ h2 small {
   display: block;
   height: 1px;
   margin: 10px 0 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(242, 106, 75, 0.55) 20%,
-    rgba(242, 106, 75, 0.55) 60%,
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(242, 106, 75, 0.55) 20%, rgba(242, 106, 75, 0.55) 60%, transparent);
 }
 .sub {
   margin: 6px 0 0;
