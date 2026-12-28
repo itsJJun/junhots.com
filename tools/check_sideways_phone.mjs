@@ -85,7 +85,12 @@ await Promise.all(
       const name = `/${path} at ${width}x${height}`;
       try {
         await page.goto(`${base}/${path}`, { waitUntil: "load" });
-        const got = await page.evaluate(look);
+        let got = await page.evaluate(look);
+        // The bar may be changing this very moment ("Twitch" grows to "Live now" when the answer comes): look again
+        if (!got.hint || !got.current) {
+          await page.waitForTimeout(500);
+          got = await page.evaluate(look);
+        }
         check(got.hint, `${name}: a cut-off tab row fades`);
         check(got.current, `${name}: the current tab is in clear view`);
         check(!got.overlap, `${name}: nothing in the top bar overlaps`);
