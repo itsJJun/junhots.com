@@ -122,7 +122,8 @@
 .qk svg { width: 15px; height: 15px; }
 .qk kbd, .qk-foot kbd { font: 500 11px/1 var(--mono, ui-monospace, monospace); padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line, #332d2a); background: var(--bg, #12100f); color: var(--muted, #a89f99); }
 @media (max-width: 900px) { .qk { width: auto; } .qk i { display: none; } }
-@media (max-width: 640px) { .qk { margin-left: auto; width: 34px; padding: 0; justify-content: center; } .qk span, .qk kbd { display: none; } .qk + .nav-live { margin-left: 14px; } }
+@media (max-width: 640px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .qk { margin-left: auto; width: 34px; padding: 0; justify-content: center; } .qk span, .qk kbd { display: none; } }
+@media (max-width: 640px) { .qk + .nav-live { margin-left: 14px; } }
 .qk-box { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; background: rgba(5, 6, 8, 0.6); backdrop-filter: blur(3px); animation: qk-fade .12s ease-out; }
 @keyframes qk-fade { from { opacity: 0; } }
 .qk-panel { width: min(560px, 100%); max-height: 70vh; display: grid; grid-template-rows: auto 1fr auto; border-radius: 14px; border: 1px solid #3d3531; background: var(--surface, #1a1716); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); overflow: hidden; font: 14px/1.4 var(--sans, "Geist", system-ui, sans-serif); color: var(--text, #f4efec); animation: qk-in .14s ease-out; }
@@ -448,6 +449,11 @@
 .fb-btn.away { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
 .fb-btn b { min-width: 18px; height: 18px; padding: 0 5px; margin-right: -4px; border-radius: 9px; background: var(--brand, #f26a4b); color: #1a0f0b; font: 700 11px/18px var(--sans, "Geist", sans-serif); text-align: center; }
 @media (max-width: 640px) { .fb-btn { right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + var(--fb-lift, 0px)); width: 44px; height: 44px; padding: 0; justify-content: center; } .fb-btn span { display: none; } .fb-btn svg { width: 19px; height: 19px; } .fb-btn b { position: absolute; top: -4px; right: -2px; margin: 0; } }
+/* A phone turned sideways: in the top bar next to search (place() below), same size and look as search there */
+nav .fb-btn { position: relative; right: auto; bottom: auto; z-index: auto; flex: none; width: 34px; height: 32px; padding: 0; justify-content: center; border-radius: 8px; border-color: var(--line, #332d2a); background: var(--surface, #1a1716); backdrop-filter: none; box-shadow: none; color: var(--muted, #a89f99); transform: none; }
+nav .fb-btn span { display: none; }
+nav .fb-btn svg { width: 16px; height: 16px; color: inherit; }
+nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
 .fb-panel { position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(18px, env(safe-area-inset-bottom, 0px)); z-index: 55; width: 360px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 36px); overflow: auto; border-radius: 14px; border: 1px solid #3d3531; background: var(--surface, #1a1716); box-shadow: 0 24px 60px rgba(0, 0, 0, .6); color: var(--text, #f4efec); font: 14px/1.45 var(--sans, "Geist", system-ui, sans-serif); transform-origin: bottom right; animation: fb-in .16s cubic-bezier(.22, 1, .36, 1); }
 @keyframes fb-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 @media (max-width: 640px) { .fb-panel { right: 0; left: 0; bottom: 0; width: auto; max-width: none; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); transform-origin: bottom; } }
@@ -554,7 +560,16 @@
   btn.setAttribute("aria-expanded", "false");
   btn.innerHTML = BUBBLE + "<span>Feedback</span>";
   btn.title = "Send feedback to Jun";
-  document.body.append(btn);
+  // It floats over the bottom right corner, except on a phone turned sideways: that screen is so short that the
+  // button always sat on top of something you tap (Enemy on Draft, Community on Tier list), so there it goes in the top bar
+  const sideways = matchMedia("(pointer: coarse) and (orientation: landscape) and (max-height: 500px)");
+  const place = () => {
+    const live = sideways.matches && document.querySelector("nav .nav-live");
+    if (live) live.before(btn);
+    else document.body.append(btn);
+  };
+  place();
+  sideways.addEventListener("change", place);
   // Also in the footer, next to Updates (plus a Schedule link after Updates on every page)
   const social = document.querySelector("footer .social");
   const upd = social?.querySelector('a[href="/updates/"]');
@@ -1000,8 +1015,10 @@
   };
   // A page whose tab sits past the right edge (Overlay, Make your own) starts with its tab in view
   const cur = tabs.querySelector('a[aria-current="page"]');
-  if (cur && cur.offsetLeft + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth)
-    tabs.scrollLeft = cur.offsetLeft - 16;
+  // (sideways phones and tablets: also when it only sits under the fade there, like Patch notes on a small phone)
+  const fade = innerWidth > 640 && matchMedia("(pointer: coarse)").matches ? 48 : 0;
+  if (cur && cur.offsetLeft + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth - fade)
+    tabs.scrollLeft = cur.offsetLeft - (fade || 16);
   tabs.addEventListener("scroll", check, { passive: true });
   addEventListener("resize", check);
   check();
