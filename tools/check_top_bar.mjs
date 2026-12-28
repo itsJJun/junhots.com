@@ -1,8 +1,11 @@
 // Checks the shared top bar of all of Jun's sites (public/jj-bar/) on every page, and /api/live (src/worker.js).
-//   node tools/check_top_bar.mjs   -> no internet needed (Twitch is faked)
+//   node tools/check_top_bar.mjs                        -> no internet needed (Twitch is faked)
+//   node tools/check_top_bar.mjs http://localhost:8765  -> also opens every page in Chromium as a phone with a notch
+//                                                          (serve it first: python3 -m http.server 8765 -d public)
+//   node tools/check_top_bar.mjs https://junhots.com    -> same, on the live site
 // Prints each check and ends with "All good" or a list of what failed.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { register } from "node:module";
+import { createRequire, register } from "node:module";
 
 const root = new URL("..", import.meta.url);
 const fails = [];
@@ -50,6 +53,13 @@ const css = readFileSync(new URL("public/jj-bar/jj-bar.css", root), "utf8");
 check(css.includes("url(jj-bar.woff2)"), "jj-bar.css finds the font next to it");
 for (const f of ["jj-bar.js", "jj-bar.woff2", "OFL.txt"])
   check(statSync(new URL(`public/jj-bar/${f}`, root)).size > 0, `public/jj-bar/${f} is there`);
+// Bug 2026-12-27: with an iPhone turned sideways, the bar's own 16px put the logo and Twitch under the notch
+const barRule = css.slice(css.indexOf("\n#jjbar {"), css.indexOf("}", css.indexOf("\n#jjbar {")));
+for (const side of ["left", "right"])
+  check(
+    barRule.includes(`max(16px, env(safe-area-inset-${side}, 0px))`),
+    `jj-bar.css keeps clear of a notch on the ${side}`,
+  );
 const siteCss = readFileSync(new URL("public/site.css", root), "utf8");
 check(/--jjb-left:/.test(siteCss) && /--jjb-right:/.test(siteCss), "site.css tells the bar the body's side padding");
 const nav = readFileSync(new URL("public/nav.js", root), "utf8");
@@ -139,6 +149,77 @@ store.clear();
 twitchDown = true;
 ({ res, body } = await live());
 check(res.status === 200 && body.live === false, "/api/live says false when Twitch can't be reached");
+
+// ---------- In a browser (optional) ----------
+const base = process.argv[2]?.replace(/\/$/, "");
+if (base) {
+  let chromium;
+  try {
+    ({ chromium } = createRequire(import.meta.url)("playwright")); // also finds a Playwright installed for the whole computer
+  } catch {
+    check(false, "Playwright is installed (needed for the browser checks)");
+  }
+  const browser = await chromium?.launch();
+  const LOGO_LEFT = 16; // where the logo starts without a notch
+  // Phone upright, sideways without a notch, sideways with one: iPhones leave the same room on both sides, other
+  // phones only on the side where the notch is
+  const phones = [
+    { name: "desktop", width: 1280, height: 800, left: 0, right: 0 },
+    { name: "phone upright", width: 390, height: 844, left: 0, right: 0, top: 47 },
+    { name: "phone sideways, no notch", width: 844, height: 390, left: 0, right: 0 },
+    { name: "phone sideways, notch on both sides", width: 844, height: 390, left: 59, right: 59 },
+    { name: "phone sideways, notch left", width: 844, height: 390, left: 47, right: 0 },
+    { name: "phone sideways, notch right", width: 844, height: 390, left: 0, right: 47 },
+  ];
+  for (const { name, width, height, left, right, top = 0 } of browser ? phones : []) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      isMobile: name !== "desktop",
+      hasTouch: name !== "desktop",
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { left, right, top } });
+    for (const path of pages) {
+      const url = path.replace("public/", "/").replace(/index\.html$/, "");
+      const answer = await page.goto(base + url, { waitUntil: "load" }).catch(() => null);
+      if (!answer || !(await page.$("#jjbar"))) {
+        check(false, `${base}${url} opens and has the top bar`);
+        continue;
+      }
+      const got = await page.evaluate(() => {
+        const probe = document.createElement("i");
+        probe.style.cssText =
+          "position:fixed;padding:0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px)";
+        document.body.append(probe);
+        const { paddingLeft, paddingRight } = getComputedStyle(probe);
+        probe.remove();
+        const box = (el) => el.getBoundingClientRect();
+        const bar = document.querySelector("#jjbar");
+        return {
+          notch: [parseFloat(paddingLeft), parseFloat(paddingRight)],
+          page: box(document.body).right, // not the window: a desktop scrollbar takes its own room
+          bar: [box(bar).left, box(bar).right],
+          logo: box(bar.querySelector(".jjb-logo")).left,
+          // the icon on phones held upright (its tap area reaches further, as designed), the whole link elsewhere
+          twitch: box(bar.querySelector(innerWidth <= 600 ? ".jjb-twitch svg" : ".jjb-twitch")).right,
+        };
+      });
+      const near = (a, b) => Math.abs(a - b) < 1;
+      const wantLogo = Math.max(LOGO_LEFT, left);
+      const wantRight = got.page - Math.max(16, right);
+      const ok =
+        near(got.notch[0], left) && // the pretend notch is really on, or this would check nothing
+        near(got.notch[1], right) &&
+        near(got.bar[0], 0) &&
+        near(got.bar[1], got.page) &&
+        near(got.logo, wantLogo) &&
+        (width <= 600 ? got.twitch <= wantRight + 4 : near(got.twitch, wantRight));
+      check(ok, `${url} on ${name}: bar edge to edge, logo and Twitch clear${ok ? "" : ` (${JSON.stringify(got)})`}`);
+    }
+    await page.close();
+  }
+  await browser?.close();
+}
 
 console.log(fails.length ? `\n${fails.length} failed:\n- ${fails.join("\n- ")}` : "\nAll good");
 process.exit(fails.length ? 1 : 0);
