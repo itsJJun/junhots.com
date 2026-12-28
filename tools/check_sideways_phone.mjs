@@ -9,6 +9,9 @@
 //   (the Twitch button is wider then): the first fix missed both.
 // - The floating Feedback button covered Enemy (Draft) and Community (Tier list). Sideways it sits in the top bar.
 //   Upright phones and desktop keep it floating in the corner.
+// - Pages must not be wider than the screen (Draft was 50px too wide on a small phone).
+// - In the open Feedback form, Send must be in view, also with a long message and an error showing. The text boxes
+//   need letters of at least 16px, or iPhones zoom the page in. Nothing is ever sent: the check answers for the server.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -101,12 +104,56 @@ await Promise.all(
         check(!got.overlap, `${name}: nothing in the top bar overlaps`);
         if (path !== "inbox/") check(got.together, `${name}: search, Feedback and Twitch sit together`);
         check(got.taps, `${name}: search and Feedback are big enough to tap`);
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        check(wide <= width, `${name}: the page is no wider than the screen (${wide})`);
         if (path !== "inbox/") check(got.inBar, `${name}: Feedback sits in the top bar, not over the page`);
       } catch (e) {
         check(false, `${name}: opens (${e.message.split("\n")[0]})`);
       }
     }
     await page.close();
+  }),
+);
+
+// The Feedback form
+await Promise.all(
+  [
+    [568, 320, 0],
+    [667, 331, 0],
+    [844, 390, 59],
+    [390, 700, 0],
+  ].map(async ([width, height, notch]) => {
+    const name = `Feedback form at ${width}x${height}`;
+    try {
+      const page = await open(width, height, notch);
+      await page.route("**/api/feedback*", (r) =>
+        r.fulfill(r.request().method() === "POST" ? { status: 500, json: { error: "Test error" } } : { json: {} }),
+      );
+      await page.goto(`${base}/draft/`, { waitUntil: "load" });
+      await page.locator(".fb-btn").tap();
+      const send = () =>
+        page.evaluate(() => {
+          const b = document.querySelector(".fb-send").getBoundingClientRect();
+          const on = (y) => document.elementFromPoint(b.left + b.width / 2, y)?.closest(".fb-send");
+          return b.right <= innerWidth && !!on(b.top + 3) && !!on(b.bottom - 3);
+        });
+      await page.waitForTimeout(300);
+      check(await send(), `${name}: Send is in view`);
+      const small = await page.evaluate(
+        () =>
+          [...document.querySelectorAll(".fb-panel textarea, .fb-panel input:not(.fb-trap)")].filter(
+            (el) => parseFloat(getComputedStyle(el).fontSize) < 16,
+          ).length,
+      );
+      check(!small, `${name}: the text boxes don't make iPhones zoom in`);
+      await page.locator(".fb-panel textarea").fill("A long message. ".repeat(80));
+      await page.locator(".fb-send").tap();
+      await page.locator(".fb-err").waitFor({ timeout: 5000 });
+      check(await send(), `${name}: Send is still in view with a long message and an error`);
+      await page.close();
+    } catch (e) {
+      check(false, `${name}: works (${e.message.split("\n")[0]})`);
+    }
   }),
 );
 

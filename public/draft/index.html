@@ -1124,6 +1124,16 @@
         .board {
           grid-template-columns: 1fr;
         }
+        /* Small phones turned sideways: the chips shrink a little when all 16 don't fit (the page got 50px too wide) */
+        .order .ph {
+          min-width: 0;
+        }
+        .order .ph.lanes {
+          flex: none;
+        }
+        .order .cells {
+          grid-template-columns: repeat(var(--n, 1), minmax(0, 34px));
+        }
       }
       @media (max-width: 640px) {
         .order {

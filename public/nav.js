@@ -502,6 +502,23 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
 .fb-inbox { display: flex; align-items: center; gap: 8px; margin: 0 16px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2, #221e1c); font-size: 12.5px; color: var(--muted, #a89f99); }
 .fb-inbox:hover { color: var(--text, #f4efec); }
 .fb-inbox b { color: var(--brand, #f26a4b); font-weight: 600; }
+/* Touch: iPhones zoom the page into a text box with letters under 16px, and stay zoomed. Bigger tap area for the X. */
+@media (pointer: coarse) { .fb-panel textarea, .fb-panel input[type=text] { font-size: 16px; } .fb-x { position: relative; } .fb-x::after { content: ""; position: absolute; inset: -8px; } }
+/* A phone turned sideways: a shorter, wider form, and the row with Send stays in view while the rest scrolls */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .fb-panel { scroll-padding-bottom: 60px; }
+  .fb-head { align-items: center; padding: 10px 16px 0; }
+  .fb-head > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .fb-head h2 { flex: none; }
+  .fb-head p { margin: 0; }
+  .fb-head p span { display: none; }
+  .fb-body { gap: 10px; padding: 10px 16px 12px; }
+  .fb-types button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 4px; }
+  .fb-types button svg { flex: none; width: 16px; height: 16px; }
+  .fb-panel textarea { height: 68px; min-height: 68px; }
+  .fb-foot { position: sticky; bottom: 0; z-index: 1; margin: -10px 0 -12px; padding: 10px 0 12px; background: var(--surface, #1a1716); }
+}
+@media (min-width: 641px) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fb-panel { width: 520px; } }
 @media (prefers-reduced-motion: reduce) { .fb-panel, .fb-done .fb-ok svg { animation: none; stroke-dashoffset: 0; } }`;
   document.head.append(css);
 
@@ -604,14 +621,14 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
   function form() {
     const type = DRAFT.type || "idea";
     panel.innerHTML = `
-      <div class="fb-head"><div><h2>Send feedback</h2><p>Goes straight to Jun. Bugs, ideas, a build that looks off, anything.</p></div>
+      <div class="fb-head"><div><h2>Send feedback</h2><p>Goes straight to Jun.<span> Bugs, ideas, a build that looks off, anything.</span></p></div>
         <button class="fb-x" type="button" aria-label="Close">${ic('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
       <div class="fb-inbox-slot"></div>
       <form class="fb-body" novalidate>
         <div class="fb-types" role="group" aria-label="Type">${TYPES.map(([k, n, svg]) => `<button type="button" data-t="${k}" aria-pressed="${k === type}">${svg}${n}</button>`).join("")}</div>
         <textarea name="text" maxlength="1500" aria-label="Your message" placeholder="${TYPES.find((t) => t[0] === type)[3]}">${(DRAFT.text || "").replace(/</g, "&lt;")}</textarea>
         <div class="fb-meta"><span>From <b>${where()}</b></span><span class="fb-count"></span></div>
-        <input type="text" name="name" maxlength="60" autocomplete="nickname" placeholder="Your name or Discord (optional, if you want a reply)" value="${(DRAFT.name || "").replace(/"/g, "&quot;")}">
+        <input type="text" name="name" maxlength="60" autocomplete="nickname" placeholder="${matchMedia("(pointer: coarse)").matches ? "Name or Discord, if you want a reply" : "Your name or Discord (optional, if you want a reply)"}" value="${(DRAFT.name || "").replace(/"/g, "&quot;")}">
         <input class="fb-trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="fb-human"></div>
         <p class="fb-err" hidden></p>
