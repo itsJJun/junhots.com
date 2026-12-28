@@ -72,6 +72,16 @@ const look = () => {
   };
 };
 
+// The bar can be changing at the very moment it is measured ("Twitch" grows to "Live now" when the answer comes), so
+// look again for up to 3 seconds. A fade that stays missing still fails.
+const settled = async (page) => {
+  for (let tries = 0; ; tries++) {
+    const got = await page.evaluate(look);
+    if ((got.hint && got.current && got.together && got.taps && !got.overlap) || tries === 30) return got;
+    await page.waitForTimeout(100);
+  }
+};
+
 await Promise.all(
   [
     [568, 320, 0],
@@ -85,12 +95,7 @@ await Promise.all(
       const name = `/${path} at ${width}x${height}`;
       try {
         await page.goto(`${base}/${path}`, { waitUntil: "load" });
-        let got = await page.evaluate(look);
-        // The bar may be changing this very moment ("Twitch" grows to "Live now" when the answer comes): look again
-        if (!got.hint || !got.current) {
-          await page.waitForTimeout(500);
-          got = await page.evaluate(look);
-        }
+        const got = await settled(page);
         check(got.hint, `${name}: a cut-off tab row fades`);
         check(got.current, `${name}: the current tab is in clear view`);
         check(!got.overlap, `${name}: nothing in the top bar overlaps`);
@@ -122,8 +127,7 @@ await Promise.all(
           if (live) await page.waitForSelector(".nav-live.on", { timeout: 20000 });
           await page.setViewportSize({ width, height });
           await page.waitForSelector("nav .fb-btn", { timeout: 20000 });
-          await page.waitForTimeout(100);
-          const got = await page.evaluate(look);
+          const got = await settled(page);
           check(got.hint, `${name}: a cut-off tab row fades`);
           check(got.current, `${name}: the current tab is in clear view`);
           check(!got.overlap && got.together, `${name}: the top bar is tidy`);
