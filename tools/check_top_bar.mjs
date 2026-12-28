@@ -181,7 +181,11 @@ if (base) {
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { left, right, top } });
     for (const path of pages) {
       const url = path.replace("public/", "/").replace(/index\.html$/, "");
-      await page.goto(base + url, { waitUntil: "load" });
+      const answer = await page.goto(base + url, { waitUntil: "load" }).catch(() => null);
+      if (!answer || !(await page.$("#jjbar"))) {
+        check(false, `${base}${url} opens and has the top bar`);
+        continue;
+      }
       const got = await page.evaluate(() => {
         const probe = document.createElement("i");
         probe.style.cssText =
