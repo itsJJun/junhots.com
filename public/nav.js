@@ -507,17 +507,19 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
 /* A phone turned sideways: a shorter, wider form, and the row with Send stays in view while the rest scrolls */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   .fb-panel { scroll-padding-bottom: 60px; }
-  .fb-head { align-items: center; padding: 10px 16px 0; }
+  .fb-head { align-items: center; padding: 8px 16px 0; }
   .fb-head > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .fb-head h2 { flex: none; }
   .fb-head p { margin: 0; }
   .fb-head p span { display: none; }
-  .fb-body { gap: 10px; padding: 10px 16px 12px; }
+  .fb-body { gap: 8px; padding: 8px 16px 10px; }
   .fb-types button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 4px; }
   .fb-types button svg { flex: none; width: 16px; height: 16px; }
   .fb-panel textarea { height: 68px; min-height: 68px; }
-  .fb-foot { position: sticky; bottom: 0; z-index: 1; margin: -10px 0 -12px; padding: 10px 0 12px; background: var(--surface, #1a1716); }
+  .fb-foot { position: sticky; bottom: 0; z-index: 1; margin: -8px 0 -10px; padding: 8px 0 10px; background: var(--surface, #1a1716); }
 }
+/* Barely any height left (a keyboard is open): the row scrolls with the rest, so the text box has room */
+@media (max-height: 260px) { .fb-panel .fb-foot { position: static; } }
 @media (min-width: 641px) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) { .fb-panel { width: 520px; } }
 @media (prefers-reduced-motion: reduce) { .fb-panel, .fb-done .fb-ok svg { animation: none; stroke-dashoffset: 0; } }`;
   document.head.append(css);
@@ -694,6 +696,7 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
       }
       err.textContent = data?.error || "Couldn't send. Check your connection and try again.";
       err.hidden = false;
+      err.scrollIntoView({ block: "nearest" }); // on a sideways phone it can be under the row with Send
       send.textContent = "Send";
       send.disabled = false;
       human.reset();

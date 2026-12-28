@@ -9,9 +9,11 @@
 //   (the Twitch button is wider then): the first fix missed both.
 // - The floating Feedback button covered Enemy (Draft) and Community (Tier list). Sideways it sits in the top bar.
 //   Upright phones and desktop keep it floating in the corner.
-// - Pages must not be wider than the screen (Draft was 50px too wide on a small phone).
-// - In the open Feedback form, Send must be in view, also with a long message and an error showing. The text boxes
-//   need letters of at least 16px, or iPhones zoom the page in. Nothing is ever sent: the check answers for the server.
+// - Pages must not be wider than the screen (Draft was 50px too wide on a small phone), and Draft's ban and pick
+//   chips must end inside their card.
+// - In the open Feedback form, Send must be in view, also with a long message and an error showing, and the error
+//   must not hide behind the row with Send (the first fix did that). The text boxes need letters of at least 16px, or
+//   iPhones zoom the page in. Nothing is ever sent: the check answers for the server.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -106,6 +108,15 @@ await Promise.all(
         check(got.taps, `${name}: search and Feedback are big enough to tap`);
         const wide = await page.evaluate(() => document.documentElement.scrollWidth);
         check(wide <= width, `${name}: the page is no wider than the screen (${wide})`);
+        if (path === "draft/") {
+          await page.waitForSelector(".order .st");
+          const out = await page.evaluate(() => {
+            const card = document.querySelector(".order"),
+              edge = card.getBoundingClientRect().right - parseFloat(getComputedStyle(card).paddingRight);
+            return [...card.querySelectorAll(".st")].filter((el) => el.getBoundingClientRect().right > edge).length;
+          });
+          check(!out, `${name}: the ban and pick chips stay inside their card`);
+        }
         if (path !== "inbox/") check(got.inBar, `${name}: Feedback sits in the top bar, not over the page`);
       } catch (e) {
         check(false, `${name}: opens (${e.message.split("\n")[0]})`);
@@ -150,6 +161,12 @@ await Promise.all(
       await page.locator(".fb-send").tap();
       await page.locator(".fb-err").waitFor({ timeout: 5000 });
       check(await send(), `${name}: Send is still in view with a long message and an error`);
+      const seen = await page.evaluate(() => {
+        const err = document.querySelector(".fb-err"),
+          b = err.getBoundingClientRect();
+        return [b.top + 2, b.bottom - 2].every((y) => document.elementFromPoint(b.left + 10, y) === err);
+      });
+      check(seen, `${name}: the error can be read`);
       await page.close();
     } catch (e) {
       check(false, `${name}: works (${e.message.split("\n")[0]})`);
