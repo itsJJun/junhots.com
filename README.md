@@ -46,6 +46,9 @@ There is no service worker on purpose: it could keep showing old pages after an 
 same few tags in its `<head>` as the others; `node tools/check_app_install.mjs` checks all of it (add a site address,
 like `http://localhost:8765`, to also test the Draft helper in a browser).
 
+On a phone turned sideways the screen is very short, so the Feedback button moves from the corner into the top bar.
+`node tools/check_sideways_phone.mjs http://localhost:8765` checks the top bar there.
+
 ## Server (`src/`)
 `worker.js` handles `/api/*`, `/builds/<hero>` share links and `/sitemap.xml`; the list of every API is at the top of that file.
 Helpers: `feedback.js`, `community.js`, `build-saved.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.

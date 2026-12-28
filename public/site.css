@@ -202,8 +202,8 @@ h2 small {
   border-radius: 2px;
   background: var(--brand);
 }
-@media (max-width: 640px) {
-  /* Phones: the row scrolls sideways; fade a cut-off edge so the half tab reads as "more this way" (nav.js sets .at-start/.at-end) */
+@media (max-width: 640px), (pointer: coarse) {
+  /* Phones (upright or sideways) and tablets: the row scrolls sideways; fade a cut-off edge so the half tab reads as "more this way" (nav.js sets .at-start/.at-end) */
   .tabs {
     --fade-l: 40px;
     --fade-r: 48px;
@@ -286,9 +286,21 @@ h2 small {
 .nav-live.on .nl-long {
   display: none;
 }
-@media (max-width: 640px) {
+@media (max-width: 640px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
   .nav-live .nl-long {
     display: none;
+  }
+}
+/* A phone turned sideways: less air in the top bar, so more tabs fit (nav.js puts Feedback up here too) */
+@media (min-width: 641px) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  nav:has(> .tabs) {
+    column-gap: 16px;
+  }
+  nav > .logo {
+    margin-right: 6px;
+  }
+  .tabs {
+    gap: 20px;
   }
 }
 
