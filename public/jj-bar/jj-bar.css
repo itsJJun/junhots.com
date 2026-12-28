@@ -11,7 +11,9 @@
   --jjb-tint: 10%; --jjb-tint-here: 15%;
   all: initial; box-sizing: border-box; display: flex; align-items: center;
   position: relative; z-index: var(--jjb-z, 40);
-  height: var(--jjb-height); padding: 0 16px;
+  height: var(--jjb-height);
+  /* A phone turned sideways: clear of the notch, on pages that draw under it (viewport-fit=cover). 16px everywhere else. */
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
   margin: calc(-1 * var(--jjb-top, 0px)) calc(-1 * var(--jjb-right, 0px)) var(--jjb-top, 0px) calc(-1 * var(--jjb-left, 0px));
   background: var(--jjb-bg); box-shadow: inset 0 -1px var(--jjb-edge);
   font: 600 14px/20px jj-bar, Inter, system-ui, sans-serif;
