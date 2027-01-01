@@ -563,7 +563,7 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
       "/overlay/": "Overlay",
       "/updates/": "Updates",
       "/schedule/": "Schedule",
-      "/privacy/twitch-extension/": "Privacy: Junhots Talents",
+      "/privacy/twitch-extension/": "Privacy: jjun HotS Talents",
     }[p];
     if (p.startsWith("/builds")) return hero ? "Builds · " + hero.charAt(0).toUpperCase() + hero.slice(1) : "Builds";
     return name || p;
