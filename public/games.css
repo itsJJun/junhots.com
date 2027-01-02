@@ -1757,6 +1757,9 @@ html:has(.km.full) {
     margin-top: 8px;
     height: 44px;
   }
+  .full .km-list {
+    max-height: none;
+  }
   .full .km-list .km-by,
   .full .km-cols i + i {
     display: none;

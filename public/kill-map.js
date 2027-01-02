@@ -515,12 +515,26 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   // Two fingers are ours, before the browser scrolls with them
   for (const ev of ["touchstart", "touchmove"])
     map.addEventListener(ev, (e) => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false });
+  // Two fingers on a Mac's touchpad: Safari has its own events for them (elsewhere they are Ctrl and the wheel). On an
+  // iPhone they come too, next to the fingers themselves, which have moved the map already.
+  let pinched = 1;
+  for (const ev of ["gesturestart", "gesturechange"])
+    map.addEventListener(
+      ev,
+      (e) => {
+        e.preventDefault(); // the whole page would zoom
+        if (ev === "gesturechange" && !down.size) zoom(e.scale / pinched, ...spot(e));
+        pinched = e.scale || 1;
+      },
+      { passive: false },
+    );
   map.ondblclick = (e) => {
     if (!e.target.closest("button, .km-pop")) zoom(2, ...spot(e), glide);
   };
 
   // The whole screen. The same box moves to the top layer, so what is open stays open.
-  let was = 0; // how far down the screen the map was
+  let was = 0, // how far down the screen the map was
+    wide = 0; // and how wide the screen
   function wholeScreen(on) {
     const had = km.contains(document.activeElement),
       top = () => box.getBoundingClientRect().top;
@@ -529,6 +543,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     if (on) {
       box.style.minHeight = box.offsetHeight + "px";
       was = top();
+      wide = innerWidth;
     }
     km.classList.toggle("full", on);
     km.close();
@@ -540,8 +555,9 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     if (had || on) b.focus({ preventScroll: true });
     if (!on) {
       box.style.minHeight = "";
-      // also when the phone was turned meanwhile: the map is where it was on the screen
-      if (Math.abs(top() - was) > 1) scrollBy({ top: top() - was, behavior: "instant" });
+      // the map is where it was on the screen. A phone that was turned meanwhile has another screen: in the middle there
+      if (wide !== innerWidth) map.scrollIntoView({ block: "center", behavior: "instant" });
+      else if (Math.abs(top() - was) > 1) scrollBy({ top: top() - was, behavior: "instant" });
     }
     view.z = 1;
     fit();

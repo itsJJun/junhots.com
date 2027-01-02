@@ -506,6 +506,39 @@ if (site) {
       );
       say(await a.locator(".km-full").evaluate((el) => el === document.activeElement), "with the button still chosen");
       say(big(1), "the big picture isn't fetched again");
+      // Opened low on the screen, then the phone is turned: that far down, the other screen has already ended
+      const push = () => a.locator(".km-full").evaluate((el) => el.click());
+      await a.locator(".km-map").evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.7));
+      await rest();
+      await push();
+      await page.setViewportSize({ width: size.viewport.height, height: size.viewport.width });
+      await rest();
+      await push();
+      await rest();
+      const seenOf = await a.locator(".km-map").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.min(r.height, innerHeight);
+      });
+      say(
+        seenOf > 0.95,
+        `turned while it was the full screen: closing it shows the map (${Math.round(seenOf * 100)}%)`,
+      );
+      await page.setViewportSize(size.viewport);
+      await rest();
+      // Safari on a Mac: two fingers on the touchpad (its own events, made up here)
+      const turned = await look();
+      await a.locator(".km-map").evaluate((el) => {
+        for (const [type, scale] of [
+          ["gesturestart", 1],
+          ["gesturechange", 1.5],
+          ["gesturechange", 2],
+        ])
+          el.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { scale, clientX: 200, clientY: 200 }));
+      });
+      say(
+        Math.abs((await look()).wide / turned.wide - 2) < 0.02,
+        "Safari's own pinch zooms it as far as the fingers go",
+      );
 
       // Every spot heroes walk on is there in the picture (a piece of the mine was once taken for background)
       await page.unroute("**/img/kill-maps/*");
