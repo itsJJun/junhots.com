@@ -48,6 +48,11 @@ async function ask(path, body) {
 function take(data) {
   me = data;
   view = data.signedIn ? "mine" : "out";
+  try {
+    // (only for the page's first layout: index.html)
+    if (data.signedIn) localStorage.setItem("junhots_cards", "1");
+    else localStorage.removeItem("junhots_cards");
+  } catch {}
   have = data.cards || {};
 }
 
@@ -124,6 +129,13 @@ addEventListener("visibilitychange", refresh);
 setInterval(() => view === "mine" && !me.waiting && checks++ < 15 && refresh(), 60_000);
 
 // ---- the page ----
+// The cards behind the pack for someone who isn't signed in: id, how far to the side, how far turned
+const FAN = [
+  ["auriel", -112, -25],
+  ["deathwing", 112, 25],
+  ["micdrop", -62, -12],
+  ["tableflip", 62, 12],
+];
 function side() {
   const box = $("packs"),
     packs = view === "mine" ? me.waiting : 0;
@@ -131,6 +143,16 @@ function side() {
   box.classList.toggle("none", view === "mine" && !packs && !CARDS.every((c) => have[c.id]));
   box.classList.toggle("ready", view === "out" || packs > 0);
   $("pimg").hidden = view === "other" || view === "gone";
+  box.parentNode.classList.toggle("hello", view === "out");
+  for (const old of $("fan").querySelectorAll(".back")) if (view !== "out") old.remove();
+  if (view === "out" && !$("fan").querySelector(".back"))
+    $("pimg").insertAdjacentHTML(
+      "beforebegin",
+      FAN.map(
+        ([id, x, r]) =>
+          `<img class="back" src="/img/cards/${id}.webp" alt="" width="372" height="520" style="--x: ${x}px; --r: ${r}deg" onerror="this.remove()">`,
+      ).join(""),
+    );
   $("side").innerHTML =
     view === "out"
       ? `<button class="tw" id="in" type="button">${TWITCH}Sign in with Twitch</button><button class="plain" id="sample" type="button">Open a sample pack</button><small>Signing in only tells this site your Twitch name.</small>`
@@ -229,6 +251,7 @@ $("account").onclick = async (e) => {
     filter = "all";
     draw();
     $("said").textContent = what === "out" ? "Signed out." : "Everything kept about you is deleted.";
+    scrollTo({ top: 0 });
   } catch {
     $("said").textContent = "That didn't get through. Try again.";
   }

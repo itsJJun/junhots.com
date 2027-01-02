@@ -161,7 +161,7 @@
         align-items: center;
         gap: 4px 26px;
       }
-      .packs img {
+      #pimg {
         display: block;
         width: auto;
         height: 286px;
@@ -171,17 +171,82 @@
       .packs.bare {
         grid-template-columns: auto;
       }
-      .packs.none img {
+      .packs.none #pimg {
         opacity: 0.45;
         filter: saturate(0.5);
       }
-      .packs.ready img {
+      .packs.ready #pimg {
         cursor: pointer;
       }
-      .packs > div {
+      #side {
         display: grid;
         gap: 12px;
         justify-items: start;
+      }
+
+      /* Signed out: the pack in front of four cards fanned out behind it, the buttons under the words */
+      .hello {
+        --s: 0.92; /* (the whole fan is 695px wide at 1) */
+        grid-template-columns: minmax(0, 1fr) 640px;
+        gap: 26px 32px;
+        padding-block: 34px 52px;
+      }
+      .hello > div:first-child {
+        align-self: end;
+      }
+      .hello h1 {
+        margin-bottom: 16px;
+        font-size: clamp(36px, 4.6vw, 60px);
+        letter-spacing: -0.045em;
+      }
+      .hello .sub {
+        max-width: 36ch;
+        font-size: 18px;
+        line-height: 1.5;
+      }
+      .hello .packs {
+        display: contents;
+      }
+      .hello #side {
+        grid-area: 2 / 1;
+        align-self: start;
+        align-content: start;
+        min-height: 78px; /* (empty until the server answers: nothing moves then) */
+        max-width: none;
+        grid-template-columns: auto auto;
+        justify-content: start;
+      }
+      .hello #side small {
+        grid-column: 1 / -1;
+      }
+      .hello .fan {
+        grid-area: 1 / 2 / 3 / 3;
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: calc(390px * var(--s));
+      }
+      .hello #pimg {
+        position: relative;
+        height: calc(348px * var(--s));
+      }
+      .fan .back {
+        position: absolute;
+        left: 50%;
+        top: calc(34px * var(--s));
+        width: calc(196px * var(--s));
+        height: auto;
+        margin-left: calc(-98px * var(--s));
+        border-radius: calc(11px * var(--s));
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+        transform-origin: 50% 130%;
+        transform: translateX(calc(var(--x) * var(--s))) rotate(var(--r));
+        animation: fan 0.8s 0.1s var(--ease) backwards;
+      }
+      @keyframes fan {
+        from {
+          transform: none;
+        }
       }
       .packs strong {
         font: 600 20px/1.25 var(--display);
@@ -249,8 +314,8 @@
         :is(main, #stage) .plain:hover {
           border-color: #75675f;
         }
-        .packs.ready:has(.go:hover) img,
-        .packs.ready img:hover {
+        .packs.ready:has(.go:hover) #pimg,
+        .packs.ready #pimg:hover {
           transform: rotate(-3deg) translateY(-6px);
         }
       }
@@ -855,7 +920,7 @@
         .reel span {
           display: none;
         }
-        .packs > div {
+        #side {
           max-width: 226px;
         }
         .grid.rare,
@@ -865,14 +930,44 @@
         .packs {
           justify-content: start;
         }
-        .packs img {
+        #pimg {
           height: 220px;
           filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+        }
+      }
+      @media (max-width: 1140px) {
+        .hello {
+          --s: 0.72;
+          grid-template-columns: minmax(0, 1fr) 500px;
+        }
+      }
+      @media (max-width: 1000px) {
+        .hello {
+          --s: 0.56;
+          grid-template-columns: minmax(0, 1fr) 390px;
+        }
+        .hello #side {
+          min-height: 136px;
+          grid-template-columns: auto;
         }
       }
       @media (max-width: 720px) {
         .cards-head {
           grid-template-columns: minmax(0, 1fr);
+        }
+        .hello {
+          --s: min(0.7, (100vw - 24px) / 695px);
+          grid-template-columns: minmax(0, 1fr);
+          gap: 20px;
+          padding-block: 26px 36px;
+        }
+        .hello .fan {
+          grid-area: 2 / 1;
+        }
+        .hello #side {
+          grid-area: 3 / 1;
+          justify-items: stretch;
+          justify-content: stretch;
         }
         .packs {
           grid-template-columns: auto 226px;
@@ -893,7 +988,7 @@
           grid-template-columns: auto minmax(0, 1fr);
           gap: 4px 20px;
         }
-        .packs img {
+        #pimg {
           height: 190px;
         }
         .packs .go,
@@ -975,12 +1070,32 @@
           grid-template-columns: auto auto;
           gap: 4px 16px;
         }
-        .packs > div {
+        #side {
           max-width: 210px;
           gap: 8px;
         }
-        .packs img {
+        #pimg {
           height: 130px;
+        }
+        .hello {
+          --s: 0.42;
+          grid-template-columns: minmax(0, 1fr) 292px;
+          gap: 10px 16px;
+        }
+        .hello h1 {
+          font-size: 30px;
+        }
+        .hello .sub {
+          max-width: none;
+          font-size: 15px;
+        }
+        .hello #side {
+          grid-area: 2 / 1;
+          grid-template-columns: auto auto;
+          justify-content: start;
+        }
+        .hello .fan {
+          grid-area: 1 / 2 / 3 / 3;
         }
         #stage.dim .foot {
           inset: auto 12px 50% auto;
@@ -1054,7 +1169,20 @@
           white-space: nowrap;
         }
       }
+      @media (max-width: 559px) and (max-height: 650px) {
+        .hello {
+          --s: min(0.36, (100vw - 24px) / 695px); /* (low phones: the buttons stay on the first screen) */
+          gap: 12px;
+          padding-block: 18px 28px;
+        }
+      }
+      @media (max-height: 480px) and (min-width: 560px) and (max-width: 720px) {
+        .hello #side {
+          grid-template-columns: auto;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
+        .fan .back,
         .card.pop .in,
         .tag,
         .info,
@@ -1062,7 +1190,7 @@
           animation-duration: 0.01ms;
         }
         .card .in,
-        .packs img,
+        #pimg,
         .count i::after {
           transition-duration: 0.01ms;
         }
@@ -1097,7 +1225,7 @@
       </nav>
 
       <main class="wait" id="page">
-        <header class="cards-head">
+        <header class="cards-head hello">
           <div>
             <h1 id="title">Trading cards</h1>
             <p class="sub" id="sub">
@@ -1107,16 +1235,25 @@
             <div class="count" id="count" hidden></div>
           </div>
           <div class="packs" id="packs">
-            <img
-              id="pimg"
-              src="/img/cards/pack.webp"
-              alt="A coral foil pack with a sleepy purple character on it"
-              width="206"
-              height="320"
-            />
+            <div class="fan" id="fan">
+              <img
+                id="pimg"
+                src="/img/cards/pack.webp"
+                alt="A coral foil pack with a sleepy purple character on it"
+                width="206"
+                height="320"
+              />
+            </div>
             <div id="side"></div>
           </div>
         </header>
+        <script>
+          // Most likely signed in, or someone else's cards: without the first screen's big layout, so nothing jumps
+          try {
+            if (/[?&]u=/.test(location.search) || localStorage.getItem("junhots_cards"))
+              document.querySelector(".cards-head").classList.remove("hello");
+          } catch {}
+        </script>
 
         <div id="mine">
           <div class="tools" id="tools" hidden>

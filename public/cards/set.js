@@ -111,7 +111,7 @@ export const CARDS = [
     moment: true,
   }),
   C(29, "tableflip", "thrall", "legendary", "Table flip", "Went next. So did the table.", [10, 1, 10], "burst", {
-    clip: "Jun's Thrall on Tomb of the Spider Queen, December 2",
+    clip: "Jun's Thrall on Volskaya Foundry, December 3",
     act: "flip",
     at: 0.86,
     moment: true,
