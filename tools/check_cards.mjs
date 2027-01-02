@@ -408,6 +408,14 @@ try {
       .catch(() => []);
     check(plays[0] === true, `${c.name}: the clip plays, without sound`);
     check(plays[1] === 390 && plays[2] === 390, `${c.name}: the open card fits the phone`);
+    // 2027-01: at the new address the cards' own fonts were missing, so names and jokes were drawn in Times
+    const fonts = await page.evaluate(() =>
+      [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', "")),
+    );
+    check(
+      ["Sora", "Geist", "Rajdhani"].every((f) => fonts.includes(f)),
+      `${c.name}: the card is drawn in its own fonts (${fonts})`,
+    );
     // 2027-01: with the browser's own bars on screen, the words lay over the bottom of the card
     // 2027-01: turned upright with a card open, it all but vanished (its words were measured the way they lay before)
     for (const [width, height] of [
