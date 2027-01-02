@@ -79,6 +79,17 @@
     "Volskaya Foundry",
     "Warhead Junction",
   ]);
+  // Maps with a drawing for the kill map (public/data/kill-maps/, made by tools/make_kill_maps.py)
+  const slug = (m) =>
+    String(m || "")
+      .toLowerCase()
+      .replace(/'/g, "")
+      .replace(/[^a-z0-9]+/g, "-");
+  const KILL_MAPS = new Set(
+    "alterac-pass battlefield-of-eternity blackhearts-bay braxis-holdout braxis-outpost cursed-hollow dragon-shire garden-of-terror hanamura-temple haunted-mines industrial-district infernal-shrines lost-cavern silver-city sky-temple tomb-of-the-spider-queen towers-of-doom volskaya-foundry".split(
+      " ",
+    ),
+  );
   const num = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "k" : String(n));
   const len = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const ago = (d) => {
@@ -109,13 +120,13 @@
   };
   // The VOD that has this game, and where in it: { url, at } or null (no VOD yet, or Twitch deleted it)
   const vod = (g) => vodAt(startOf(g));
-  const vodAt = (t) => {
+  const vodAt = (t, lead = 20) => {
     if (!VODS?.length) return null;
     const v = VODS.find(
       (v, i) => t >= v.start && t < (i === 0 ? Math.max(v.start + v.dur * 1000, Date.now()) : v.start + v.dur * 1000),
     );
     if (!v) return null;
-    const s = Math.max(0, Math.round((t - v.start) / 1000) - 20),
+    const s = Math.max(0, Math.round((t - v.start) / 1000) - lead),
       h = Math.floor(s / 3600),
       m = Math.floor(s / 60) % 60,
       sec = s % 60;
@@ -240,7 +251,7 @@
           : "";
       const teams =
         g.ally?.length || g.enemy?.length
-          ? `<div class="gc-teams">${team("Your team", g.ally, g.aban, g.lvl?.[0], "good", g.hero, pick)}${edgeRow}${team("Enemy", g.enemy, g.eban, g.lvl?.[1], "bad", "", pick)}${pick ? `<p class="gc-hint"><span>Click any hero to see their build</span><span class="gc-sbtns">${g.htl ? `<button type="button" class="gc-sbtn" data-v="tl" aria-expanded="false">Timeline${CHEV}</button>` : ""}<button type="button" class="gc-sbtn" data-v="sb" aria-expanded="false">Scoreboard${CHEV}</button></span></p>` : ""}</div>${pick ? `<div class="gc-sb" hidden></div>` : ""}`
+          ? `<div class="gc-teams">${team("Your team", g.ally, g.aban, g.lvl?.[0], "good", g.hero, pick)}${edgeRow}${team("Enemy", g.enemy, g.eban, g.lvl?.[1], "bad", "", pick)}${pick ? `<p class="gc-hint"><span>Click any hero to see their build</span><span class="gc-sbtns">${g.hkm && KILL_MAPS.has(slug(g.map)) ? `<button type="button" class="gc-sbtn" data-v="km" aria-expanded="false">Map${CHEV}</button>` : ""}${g.htl ? `<button type="button" class="gc-sbtn" data-v="tl" aria-expanded="false">Timeline${CHEV}</button>` : ""}<button type="button" class="gc-sbtn" data-v="sb" aria-expanded="false">Scoreboard${CHEV}</button></span></p>` : ""}</div>${pick ? `<div class="gc-sb" hidden></div>` : ""}`
           : "";
       const art = MAP_ART.has(g.map) ? `;--art:url(${mapArt(g.map)})` : "";
       return `<div class="gc${teams ? "" : " solo"}${art ? " art" : ""}"${pick ? ` data-gid="${esc(g.id)}"` : ""} style="--c:var(--${win ? "good" : "bad"})${art}">
@@ -283,9 +294,12 @@
       (extra[g.id] ||= local
         ? Promise.resolve({ pl: g.pl || {}, tl: g.tl || null })
         : fetch(`/api/games?players=${encodeURIComponent(g.id)}`)
-            .then((r) => (r.ok ? r.json() : {}))
+            .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
             .then((d) => ({ pl: d.pl || {}, tl: d.tl || null }))
-            .catch(() => ({ pl: {}, tl: null })));
+            .catch(() => {
+              delete extra[g.id]; // the next click tries again
+              return { pl: {}, tl: null };
+            }));
     const linesOf = (g) => extraOf(g).then((d) => d.pl);
     async function show(root, g, hero) {
       const cur = root.querySelector(".gc-p.on");
@@ -302,22 +316,57 @@
       }
       const view = root.querySelector(".gc-view");
       view.outerHTML = side(g, hero, m);
+      root.killMap?.hero(hero);
       await icons(root);
     }
 
-    // Under the card: the Scoreboard (all ten players like the game's score screen) or the Timeline. Clicking the
-    // open one's button closes it.
+    // Under the card: the Scoreboard (all ten players like the game's score screen), the Timeline or the Map (where
+    // everyone died). Clicking the open one's button closes it.
     async function panel(root, g, v) {
       const box = root.querySelector(".gc-sb"),
         open = !box.hidden && box.dataset.v === v;
       for (const b of root.querySelectorAll(".gc-sbtn")) b.setAttribute("aria-expanded", !open && b.dataset.v === v);
+      root.dataset.want = open ? "" : v;
       if (open) return void (box.hidden = true);
       const d = await extraOf(g);
-      if (v === "tl" ? !d.tl : !Object.keys(d.pl).length) {
-        for (const b of root.querySelectorAll(".gc-sbtn")) b.setAttribute("aria-expanded", false);
+      if (root.dataset.want !== v) return; // another button was clicked while this loaded
+      box.dataset.v = v;
+      box.onclick = box.onkeydown = box.onpointerover = box.onpointerout = root.killMap = null;
+      const sorry = () => {
+        box.innerHTML = `<p class="gc-sorry">Couldn't load this. Check your connection. <button type="button" class="gc-again">Try again</button></p>`;
+        box.hidden = false;
+        box.onclick = (e) => {
+          if (!e.target.closest(".gc-again")) return;
+          box.hidden = true;
+          panel(root, g, v);
+        };
+      };
+      if (v === "sb" ? !Object.keys(d.pl).length : !d.tl) return sorry();
+      if (v === "km") {
+        if (!local) await loadVods();
+        try {
+          const { killMap } = await import("/kill-map.js");
+          if (root.dataset.want !== v) return;
+          const made = await killMap(box, {
+            tl: d.tl,
+            pl: d.pl,
+            hero: root.querySelector(".gc-p.on")?.dataset.h || g.hero,
+            kit: {
+              name: (id) => byId[id]?.name || id,
+              esc,
+              len,
+              vodAt: local ? () => null : vodAt,
+              TWITCH_ICON,
+              slug: slug(g.map),
+              wanted: () => root.dataset.want === v,
+            },
+          });
+          if (made) root.killMap = made;
+        } catch {
+          if (root.dataset.want === v) sorry();
+        }
         return;
       }
-      box.dataset.v = v;
       if (v === "tl") timeline(box, g, d.tl);
       else board(root, box, g, d.pl);
       box.hidden = false;
