@@ -41,17 +41,23 @@ const PICTURES = Function(
 )();
 {
   const have = readdirSync(new URL("img/kill-maps/", PUBLIC)).sort(),
-    want = Object.keys(PICTURES).flatMap((m) => [`${m}-s.webp`, `${m}.webp`]);
-  check(have.join() === want.sort().join(), "PICTURES in kill-map.js names exactly the maps that have both pictures");
-  const bad = Object.entries(PICTURES).filter(([m, [x0, y0, x1, y1]]) => {
+    want = Object.keys(PICTURES).flatMap((m) => [`${m}-l.webp`, `${m}-s.webp`, `${m}.webp`]);
+  check(
+    have.join() === want.sort().join(),
+    "PICTURES in kill-map.js names exactly the maps that have all three pictures",
+  );
+  const MOST = { "": [1800, 450], "-s": [960, 130], "-l": [0, 1400] }; // pixels across, KB
+  const bad = Object.entries(PICTURES).filter(([m, [play, [x0, y0, x1, y1], big]]) => {
     const d = JSON.parse(readFileSync(new URL(`data/kill-maps/${m}.json`, PUBLIC), "utf8"));
-    const shape = ["", "-s"].every((end) => {
+    const shape = Object.entries(MOST).every(([end, [wide, kb]]) => {
       const b = readFileSync(new URL(`img/kill-maps/${m}${end}.webp`, PUBLIC)), // WebP with see-through parts: VP8X
         [w, h] = [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
-      return Math.abs(w / h - (x1 - x0) / (y1 - y0)) < 0.01 && b.length < (end ? 60 : 150) * 1024;
+      return w === (wide || big) && Math.abs(w / h - (x1 - x0) / (y1 - y0)) < 0.01 && b.length < kb * 1024;
     });
-    const around = [d.x0 - x0, d.y0 - y0, x1 - d.x1, y1 - d.y1]; // AROUND in make_kill_pictures.py
-    return !(shape && around.every((n) => n === 9));
+    // AROUND and SIDES in make_kill_pictures.py
+    const around = [d.y0 - play[1], play[3] - d.y1].every((n) => n >= 0 && n <= 9),
+      sides = [d.x0 - play[0], play[2] - d.x1].every((n) => n >= 9 && n <= 25);
+    return !(shape && around && sides);
   });
   check(!bad.length, `every picture is small and is cut to the edges kill-map.js thinks it is ${bad.map(([m]) => m)}`);
 }
@@ -222,9 +228,14 @@ if (site) {
           f = [...el.querySelectorAll(".km-m")].map((m) => m.getBoundingClientRect());
         return { w: r.width, h: r.height, f: f.map((m) => [m.x + m.width / 2 - r.x, m.y + m.height / 2 - r.y]) };
       });
-      const [x0, y0, x1, y1] = PICTURES["sky-temple"];
-      const px = ((150.4 - x0) / (x1 - x0)) * put.w,
-        py = ((y1 - 60) / (y1 - y0)) * put.h;
+      const [x0, y0, x1, y1] = PICTURES["sky-temple"][0],
+        ground = JSON.parse(readFileSync(new URL("data/kill-maps/sky-temple.json", PUBLIC), "utf8")),
+        snug = put.w < 600 ? (ground.x1 - ground.x0 + 18) / (x1 - x0) : 1, // as in fit()
+        unit = Math.min(put.w / snug / (x1 - x0), put.h / (y1 - y0)),
+        half = (ground.x0 + ground.x1) / 2;
+      const px =
+          put.w / unit < x1 - x0 ? put.w / 2 + (150.4 - half) * unit : put.w / 2 + (150.4 - (x0 + x1) / 2) * unit,
+        py = put.h / 2 + ((y0 + y1) / 2 - 60) * unit;
       say(Math.hypot(put.f[2][0] - px, put.f[2][1] - py) < 1, "her face sits where she died");
       say(
         Math.hypot(put.f[0][0] - put.f[1][0], put.f[0][1] - put.f[1][1]) > 12,
@@ -329,16 +340,214 @@ if (site) {
       await map(oneLane).click();
       await oneLane.locator(".km-m").first().waitFor();
       say((await shown(oneLane)) === "1011", "a one-lane map has no real picture and shows its drawing at once");
+      say(!pictures.some((f) => f.includes("-l")), "the big picture isn't fetched before someone zooms");
       say(
         pictures.every((f) => f.includes("-s.webp") === (where === "phone")) &&
           !pictures.some((f) => f.includes("silver")),
         `only the ${where}'s size is fetched, and only for maps that have one (${pictures.join(" ")})`,
       );
+      // The last card of a page: while its map is the full screen the page is shorter, and must come back to the same place
+      await page.evaluate(() => scrollTo(0, 1e6));
+      await page.waitForTimeout(300);
+      const low = await page.evaluate(() => scrollY);
+      await oneLane.locator(".km-full").evaluate((el) => el.click()); // Playwright would scroll to it
+      await page.waitForTimeout(200);
+      await oneLane.locator(".km-full").evaluate((el) => el.click());
+      await page.waitForTimeout(200);
+      const back = await page.evaluate(() => scrollY);
+      say(back === low, `closing the full screen leaves the page where it was (${low}, ${back})`);
+
+      // ---- closer and further ----
+      await map(a).click();
+      await a.locator(".km.set").waitFor();
+      await a.locator('[data-s="all"]').click();
+      await a.locator(".km-map").evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 120));
+      const look = () =>
+          a.evaluate((el) => {
+            const r = (n) => n.getBoundingClientRect(),
+              f = [...el.querySelectorAll(".km-m")].map(r),
+              m = r(el.querySelector(".km-map"));
+            return {
+              wide: r(el.querySelector(".km-w")).width,
+              left: r(el.querySelector(".km-w")).x - m.x,
+              face: Math.min(...f.map((m) => m.width)), // one may be lit up, and bigger
+              apart: Math.hypot(f[0].x - f[3].x, f[0].y - f[3].y),
+              fort: r(el.querySelector(".fo rect.a")).width,
+              open: el.querySelectorAll(".km-m.on").length,
+              page: scrollY,
+              frame: [m.x, m.y, m.width, m.height],
+            };
+          }),
+        rest = () => page.waitForTimeout(450);
+      const flat = await look(),
+        [fx, fy, fw, fh] = flat.frame,
+        mid = [fx + fw / 2, fy + fh / 2];
+      const big = (n) => pictures.filter((f) => f === "sky-temple-l.webp").length === n;
+      say(big(0), "Everyone doesn't fetch the big picture either");
+      const cdp = await page.context().newCDPSession(page),
+        touch = (type, ...points) =>
+          cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }),
+        pinch = async (from, to, [x, y] = mid) => {
+          // a pixel at a time: fingers never jump
+          await touch("touchStart", [x - from, y], [x + from, y]);
+          for (let i = 1; i <= 45; i++) {
+            const d = from + ((to - from) * i) / 45;
+            await touch("touchMove", [x - d, y], [x + d, y]);
+          }
+          await touch("touchEnd");
+        },
+        swipe = async ([x, y], dx, dy) => {
+          await touch("touchStart", [x, y]);
+          for (let i = 1; i <= 8; i++) await touch("touchMove", [x + (dx * i) / 8, y + (dy * i) / 8]);
+          await touch("touchEnd");
+          await rest();
+        };
+      if (where === "computer") {
+        await page.mouse.move(...mid);
+        await page.mouse.wheel(0, 120);
+        await rest();
+        const t = await look();
+        say(t.wide === flat.wide && t.page > flat.page, "the wheel over the map scrolls the page");
+        await page.mouse.wheel(0, -120);
+        await rest();
+        await page.keyboard.down("Control");
+        for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
+        await page.keyboard.up("Control");
+      } else {
+        await swipe([fx + fw / 2, fy + fh - 20], 0, -90);
+        const t = await look();
+        say(t.wide === flat.wide && t.page > flat.page, "a finger on the map scrolls the page");
+        // (the page may still be rolling on)
+        await page.waitForFunction((y) => scrollY === y || void scrollTo(0, y), flat.page, { polling: 200 });
+        await rest();
+        await page.evaluate((y) => scrollTo(0, y), flat.page);
+        await rest();
+        await pinch(30, 75);
+      }
+      await rest();
+      const near = await look();
+      say(
+        near.wide > flat.wide * 1.5 && near.page === flat.page,
+        `Ctrl and the wheel, or two fingers, zoom the map only (${near.wide / flat.wide}, page ${flat.page} ${near.page})`,
+      );
+      say(
+        near.face < flat.face * 1.4 && near.fort < flat.fort * 1.1 && near.apart > flat.apart * 1.4,
+        `the faces hardly grow, and are further apart (${near.face} px)`,
+      );
+      say(big(1), "the big picture is fetched once, on the first zoom");
+      if (where === "computer") {
+        // from a face: the browser would drag its picture
+        const f = await a.evaluate((el) => {
+          const m = el.querySelector(".km-map").getBoundingClientRect(),
+            r = [...el.querySelectorAll(".km-m")]
+              .map((n) => n.getBoundingClientRect())
+              .find((r) => r.x > m.x + 40 && r.right < m.right - 120 && r.y > m.y + 60 && r.bottom < m.bottom - 100);
+          return r && [r.x + 12, r.y + 12];
+        });
+        say(f, "a face to drag from is in view");
+        const [x, y] = f || mid;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 60, y + 20, { steps: 5 });
+        await page.mouse.up();
+      } else {
+        const [x, y] = mid;
+        await touch("touchStart", [x - 40, y], [x + 40, y]);
+        for (let i = 1; i <= 6; i++) await touch("touchMove", [x - 40 + i * 10, y], [x + 40 + i * 10, y]);
+        await touch("touchEnd");
+      }
+      await rest();
+      const moved = await look();
+      say(
+        Math.abs(moved.left - near.left - 60) < 12 && Math.abs(moved.wide - near.wide) < 8 && !moved.open,
+        "dragging moves the map and opens nothing",
+      );
+      // A moment out of sight comes into view when it is opened from the list
+      await a.locator(".km-full").click();
+      await rest();
+      for (let i = 0; i < 8; i++)
+        if (await a.locator('[data-z="1"]').isEnabled()) (await a.locator('[data-z="1"]').click(), await rest());
+      const close = await look();
+      if (where === "phone") {
+        const [x, y, w, h] = close.frame;
+        await swipe([x + w / 2, y + h / 2], 70, 30);
+        const went = (await look()).left - close.left;
+        say(Math.abs(went - 70) < 12, `on the full screen one finger moves the map (${Math.round(went)} of 70 px)`);
+      }
+      const sharp =
+        (PICTURES["sky-temple"][2] / (PICTURES["sky-temple"][1][2] - PICTURES["sky-temple"][1][0])) * (x1 - x0);
+      say(Math.abs(close.wide * 1.5 - sharp) < 4, "the closest is where the picture stops being sharp");
+      const seen = [];
+      for (let i = 0; i < 4; i++) {
+        await a.locator(".km-row").nth(i).click();
+        await rest();
+        seen.push(
+          await a.evaluate((el) => {
+            const m = el.querySelector(".km-map").getBoundingClientRect(),
+              f = el.querySelector(".km-m.on").getBoundingClientRect();
+            return f.x >= m.x && f.right <= m.right && f.y >= m.y && f.bottom <= m.bottom;
+          }),
+        );
+      }
+      say(seen.every(Boolean), `opening a moment brings it into view (${seen})`);
+      const over = await page.evaluate(() => {
+        const k = document.querySelector(".km.full").getBoundingClientRect();
+        return [k.x, k.y, innerWidth - k.right, innerHeight - k.bottom].join();
+      });
+      say(over === "0,0,0,0", `the full screen covers everything (${over})`);
+      await page.keyboard.press("Escape");
+      await rest();
+      say((await a.locator(".km.full").count()) === 1 && !(await look()).open, "Escape closes the moment first");
+      await page.keyboard.press("Escape");
+      await rest();
+      const again = await look();
+      say(
+        (await a.locator(".km.full").count()) === 0 && again.wide === flat.wide && again.page === flat.page,
+        "then the full screen, and the page is as it was",
+      );
+      say(await a.locator(".km-full").evaluate((el) => el === document.activeElement), "with the button still chosen");
+      say(big(1), "the big picture isn't fetched again");
+      // Opened low on the screen, then the phone is turned: that far down, the other screen has already ended
+      const push = () => a.locator(".km-full").evaluate((el) => el.click());
+      await a.locator(".km-map").evaluate((el) => scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.7));
+      await rest();
+      await push();
+      await page.setViewportSize({ width: size.viewport.height, height: size.viewport.width });
+      await rest();
+      await push();
+      await rest();
+      const seenOf = await a.locator(".km-map").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.min(r.height, innerHeight);
+      });
+      say(
+        seenOf > 0.95,
+        `turned while it was the full screen: closing it shows the map (${Math.round(seenOf * 100)}%)`,
+      );
+      await page.setViewportSize(size.viewport);
+      await rest();
+      // A touchpad's pinch, in small steps as fingers make it: Ctrl and the wheel, or Safari's own events (made up here)
+      const turned = await look();
+      for (const way of ["wheel", "Safari"]) {
+        await a.locator(".km-map").evaluate((el, way) => {
+          const send = (type, more) =>
+            el.dispatchEvent(
+              Object.assign(new Event(type, { cancelable: true }), { clientX: 200, clientY: 200 }, more),
+            );
+          if (way === "wheel") for (let i = 0; i < 30; i++) send("wheel", { ctrlKey: true, deltaMode: 0, deltaY: -2 });
+          else for (let i = 0; i <= 40; i++) send(i ? "gesturechange" : "gesturestart", { scale: 1 + i / 40 });
+        }, way);
+        const by = (await look()).wide / turned.wide;
+        say(Math.abs(by - 2) < 0.1, `a slow pinch on a touchpad zooms it, ${way} (${by.toFixed(2)})`);
+        for (let i = 0; i < 3; i++) (await a.locator('[data-z="-1"]').evaluate((el) => el.click()), await rest());
+        say((await look()).wide === turned.wide, "and the button brings it all back");
+      }
+
       // Every spot heroes walk on is there in the picture (a piece of the mine was once taken for background)
       await page.unroute("**/img/kill-maps/*");
       const holes = await page.evaluate(async (pictures) => {
         const out = [];
-        for (const [slug, [x0, , x1, y1]] of Object.entries(pictures)) {
+        for (const [slug, [, [x0, , x1, y1]]] of Object.entries(pictures)) {
           const d = await (await fetch(`/data/kill-maps/${slug}.json`)).json(),
             img = new Image();
           img.src = `/img/kill-maps/${slug}-s.webp?look`;
