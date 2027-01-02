@@ -170,7 +170,8 @@ if (base) {
   }
   const browser = await chromium?.launch();
   // Given cards.itsjjun.com (or its pretend one: check_cards.mjs --serve), its pages are the ones to open
-  const here = (await fetch(base + "/logo.svg")).ok ? "cards/public/" : "public/";
+  const ask = (await browser?.newContext())?.request;
+  const here = (await ask?.get(base + "/logo.svg"))?.ok() ? "cards/public/" : "public/";
   const LOGO_LEFT = 16; // where the logo starts without a notch
   // Phone upright, sideways without a notch, sideways with one: iPhones leave the same room on both sides, other
   // phones only on the side where the notch is
