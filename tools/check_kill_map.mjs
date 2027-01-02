@@ -57,7 +57,7 @@ const SPOT = [100, 110];
 const GAMES = [
   game(0, "Sky Temple", [
     [60, "zagara", "e", ["jaina", "valla"], ...SPOT],
-    [61, "illidan", "e", ["jaina"], ...SPOT],
+    [75, "illidan", "e", ["jaina"], ...SPOT],
     [300, "jaina", "a", ["illidan", "diablo"], 150.4, 60],
     [301, "uther", "a", ["illidan"], 151, 61],
   ]),
@@ -199,6 +199,18 @@ if (site) {
       say(
         Math.hypot(put.f[0][0] - put.f[1][0], put.f[0][1] - put.f[1][1]) > 12,
         "two deaths in one spot show side by side",
+      );
+      await a.locator(".km-m").nth(2).click();
+      // The strip: two deaths 15 seconds apart are 4 pixels apart on a phone
+      const opened = async (i) => {
+        await a.locator(".km-ts").scrollIntoViewIfNeeded();
+        const r = await a.locator(".km-ts i").nth(i).boundingBox();
+        await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+        return a.locator(".km-pop p").innerText();
+      };
+      say(
+        /Zagara\s+1:00/.test(await opened(0)) && /Illidan\s+1:15/.test(await opened(1)),
+        "the strip opens the mark it is clicked on, also close together",
       );
       await a.locator(".km-m").nth(2).click();
       const link = a.locator(".km-pop a");

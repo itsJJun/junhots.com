@@ -1126,7 +1126,6 @@
   cursor: pointer;
   transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* A bigger area to tap than the face */
 .km-m.a {
   border-radius: 28%;
 }
@@ -1229,6 +1228,7 @@
 /* When: enemies above the line, us below */
 .km-strip {
   position: relative;
+  cursor: pointer;
   height: 46px;
   margin: 14px 12px 0;
 }
@@ -1238,17 +1238,14 @@
   height: 30px;
   background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat;
 }
-.km-ts button {
+.km-ts i {
   position: absolute;
   top: 0;
   width: 12px;
   height: 14px;
   margin-left: -6px;
-  padding: 0;
-  border: 0;
   background: linear-gradient(var(--c), var(--c)) 50% 100% / 3px 10px no-repeat;
   opacity: 0.85;
-  cursor: pointer;
 }
 .km-ts .a {
   top: 16px;
@@ -1330,6 +1327,7 @@
   min-height: 0;
   margin: 0;
   padding: 0;
+  scroll-padding-bottom: 28px; /* clear of the fade */
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;

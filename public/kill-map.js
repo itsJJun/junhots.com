@@ -139,6 +139,13 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   function light(i, on) {
     for (const s of [".km-ms", ".km-strip .km-ts", ".km-list"]) $(s).children[i]?.classList.toggle("hot", on);
   }
+  function fill() {
+    const k = list[sel],
+      url = watch(k);
+    pop.className = `km-pop ${k.s}`;
+    pop.innerHTML = `<p><b>${esc(name(k.h))}</b> <span>${len(k.t)}</span>${url ? `<a href="${url}" target="_blank" rel="noopener" title="Watch this moment on Twitch">${kit.TWITCH_ICON}Watch</a>` : ""}</p>
+      ${k.by.length ? faces(k.by) : `<small>No hero in on the kill</small>`}`;
+  }
   function open(i, row) {
     if (sel != null)
       for (const s of [".km-ms", ".km-strip .km-ts", ".km-list"]) $(s).children[sel]?.classList.remove("on");
@@ -147,8 +154,6 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     quiet = row && getComputedStyle($(".km")).getPropertyValue("--one") === "1";
     pop.hidden = sel == null || quiet;
     if (sel == null) return;
-    const k = list[sel],
-      url = watch(k);
     for (const s of [".km-ms", ".km-strip .km-ts", ".km-list"]) $(s).children[sel].classList.add("on");
     const li = $(".km-list").children[sel];
     li.querySelector(".km-row").setAttribute("aria-expanded", true);
@@ -159,15 +164,17 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       if (li.offsetTop < l.scrollTop) l.scrollTop = li.offsetTop;
       else if (end > l.scrollTop + l.clientHeight) l.scrollTop = end - l.clientHeight;
     }
-    pop.className = `km-pop ${k.s}`;
-    pop.innerHTML = `<p><b>${esc(name(k.h))}</b> <span>${len(k.t)}</span>${url ? `<a href="${url}" target="_blank" rel="noopener" title="Watch this moment on Twitch">${kit.TWITCH_ICON}Watch</a>` : ""}</p>
-      ${k.by.length ? faces(k.by) : `<small>No hero in on the kill</small>`}`;
+    fill();
     openAt();
   }
 
   // "Watch" on every row Twitch still has (the list of videos can come later than the map)
   function links() {
     if (!box.contains(map)) return;
+    if (sel != null && !pop.querySelector("a")) {
+      fill();
+      if (!quiet) openAt();
+    }
     [...$(".km-list").children].forEach((li, i) => {
       const k = list[i],
         url = k && !li.querySelector("a") && watch(k);
@@ -179,7 +186,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     });
   }
   function draw() {
-    sel = null;
+    sel = lit = null;
     pop.hidden = true;
     list = scope === "all" ? all : all.filter((k) => k.h === hero || k.by.includes(hero));
     const died = list.filter((k) => k.h === hero).length,
@@ -214,9 +221,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     for (let t = 0; t <= end * 0.985; t += step)
       marks.push(`<small${t ? "" : ' class="z"'} style="left:${X(t)}%">${len(t)}</small>`);
     $(".km-strip").innerHTML = `<div class="km-ts">${list
-      .map(
-        (k, i) => `<button type="button" tabindex="-1" class="${k.s}" data-i="${i}" style="left:${X(k.t)}%"></button>`,
-      )
+      .map((k) => `<i class="${k.s}" style="left:${X(k.t)}%"></i>`)
       .join("")}</div>${marks.join("")}`;
     $(".km-list").innerHTML =
       list
@@ -242,9 +247,29 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     });
     return best;
   }
+  // The same on the strip, where marks can be a pixel apart: the nearest on the side of the line that was pointed at
+  function when(e) {
+    const r = $(".km-ts").getBoundingClientRect(),
+      side = e.clientY < r.top + 15 ? "e" : "a";
+    let best = null,
+      least = e.pointerType === "mouse" ? 8 : 22;
+    list.forEach((k, i) => {
+      const d = Math.abs((Math.min(k.t, end) / end) * r.width - (e.clientX - r.left)) + (k.s === side ? 0 : 6);
+      if (d < least) [best, least] = [i, d];
+    });
+    return best;
+  }
+  let lit = null; // the moment under the mouse on the strip
+  const glow = (i) => {
+    if (i === lit) return;
+    if (lit != null) light(lit, false);
+    if ((lit = i) != null) light(i, true);
+  };
+  $(".km-strip").onpointermove = (e) => e.pointerType === "mouse" && glow(when(e));
+  $(".km-strip").onpointerleave = () => glow(null);
   box.onclick = (e) => {
     const s = e.target.closest("[data-s]"),
-      i = e.target.closest(".km-l, .km-list") && e.target.closest("[data-i]");
+      i = e.target.closest(".km-list") && e.target.closest("[data-i]");
     if (s) {
       if (s.dataset.s === scope) return;
       scope = s.dataset.s;
@@ -252,7 +277,11 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       $(`[data-s="${scope}"]`).focus({ preventScroll: true });
     } else if (e.target.closest(".km-map")) {
       if (e.target.closest(".km-pop")) return;
-      const at = near(e) ?? sel;
+      const m = e.pointerType === "mouse" && e.target.closest(".km-m"); // a mouse gets the face that lit up
+      const at = m ? +m.dataset.i : (near(e) ?? sel);
+      if (at != null) open(at);
+    } else if (e.target.closest(".km-strip")) {
+      const at = when(e);
       if (at != null) open(at);
     } else if (i) open(+i.dataset.i, i.matches(".km-row"));
   };

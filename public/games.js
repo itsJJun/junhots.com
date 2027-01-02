@@ -330,7 +330,7 @@
       const hint = root.querySelector(".gc-hint > span");
       if (hint)
         hint.textContent =
-          !open && v === "km" ? "Click a hero to see their deaths" : "Click any hero to see their build";
+          !open && v === "km" ? "Click a hero for kills and deaths" : "Click any hero to see their build";
       if (open) return void (box.hidden = true);
       const wanted = () => root.dataset.want === v; // no longer when another button was clicked while this loaded
       const clear = () => {
