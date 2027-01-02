@@ -18,7 +18,8 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
 - **Schedule**: Jun's Twitch schedule, plus days off from the editor on `/schedule/`.
 - **Trading cards**: a viewer redeems a card pack with channel points, the overlay program on Jun's PC sees it and sends it here
   (`POST /api/cards/packs`), and the viewer signs in with Twitch on `/cards/` to open it. Who owns what is in its own small
-  database (Durable Object `CARDS`, `src/cards.js`) and in the daily backups. What is in a pack is decided on the server
+  database (Durable Object `CARDS`, `src/cards.js`) and in the daily backups. Every opened pack stays there with its cards and the
+  moment it was opened, so how each copy was pulled can still be worked out later; the page doesn't show it. What is in a pack is decided on the server
   (`src/cards-set.js`). `node tools/check_cards.mjs` tests all of it with a pretend Twitch (needs `wrangler`; `--serve` leaves it running
   so the page can be tried by hand).
   Card clips: a card with `clip: "what it shows"` in `public/cards/set.js` plays `public/img/cards/clips/<id>.mp4` in place of its

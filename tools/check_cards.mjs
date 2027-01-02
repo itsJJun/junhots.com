@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from "no
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { SET, ODDS, roll } from "../src/cards-set.js";
 import { CARDS } from "../public/cards/set.js";
 
@@ -261,6 +262,34 @@ const admin = (path, body) =>
     headers: { authorization: "Bearer " + PASSWORD },
     body: body && JSON.stringify(body),
   }).then((x) => x.json());
+// When each copy was pulled, in which order and from which pack can't be worked out later, so every opened pack stays
+// with its cards: once by itself, then again after a backup was put back
+const history = async () => {
+  const { cards } = await fetch(SITE + "/api/backup?id=now", { headers: { authorization: "Bearer " + PASSWORD } }).then(
+    (x) => x.json(),
+  );
+  const opened = cards.packs
+    .filter((p) => p[4])
+    .sort((a, b) => a[4] - b[4])
+    .map(([id, user, , five, at]) => ({ id, user, five: JSON.parse(five), at }));
+  const counts = {};
+  for (const p of opened) for (const c of p.five) counts[`${p.user} ${c}`] = (counts[`${p.user} ${c}`] || 0) + 1;
+  const owned = Object.fromEntries(cards.owned.map(([user, card, , n]) => [`${user} ${card}`, n]));
+  return { opened, fits: isDeepStrictEqual(counts, owned) };
+};
+const was = await history();
+check(
+  was.opened.length === 2 &&
+    was.opened[0].id === first.id &&
+    isDeepStrictEqual(was.opened[0].five, first.cards) &&
+    was.opened.every((p) => p.at > Date.now() - 600_000),
+  "every opened pack is remembered: its five cards, when and in which order",
+);
+check(was.fits, "the remembered packs add up to exactly the cards people own");
+check(
+  !/redeem-|"(packs|opened|at)"/.test(JSON.stringify(await ask("of?u=undead"))),
+  "nobody else is told when someone's packs were opened",
+);
 const made = await admin("/api/backup", { action: "backup" });
 check(made.made.cards === 10, "the daily backup has the cards");
 
@@ -274,6 +303,7 @@ check(
 );
 await admin("/api/backup", { action: "restore", id: made.made.id, parts: ["cards"] });
 check((await ask("of?u=225gary")).status === 200, "a backup brings the cards back");
+check(isDeepStrictEqual(await history(), was), "and when each of them was pulled");
 await ask("logout", { cookie: undead, body: {} });
 check((await ask("me", { cookie: undead })).signedIn === false, "signing out ends the session");
 

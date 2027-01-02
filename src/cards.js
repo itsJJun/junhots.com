@@ -13,7 +13,10 @@
 //                              so the same redemption sent again gives no second pack
 // Everything lives in one Durable Object with SQLite (CARDS in wrangler.jsonc, made on deploy, nothing to set up).
 // A viewer's cards are counted per card and style (owned), so other card styles and trading can come later. It stays
-// small on purpose: at most 30 rows a viewer, and opened packs go after a month (Cloudflare's free limits count rows).
+// small on purpose: at most 30 rows a viewer, and one row a pack (Cloudflare's free limits count rows).
+// Opened packs stay, with their five cards and the moment they were opened: it is the only record of when each copy was
+// pulled, in which order and from which pack ("first edition" and the like could never be worked out afterwards).
+// Nothing on the page shows it.
 import { DurableObject } from "cloudflare:workers";
 import { roll } from "./cards-set.js";
 
@@ -21,7 +24,6 @@ const CLIENT_ID = "vp2cgz42aa82fo3lf9xyv7kzdm278w"; // the overlay's Twitch app 
 const COOKIE = "cards";
 const STAY = 180 * 864e5; // signed in this long after the last visit
 const MAX_PACKS = 50; // per send
-const MONTH = 30 * 864e5; // an opened pack is remembered this long, in case its redemption is sent again
 
 // A fair whole number from 0 to n-1
 function random(n) {
@@ -103,18 +105,16 @@ export class Cards extends DurableObject {
   keep(user, pack) {
     return this.ctx.storage.transactionSync(() => {
       const p = this.one(`SELECT cards, opened FROM packs WHERE id = ? AND user = ?`, pack, user);
-      if (!p || !(p.opened || p.cards)) return null;
+      if (!p?.cards) return null;
       if (!p.opened) {
-        const now = Date.now();
         for (const card of JSON.parse(p.cards))
           this.sql.exec(
             `INSERT INTO owned VALUES (?, ?, '', 1) ON CONFLICT (user, card, style) DO UPDATE SET n = n + 1`,
             user,
             card,
           );
-        this.sql.exec(`UPDATE packs SET opened = ?, cards = NULL WHERE id = ?`, now, pack);
+        this.sql.exec(`UPDATE packs SET opened = ? WHERE id = ?`, Date.now(), pack);
         this.sql.exec(`UPDATE users SET opened = opened + 1 WHERE id = ?`, user);
-        this.sql.exec(`DELETE FROM packs WHERE user = ? AND opened < ?`, user, now - MONTH);
       }
       return this.me(user);
     });

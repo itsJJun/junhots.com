@@ -234,7 +234,7 @@ function account(sure) {
   box.innerHTML =
     (view === "mine"
       ? sure
-        ? '<span>Delete all your cards and waiting packs?</span><button class="link" type="button" data-do="forget" data-danger>Delete them for good</button><button class="link" type="button" data-do="no">Keep them</button>'
+        ? '<span>Delete all your cards and packs?</span><button class="link" type="button" data-do="forget" data-danger>Delete them for good</button><button class="link" type="button" data-do="no">Keep them</button>'
         : `<span>Signed in as ${esc(me.login || me.name)}</span><button class="link" type="button" data-do="out">Sign out</button><button class="link" type="button" data-do="sure">Delete everything</button>`
       : "") + (sure ? "" : '<a href="/privacy/cards/">Privacy</a>');
 }
