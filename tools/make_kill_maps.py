@@ -44,8 +44,30 @@ OBJECTIVES = {
     "ZergHiveControlBeacon", "ControlPointMinimapIconA", "ControlPointMinimapIconB", "ControlPointMinimapIconC",
     "SoulCage", "GhostShipBeacon",
 }  # fmt: skip
-# Forts that stand a few steps from where the replay puts them: where they are seen in the game
+# Forts and cores that stand a few steps from where the replay puts them: where they are in the picture from above
 SEEN = {
+    "Blackheart's Bay": {
+        (95, 64): (93, 64),
+        (158, 64): (160.5, 64),
+    },
+    "Dragon Shire": {
+        (95, 89): (95, 88),
+        (152, 89): (154, 88),
+    },
+    "Garden of Terror": {
+        (91, 105): (93.5, 105.5),
+    },
+    "Hanamura Temple": {
+        (46, 129): (43, 129.5),
+        (93, 170): (93, 171),
+        (94, 85): (94, 84),
+        (162, 171): (162.5, 172),
+        (163, 86): (163.5, 85),
+        (210, 128): (211.5, 128),
+    },
+    "Tomb of the Spider Queen": {
+        (93, 101): (95.5, 101.5),
+    },
     "Sky Temple": {(93, 101): (95, 98)},
     "Towers of Doom": {
         (83, 135): (87, 137),
