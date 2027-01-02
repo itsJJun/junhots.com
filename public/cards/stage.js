@@ -138,7 +138,7 @@ export class Stage {
     this.cam.position.z = this.D;
     if (this.pack) this.pack.g.scale.setScalar(this.packSize());
     this.ui.size?.(this); // (first: beside() measures the words the way they are laid out now)
-    if (["table", "done", "focus"].includes(this.state))
+    if (["table", "done", "focus", "moving"].includes(this.state))
       this.cards.forEach((c, i) => {
         if (!c.busy) Object.assign(c.at, this.spot(i));
       });
