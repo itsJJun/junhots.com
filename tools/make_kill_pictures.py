@@ -1,4 +1,5 @@
-"""Makes the real battleground pictures under the kill map (public/img/kill-maps/<map>.webp and <map>-s.webp).
+"""Makes the real battleground pictures under the kill map (public/img/kill-maps/<map>.webp, <map>-s.webp for
+phones and <map>-l.webp for zooming in).
 
     pip install numpy opencv-python-headless pillow
     python tools/make_kill_pictures.py <work folder> [sky-temple ...]
@@ -7,9 +8,9 @@ The battlegrounds seen from above come from nexuscompendium.com (the same place 
 or downloaded into it. They are Blizzard's own maps. FIT says where a game position is in each picture: found by laying
 the game's small map over the picture, then checked against forts, camps and real deaths.
 
-Each picture is cut to the edges printed at the end (game units, y up); PICTURES in public/kill-map.js holds them. The
-art around the island is cleared, and everything is darker and greyer so the faces stand out. The four one-lane maps
-(ARAM) have no such picture, so they keep their drawing.
+It prints what PICTURES in public/kill-map.js holds (game units, y up). The art around the island is cleared, and every
+map's ground ends up about as light, so the faces stand out the same on snow and in a cave. The four one-lane maps (ARAM)
+have no such picture, so they keep their drawing.
 """
 
 import json
@@ -21,16 +22,21 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 SOURCE = "https://nexuscompendium.com/images/battlegrounds/{}/map-full.jpg"
 NAMES = {"hanamura-temple": "hanamura"}
 AROUND = 9  # game units shown around the drawing's own edges, on every side
+SIDES = 16  # and up to so many more left and right, to have all of the towers there
 SOFT = 6  # game units over which the picture's own edges fade
 # The art behind this one is nearly as sharp as the island: more comes off its edge, and no small pieces stay
 TRIM = {"hanamura-temple": (15, 30000)}
-WIDE = {"": 1280, "-s": 720}  # the phone's picture ends in -s
+BIG = 18  # pixels per game unit in the picture for zooming in, when the source has them
+# Pixels across and quality of each file: the computer's, the phone's, and the one for zooming in
+WIDE = {"": (1800, 80), "-s": (960, 76), "-l": (0, 70)}
+GROUND = 0.32  # how light the ground is, from 0 to 1, on every map
+GREY = np.float32([0.114, 0.587, 0.299])
 # Pieces of each picture: pixels per game unit across and down, then the pixel where x = 0 and y = 0 would be. A second
 # piece (the mine) is for game positions under the y in its last number.
 FIT = json.loads((Path(__file__).with_suffix(".json")).read_text())
@@ -128,65 +134,88 @@ def soften(mask, px):
 
 def make(slug, work):
     d = json.loads((PUBLIC / "data" / "kill-maps" / f"{slug}.json").read_text())
-    x0, y0, x1, y1 = (
+    x0, y0, x1, y1 = play = (
         d["x0"] - AROUND,
         d["y0"] - AROUND,
         d["x1"] + AROUND,
         d["y1"] + AROUND,
     )
     im = source(slug, work)
+    full = im.shape[1]
+    sx, sy, ox, oy = FIT[slug][0][:4]
+    under = FIT[slug][1:]
+    if not under:  # all there is, also past what fits the frame: a wide screen shows it
+        mid, half = (x0 + x1) / 2, (y1 - y0) * 0.95  # as far as the widest screen can see
+        x0 = min(x0, max(-ox / sx, mid - half))
+        x1 = max(x1, min((im.shape[1] - ox) / sx, mid + half))
+        y0, y1 = min(y0, (oy - im.shape[0]) / sy), max(y1, oy / sy)
+    else:  # the surface's part of its picture; the mine lies to the right of it there
+        x0, x1 = 0, 254
+    x0, y0, x1, y1 = round(x0), round(y0), round(x1), round(y1)
+    # never more pixels than the source has
+    wide = round((x1 - x0) * min(BIG, sx))
+    px = wide / (x1 - x0)
     im = np.dstack(
         [im.astype(np.float32), island(im, *TRIM.get(slug, (7, 2500))) * 255]
     )
-    px = WIDE[""] / (x1 - x0)
-    # The picture can end before the island does: fade there too
-    sx, sy = FIT[slug][0][:2]
     im[..., 3] *= np.minimum.outer(
         ramp(im.shape[0], SOFT * sy), ramp(im.shape[1], SOFT * sx)
     )
     pic = cut(im, FIT[slug][0], (x0, y0, x1, y1), px)
     walked, reach, ground = arena(d, x0, y1, px, pic.shape[1::-1])
-    for piece in FIT[slug][1:]:
+    for piece in under:
         row = round((y1 - piece[4]) * px)
         pic[:row, :, 3] *= ramp(2 * row, SOFT * px)[row:, None]
         pic[row:] = cut(im, piece, (x0, y0, x1, y1), px)[row:]
         pic[row:, :, 3] *= (14 - reach[row:]).clip(0, 1)  # not what lies next to it
-    pic[..., 3] = np.maximum(pic[..., 3], ground * 255)
-    rgb, a = pic[..., :3].clip(0, 255) / 255, pic[..., 3:].clip(0, 255) / 255
-    grey = rgb @ np.float32([0.114, 0.587, 0.299])
-    rgb = grey[..., None] + (rgb - grey[..., None]) * 0.62
-    # bright snow comes down the most, dark ground hardly: every map ends up about as dark. The dark mine comes up.
-    rows = [0, *(round((y1 - piece[4]) * px) for piece in FIT[slug][1:]), len(rgb)]
+    land = np.maximum(pic[..., 3] / 255, ground).clip(0, 1)
+    there = land * np.minimum.outer(ramp(len(land), 3 * px), ramp(land.shape[1], 3 * px))
+    # always in view: where heroes go, and the towers left and right of it, nothing empty above or below
+    wide = np.flatnonzero((land[round((y1 - play[3]) * px) :] > 0.5).mean(0) > 0.02) / px + x0
+    high = y1 - np.flatnonzero((land > 0.5).mean(1) > 0.02) / px
+    play = (
+        round(max(play[0] - SIDES, min(play[0], wide[0] - 2))),
+        round(max(play[1], min(d["y0"], high[-1] - 2))),
+        round(min(play[2] + SIDES, max(play[2], wide[-1] + 2))),
+        round(min(play[3], max(d["y1"], high[0] + 2))),
+    )
+    rgb = pic[..., :3].clip(0, 255) / 255
+    grey = rgb @ GREY
+    rows = [0, *(round((y1 - piece[4]) * px) for piece in under), len(rgb)]
     for top, end in pairwise(rows):
         level = np.percentile(grey[top:end][walked[top:end] > 0.9], 60)
-        rgb[top:end] *= min(1.0 if top == 0 else 1.35, 0.235 / level)
+        rgb[top:end] *= np.clip(GROUND / level, 0.55, 1.5 if top == 0 else 1.9)
     # one half in heaven, one in hell: the bright one comes down towards the other
-    lit = rgb @ np.float32([0.114, 0.587, 0.299])
-    near = cv2.GaussianBlur(lit * walked, (0, 0), 14 * px) / (
-        cv2.GaussianBlur(walked, (0, 0), 14 * px) + 1e-3
+    few = 8  # a soft light needs no more than every eighth pixel
+    lit = cv2.resize(rgb @ GREY, None, fx=1 / few, fy=1 / few, interpolation=cv2.INTER_AREA)
+    on = cv2.resize(walked, lit.shape[::-1], interpolation=cv2.INTER_AREA)
+    near = cv2.GaussianBlur(lit * on, (0, 0), 14 * px / few) / (
+        cv2.GaussianBlur(on, (0, 0), 14 * px / few) + 1e-3
     )
-    rgb *= (0.215 / near.clip(0.215))[..., None] ** 0.9
-    rgb = np.where(rgb > 0.37, 0.37 + (rgb - 0.37) * 0.35, rgb)
-    rgb *= 0.5 + 0.5 * walked[..., None]
-    # soft at the picture's own edges, where the island goes on
-    h, w = a.shape[:2]
-    a = a[..., 0] * np.minimum.outer(
-        ramp(h, AROUND * 0.9 * px), ramp(w, AROUND * 0.9 * px)
-    )
-    out = Image.fromarray(
-        (np.dstack([rgb[..., ::-1], a]) * 255).round().clip(0, 255).astype(np.uint8),
-        "RGBA",
-    )
+    near = cv2.resize(near, rgb.shape[1::-1], interpolation=cv2.INTER_LINEAR)
+    rgb *= ((GROUND * 1.05) / near.clip(GROUND * 1.05))[..., None] ** 0.7
+    rgb = np.where(rgb > 0.62, 0.62 + (rgb - 0.62) * 0.4, rgb)  # no glare behind a face
+    grey = (rgb @ GREY)[..., None]
+    rgb = grey + (rgb - grey) * 0.88
+    rgb *= (0.74 + 0.26 * walked)[..., None]  # where nobody walks a little darker
     folder = PUBLIC / "img" / "kill-maps"
     folder.mkdir(parents=True, exist_ok=True)
     sizes = []
-    for end, wide in WIDE.items():
-        small = (
-            out if wide == w else out.resize((wide, round(h * wide / w)), Image.LANCZOS)
-        )
-        small.save(folder / f"{slug}{end}.webp", quality=62, alpha_quality=70, method=6)
+    h, w = rgb.shape[:2]
+    flat = (np.dstack([rgb[..., ::-1], there]) * 255).round().clip(0, 255).astype(np.uint8)
+    for end, (to, quality) in WIDE.items():
+        out = Image.fromarray(flat, "RGBA")
+        if to and to < w:
+            out = out.resize((to, round(h * to / w)), Image.LANCZOS)
+            see = out.getchannel("A")
+            out = out.convert("RGB").filter(ImageFilter.UnsharpMask(0.7, 60, 1))
+            out.putalpha(see)
+        out.save(folder / f"{slug}{end}.webp", quality=quality, alpha_quality=70, method=6)
         sizes.append((folder / f"{slug}{end}.webp").stat().st_size // 1024)
-    print(f'  "{slug}": [{x0}, {y0}, {x1}, {y1}], // {sizes} KB', flush=True)
+    print(
+        f'  "{slug}": [{list(play)}, {[x0, y0, x1, y1]}, {w}], // {sizes} KB, source {full}',
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

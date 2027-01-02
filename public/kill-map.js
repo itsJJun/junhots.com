@@ -2,27 +2,33 @@
 // died, a strip of when, and the same moments as a list. Loaded only when someone opens it.
 // Each map is public/data/kill-maps/<map>.json: our own drawing, made from where heroes walk in Jun's replays
 // (tools/make_kill_maps.py). Maps named in PICTURES show the real battleground over it (img/kill-maps/, made by
-// tools/make_kill_pictures.py), cut to these edges: x0, y0, x1, y1. Positions are in the game's units, y going up.
+// tools/make_kill_pictures.py), three sizes: <map>-s for phones, <map>, and <map>-l for zooming in. Each has what is always
+// in view (x0, y0, x1, y1), the picture's own edges, and how many pixels across <map>-l is. Positions are in the game's
+// units, y going up.
 const PICTURES = {
-  "alterac-pass": [13, 17, 236, 199],
-  "battlefield-of-eternity": [17, 24, 232, 185],
-  "blackhearts-bay": [9, 31, 246, 210],
-  "braxis-holdout": [15, 34, 234, 183],
-  "cursed-hollow": [15, 21, 234, 196],
-  "dragon-shire": [16, 14, 233, 174],
-  "garden-of-terror": [16, 32, 233, 185],
-  "hanamura-temple": [11, 48, 246, 209],
-  "haunted-mines": [20, 11, 237, 242],
-  "infernal-shrines": [10, 14, 239, 187],
-  "sky-temple": [15, 17, 234, 206],
-  "tomb-of-the-spider-queen": [17, 19, 232, 177],
-  "towers-of-doom": [20, 9, 229, 179],
-  "volskaya-foundry": [11, 7, 238, 177],
+  "alterac-pass": [[-3, 17, 252, 199], [-25, -21, 273, 233], 2795],
+  "battlefield-of-eternity": [[8, 33, 242, 176], [7, 24, 243, 185], 4248],
+  "blackhearts-bay": [[1, 34, 248, 203], [0, 31, 257, 210], 4626],
+  "braxis-holdout": [[-1, 34, 250, 183], [-4, 8, 265, 209], 4842],
+  "cursed-hollow": [[2, 21, 244, 196], [1, 16, 245, 200], 4392],
+  "dragon-shire": [[0, 14, 242, 174], [-1, 6, 247, 191], 4464],
+  "garden-of-terror": [[0, 33, 249, 185], [-9, 31, 257, 191], 4788],
+  "hanamura-temple": [[-5, 48, 262, 209], [-14, 29, 270, 233], 5112],
+  "haunted-mines": [[4, 14, 253, 242], [0, 11, 254, 242], 4572],
+  "infernal-shrines": [[-2, 17, 248, 187], [-2, 14, 249, 189], 4518],
+  "sky-temple": [[5, 17, 242, 198], [4, 15, 244, 206], 4320],
+  "tomb-of-the-spider-queen": [[1, 21, 248, 177], [-26, 19, 275, 184], 5418],
+  "towers-of-doom": [[8, 10, 240, 174], [7, 9, 242, 179], 4230],
+  "volskaya-foundry": [[4, 7, 245, 176], [2, 5, 246, 177], 4392],
 };
 const PATIENCE = 1500; // ms a picture may take before the drawing shows in the meantime
-const SVG_MARK = { fort: 2.1, keep: 2.7, core: 3.2 };
+const SVG_MARK = { fort: 0.5, keep: 0.64, core: 0.8 }; // half a side, in forts
+const WIDE = { "": 1800, "-s": 960 }; // pixels across these pictures, as in tools/make_kill_pictures.py
+const ICON = (d) =>
+  `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CLOCK = 0.98404; // real seconds per second of game time
 const LEAD = 8; // the video starts this long before the moment
+const CTRL = /Mac|iP/.test(navigator.platform) ? "⌘" : "Ctrl";
 const maps = {}; // slug -> promise of the map's drawing
 const mapOf = (slug) =>
   (maps[slug] ||= fetch(`/data/kill-maps/${slug}.json`)
@@ -40,8 +46,9 @@ function ground(m, [x0, y0, x1, y1], mine, rings) {
     svg = (cls, what) =>
       `<svg class="km-g ${cls}" viewBox="${x0 - m.x0} ${m.y1 - y1} ${x1 - x0} ${y1 - y0}" aria-hidden="true">${what}</svg>`;
   const building = ([kind, team, x, y]) => {
-    const r = SVG_MARK[kind];
-    return `<rect class="${mine && team !== mine ? "e" : "a"}" x="${X(x) - r}" y="${Y(y) - r}" width="${2 * r}" height="${2 * r}" rx=".6" transform="rotate(45 ${X(x)} ${Y(y)})"/>`;
+    const r = SVG_MARK[kind],
+      box = (r) => `x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}"`;
+    return `<g transform="translate(${X(x)} ${Y(y)}) rotate(45)"><g class="k"><rect class="d" ${box(r + 0.16)} rx=".2"/><rect class="${mine && team !== mine ? "e" : "a"}" ${box(r)} rx=".12"/></g></g>`;
   };
   const ring = (cls, r, at) =>
     rings ? at.map(([x, y]) => `<circle class="${cls}" cx="${X(x)}" cy="${Y(y)}" r="${r}"/>`).join("") : "";
@@ -53,8 +60,9 @@ function ground(m, [x0, y0, x1, y1], mine, rings) {
   );
 }
 
-// Faces that would cover each other slide apart until they only touch a little. pts: [{ x, y }] in pixels.
-function spread(pts, size, w, h) {
+// Faces that would cover each other slide apart until they only touch a little. pts: [{ x, y }] in pixels, kept inside
+// edges: [left, top, right, bottom].
+function spread(pts, size, [x0, y0, x1, y1]) {
   const gap = size * 0.86;
   for (let round = 0; round < 60; round++) {
     let moved = false;
@@ -75,8 +83,8 @@ function spread(pts, size, w, h) {
         moved = true;
       }
     for (const p of pts) {
-      p.x = Math.max(size / 2, Math.min(w - size / 2, p.x));
-      p.y = Math.max(size / 2, Math.min(h - size / 2, p.y));
+      p.x = Math.max(x0 + size / 2, Math.min(x1 - size / 2, p.x));
+      p.y = Math.max(y0 + size / 2, Math.min(y1 - size / 2, p.y));
     }
     if (!moved) break;
   }
@@ -102,50 +110,92 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     list = [];
 
   // The edges of what is shown, in game units: the same for the drawing and its picture, so one can replace the other
-  const real = PICTURES[kit.slug],
-    edges = real || [m.x0, m.y0, m.x1, m.y1],
+  const [play, whole, big] = PICTURES[kit.slug] || [],
+    real = !!play,
+    edges = play || [m.x0, m.y0, m.x1, m.y1],
     [x0, y0, x1, y1] = edges;
   const atX = (x) => (x - x0) / (x1 - x0),
     atY = (y) => (y1 - y) / (y1 - y0);
   const labels = (m.labels || [])
     .map(([t, x, y]) => `<small class="km-lb" style="left:${atX(x) * 100}%;top:${atY(y) * 100}%">${t}</small>`)
     .join("");
-  box.innerHTML = `<div class="km" style="--r:${(x1 - x0) / (y1 - y0)}">
+  box.innerHTML = `<dialog open class="km${real ? " pic" : ""}" role="group" aria-label="Map" style="--r:${(x1 - x0) / (y1 - y0)};--rs:${(real ? m.x1 - m.x0 + 18 : x1 - x0) / (y1 - y0)}">
     <div class="km-top"><div class="gc-sbv" role="group" aria-label="Whose kills and deaths"></div><p class="km-n"></p>
       <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length && !real ? '<span><i class="c"></i>Camp</span>' : ""}${m.objective.length && !real ? '<span><i class="o"></i>Objective</span>' : ""}</p></div>
-    <div class="km-l"><div class="km-map">${ground(m, edges, tl.tm, !real)}${labels}<div class="km-ms" aria-hidden="true"></div><div class="km-pop" hidden></div></div>
+    <div class="km-l"><div class="km-map"><div class="km-in"><div class="km-w">${ground(m, edges, tl.tm, !real)}${labels}</div><div class="km-ms" aria-hidden="true"></div><p class="km-hint" aria-hidden="true"></p></div>
+      <div class="km-pop" hidden></div>
+      <div class="km-tools"><button type="button" data-z="1" aria-label="Zoom in" title="Zoom in (or hold ${CTRL} and scroll)">${ICON("M8 3v10M3 8h10")}</button><button type="button" data-z="-1" aria-label="Zoom out" title="Zoom out" disabled>${ICON("M3 8h10")}</button></div>
+      <button type="button" class="km-full"></button></div>
       <div class="km-strip" aria-hidden="true"></div></div>
     <div class="km-side"><p class="km-cols" aria-hidden="true"><span>Died</span><span>In on the kill</span></p>
-      <ol class="km-list" aria-label="Every moment, first to last"></ol></div><p class="km-note"></p></div>`;
+      <ol class="km-list" aria-label="Every moment, first to last"></ol></div><p class="km-note"></p></dialog>`;
   const $ = (s) => box.querySelector(s),
+    km = $(".km"),
     map = $(".km-map"),
+    world = $(".km-w"), // the ground, as big as it is without zoom; view moves it
+    crowd = $(".km-ms"),
     pop = $(".km-pop");
 
   // The real battleground fades in over its dark shape. The drawing shows if it doesn't come, or is slow to. One file
   // for good, not a srcset: turning a phone would fetch the other one, and lose the picture when that fails.
-  if (real) {
-    const km = $(".km"),
-      img = new Image(),
-      small = innerWidth <= 480 || Math.min(innerWidth, 700) * devicePixelRatio <= 720,
-      draws = () => km.classList.remove("waits"),
-      late = setTimeout(draws, PATIENCE);
-    km.classList.add("waits");
+  const small = innerWidth <= 480 || innerWidth * devicePixelRatio <= 1000 ? "-s" : "",
+    still = matchMedia("(prefers-reduced-motion: reduce)");
+  function picture(end, came, failed) {
+    const img = new Image();
     img.className = "km-real";
     img.alt = "";
+    img.draggable = false;
+    img.style.cssText = `left:${atX(whole[0]) * 100}%;top:${atY(whole[3]) * 100}%;width:${((whole[2] - whole[0]) / (x1 - x0)) * 100}%;height:${((whole[3] - whole[1]) / (y1 - y0)) * 100}%`;
     img.onload = () => {
-      clearTimeout(late);
       km.querySelector(".fo").before(img); // this map's own, also when the panel was opened again meanwhile
-      km.classList.add("real");
-      const done = () => km.classList.add("set"); // the drawing goes once the picture covers it
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) done();
-      else img.animate({ opacity: [0, 1] }, { duration: 250, easing: "ease-out" }).onfinish = done;
+      came(img);
     };
-    img.onerror = () => {
-      clearTimeout(late);
-      draws();
-    };
-    img.src = `/img/kill-maps/${kit.slug}${small ? "-s" : ""}.webp`;
+    img.onerror = failed;
+    img.src = `/img/kill-maps/${kit.slug}${end}.webp`;
   }
+  if (real) {
+    const draws = () => km.classList.remove("waits"),
+      late = setTimeout(draws, PATIENCE);
+    km.classList.add("waits");
+    picture(
+      small,
+      (img) => {
+        clearTimeout(late);
+        km.classList.add("real");
+        const done = () => km.classList.add("set"); // the drawing goes once the picture covers it
+        if (still.matches) done();
+        else img.animate({ opacity: [0, 1] }, { duration: 250, easing: "ease-out" }).onfinish = done;
+      },
+      () => {
+        clearTimeout(late);
+        draws();
+      },
+    );
+  }
+  // The picture with every detail: only once someone looks closer than the first one is sharp
+  let detail = !real;
+  function sharper() {
+    if (detail || !km.classList.contains("set")) return;
+    if (unit() * view.z * devicePixelRatio < (WIDE[small] / (whole[2] - whole[0])) * 1.1) return;
+    detail = true;
+    picture(
+      "-l",
+      () => {},
+      () => (detail = false), // the next zoom tries again
+    );
+  }
+
+  // What is in view: z times as big as the whole map, its left top corner x, y pixels from the frame's
+  const view = { z: 1, x: 0, y: 0 };
+  let W = 0,
+    H = 0, // the frame
+    w = 0,
+    h = 0; // the whole map in it, without zoom
+  const unit = () => w / (x1 - x0), // pixels per game unit, without zoom
+    // As close as the sharpest picture stays sharp. A drawing always is.
+    most = () =>
+      real ? Math.max(2, big / (whole[2] - whole[0]) / unit() / Math.min(1.5, Math.max(1, devicePixelRatio))) : 5,
+    full = () => km.classList.contains("full");
 
   const watch = (k) => {
     const v = tl.go && kit.vodAt((tl.go + CLOCK * k.t) * 1000, LEAD);
@@ -155,24 +205,91 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     `<img class="${cls}" src="/img/heroes/${id}.webp" alt="${esc(name(id))}" title="${esc(name(id))}">`;
   const faces = (ids) => `<span class="km-by">${ids.map((id) => face(id)).join("")}</span>`;
 
+  // The frame changed: the map fits in it again, and the middle of what was in view stays there
+  function fit() {
+    if (!map.clientWidth) return;
+    const mid = [(W / 2 - view.x) / (w * view.z), (H / 2 - view.y) / (h * view.z)];
+    W = map.clientWidth;
+    H = map.clientHeight;
+    // a phone leaves out the scenery left and right of the heroes' ground, so that is bigger
+    const snug = real && W < 600 ? (m.x1 - m.x0 + 18) / (x1 - x0) : 1,
+      first = !w;
+    w = Math.min(W / snug, (H * (x1 - x0)) / (y1 - y0));
+    h = (w * (y1 - y0)) / (x1 - x0);
+    world.style.width = w + "px";
+    world.style.height = h + "px";
+    const z = Math.min(view.z, most());
+    if (first || z === 1) look(1, W / 2 - atX((m.x0 + m.x1) / 2) * w, 0, true);
+    else look(z, W / 2 - mid[0] * w * z, H / 2 - mid[1] * h * z, true);
+  }
+  function look(z, x, y, again) {
+    const inside = (at, size, frame) => (size <= frame ? (frame - size) / 2 : Math.min(0, Math.max(frame - size, at)));
+    again ||= z !== view.z;
+    view.z = z;
+    view.x = inside(x, w * z, W);
+    view.y = inside(y, h * z, H);
+    world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${z})`;
+    crowd.style.transform = `translate(${view.x}px, ${view.y}px)`;
+    if (again) {
+      const fort = Math.min(12, 7 + (unit() - 1.8) * 1.6) * z ** 0.25;
+      world.style.setProperty("--fort", fort / unit() / z);
+      world.style.setProperty("--z", z);
+      map.classList.toggle("in", z > 1);
+      const [more, less] = map.querySelectorAll("[data-z]");
+      more.disabled = z >= most() - 0.01;
+      less.disabled = z <= 1;
+      place();
+      sharper();
+    }
+    for (const k of list) {
+      k.px = k.wx + view.x;
+      k.py = k.wy + view.y;
+    }
+    if (sel != null && !quiet) openAt();
+  }
+  let moving = 0;
+  function glide(z, x, y) {
+    cancelAnimationFrame(moving);
+    if (still.matches) return look(z, x, y);
+    const from = { ...view },
+      t0 = performance.now(),
+      step = (now) => {
+        const t = Math.min(1, Math.max(0, now - t0) / 260),
+          e = 1 - (1 - t) ** 3,
+          at = from.z * (z / from.z) ** e,
+          // the point under the mouse stays there on the way too
+          part = z === from.z ? e : (at - from.z) / (z - from.z);
+        look(t === 1 ? z : at, from.x + (x - from.x) * part, from.y + (y - from.y) * part);
+        if (t < 1) moving = requestAnimationFrame(step);
+      };
+    moving = requestAnimationFrame(step);
+  }
+  // Closer or further, with the point at px, py of the frame staying where it is
+  function zoom(by, px = W / 2, py = H / 2, go = look) {
+    let z = Math.min(most(), Math.max(1, view.z * by));
+    if (z < 1.04) z = 1;
+    if (go === look) cancelAnimationFrame(moving);
+    go(z, px - ((px - view.x) * z) / view.z, py - ((py - view.y) * z) / view.z);
+  }
   function place() {
-    const w = map.clientWidth,
-      h = map.clientHeight;
-    if (!w) return;
-    // Many faces on a phone would hide each other and the map: plain marks there, and the open one is a face
-    const dots = w < 480 && list.length > 12,
-      size = dots ? 11 : w < 480 ? 21 : list.length > 24 ? 24 : 28;
+    // Many faces on a phone would hide each other and the map: plain marks there until you look closer, and the open
+    // one is a face
+    const dots = W < 480 && list.length > 12 && view.z < 1.8,
+      size = dots ? 11 : W < 480 ? 21 : list.length > 24 ? 24 : 28,
+      bw = w * view.z,
+      bh = h * view.z,
+      sx = Math.max(0, W - bw) / 2,
+      sy = Math.max(0, H - bh) / 2;
     map.style.setProperty("--f", size + "px");
     map.classList.toggle("dots", dots);
-    const at = list.map((k) => ({ x: atX(k.x) * w, y: atY(k.y) * h }));
-    spread(at, size, w, h).forEach((p, i) => {
-      list[i].px = p.x;
-      list[i].py = p.y;
-      const el = $(".km-ms").children[i];
+    const at = list.map((k) => ({ x: atX(k.x) * bw, y: atY(k.y) * bh }));
+    spread(at, size, [-sx, -sy, bw + sx, bh + sy]).forEach((p, i) => {
+      list[i].wx = p.x;
+      list[i].wy = p.y;
+      const el = crowd.children[i];
       el.style.left = p.x + "px";
       el.style.top = p.y + "px";
     });
-    if (sel != null && !quiet) openAt();
   }
   const faded = () => {
     const l = $(".km-list");
@@ -181,10 +298,10 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   // The open moment's box sits over or under its face, kept inside the map
   function openAt() {
     const k = list[sel],
-      w = map.clientWidth,
       half = pop.offsetWidth / 2,
       up = k.py > pop.offsetHeight + 24;
-    pop.style.left = Math.max(half, Math.min(w - half, k.px)) + "px";
+    pop.style.visibility = k.px < 0 || k.py < 0 || k.px > W || k.py > H ? "hidden" : "";
+    pop.style.left = Math.max(half, Math.min(W - half, k.px)) + "px";
     pop.style.top = k.py + (up ? -1 : 1) * 22 + "px";
     pop.classList.toggle("up", up);
   }
@@ -218,6 +335,9 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     }
     fill();
     openAt();
+    // Zoomed in somewhere else: the map goes there
+    const { px, py } = list[sel];
+    if (px < 20 || py < 20 || px > W - 20 || py > H - 20) glide(view.z, view.x + W / 2 - px, view.y + H / 2 - py);
   }
 
   // "Watch" on every row Twitch still has (the list of videos can come later than the map)
@@ -284,9 +404,121 @@ export async function killMap(box, { tl, pl, hero, kit }) {
         .join("") || `<li class="km-none">${esc(name(hero))} had no takedowns and no deaths.</li>`;
     links();
     $(".km-list").scrollTop = 0;
-    place();
+    if (w) look(view.z, view.x, view.y, true);
+    else fit(); // the first time
     faded();
   }
+
+  // ---- closer and further ----
+  // On the page the wheel and one finger scroll the page, as everywhere else: Ctrl and the wheel, or two fingers, move
+  // the map. On the full screen there is no page to scroll, so they move the map.
+  let hints = 0;
+  function hint(text) {
+    clearTimeout(hints);
+    $(".km-hint").textContent = text;
+    map.classList.add("hinted");
+    hints = setTimeout(() => map.classList.remove("hinted"), 1400);
+  }
+  const spot = (e) => {
+    const r = map.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  map.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.target.closest(".km-pop")) return;
+      if (!full() && !e.ctrlKey && !e.metaKey) {
+        if (view.z > 1) hint(`Hold ${CTRL} and scroll to zoom`);
+        return;
+      }
+      e.preventDefault();
+      // a mouse wheel's click is about 100, a pinch on a touchpad sends many small ones
+      const by = e.deltaMode ? e.deltaY * 33 : e.deltaY;
+      zoom(
+        Math.exp(-Math.max(-120, Math.min(120, by)) * (Math.abs(by) < 40 && e.ctrlKey ? 0.012 : 0.0024)),
+        ...spot(e),
+      );
+    },
+    { passive: false },
+  );
+  const down = new Map(); // the fingers on the map, or the mouse
+  let dragged = false;
+  map.onpointerdown = (e) => {
+    if (e.button || e.target.closest(".km-pop, .km-tools, .km-full")) return;
+    if (!down.size) dragged = false;
+    down.set(e.pointerId, { at: spot(e), from: spot(e) });
+    cancelAnimationFrame(moving);
+  };
+  map.onpointermove = (e) => {
+    const p = down.get(e.pointerId);
+    if (!p) return;
+    const at = spot(e),
+      two = [...down.values()];
+    if (two.length === 2) {
+      const mid = () => [0, 1].map((i) => (two[0].at[i] + two[1].at[i]) / 2),
+        gap = () => Math.hypot(two[0].at[0] - two[1].at[0], two[0].at[1] - two[1].at[1]) || 1,
+        [x, y] = mid(),
+        was = gap();
+      p.at = at;
+      dragged = true;
+      const [nx, ny] = mid();
+      look(view.z, view.x + nx - x, view.y + ny - y);
+      zoom(gap() / was, nx, ny);
+    } else if (two.length === 1 && view.z > 1 && (full() || e.pointerType === "mouse")) {
+      if (!dragged && Math.hypot(at[0] - p.from[0], at[1] - p.from[1]) < 5) return;
+      if (!dragged) map.setPointerCapture(e.pointerId);
+      dragged = true;
+      map.classList.add("drag");
+      look(view.z, view.x + at[0] - p.at[0], view.y + at[1] - p.at[1]);
+      p.at = at;
+    }
+  };
+  map.onpointerup = map.onpointercancel = (e) => {
+    if (!down.delete(e.pointerId)) return;
+    map.classList.remove("drag");
+    if (e.type === "pointercancel" && !full() && view.z > 1 && !down.size) hint("Use two fingers to move the map");
+  };
+  map.onlostpointercapture = (e) => down.delete(e.pointerId);
+  // Two fingers are ours, before the browser scrolls with them
+  for (const ev of ["touchstart", "touchmove"])
+    map.addEventListener(ev, (e) => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false });
+  map.ondblclick = (e) => {
+    if (!e.target.closest("button, .km-pop")) zoom(2, ...spot(e), glide);
+  };
+
+  // The whole screen. The same box moves to the top layer, so what is open stays open.
+  function wholeScreen(on) {
+    const had = km.contains(document.activeElement);
+    km.classList.toggle("full", on);
+    km.close();
+    if (on) km.showModal();
+    else km.open = true;
+    km.setAttribute("role", on ? "dialog" : "group");
+    const b = $(".km-full");
+    label();
+    if (had || on) b.focus({ preventScroll: true });
+    view.z = 1;
+    fit();
+    faded();
+    sharper();
+  }
+  const label = () => {
+    const on = full();
+    $(".km-full").innerHTML = on
+      ? `${ICON("M4 4l8 8M12 4l-8 8")}<span>Close</span>`
+      : `${ICON("M9.5 3H13v3.5M6.5 13H3V9.5M13 3L9.3 6.7M3 13l3.7-3.7")}<span>Full screen</span>`;
+    $(".km-full").setAttribute("aria-label", on ? "Close the full screen" : "Full screen");
+  };
+  label();
+  $(".km-full").onclick = (e) => {
+    e.stopPropagation();
+    wholeScreen(!full());
+  };
+  km.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    wholeScreen(false);
+  });
+  km.addEventListener("close", () => full() && !km.open && wholeScreen(false));
 
   // The moment nearest to a click on the map: the faces are small and close together, a finger isn't
   function near(e) {
@@ -321,14 +553,16 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   $(".km-strip").onpointerleave = () => glow(null);
   box.onclick = (e) => {
     const s = e.target.closest("[data-s]"),
+      z = e.target.closest("[data-z]"),
       i = e.target.closest(".km-list") && e.target.closest("[data-i]");
     if (s) {
       if (s.dataset.s === scope) return;
       scope = s.dataset.s;
       draw();
       $(`[data-s="${scope}"]`).focus({ preventScroll: true });
-    } else if (e.target.closest(".km-map")) {
-      if (e.target.closest(".km-pop")) return;
+    } else if (z) zoom(z.dataset.z > 0 ? 1.8 : 1 / 1.8, undefined, undefined, glide);
+    else if (e.target.closest(".km-map")) {
+      if (e.target.closest(".km-pop") || dragged) return;
       const m = e.pointerType === "mouse" && e.target.closest(".km-m"); // a mouse gets the face that lit up
       const at = m ? +m.dataset.i : (near(e) ?? sel);
       if (at != null) open(at);
@@ -338,7 +572,10 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     } else if (i) open(+i.dataset.i, i.matches(".km-row"));
   };
   box.onkeydown = (e) => {
-    if (e.key === "Escape" && sel != null) open(sel);
+    if (e.key === "Escape" && sel != null) {
+      e.preventDefault(); // on the full screen the next one closes it
+      open(sel);
+    }
   };
   $(".km-list").onscroll = faded;
   for (const [ev, on] of [
@@ -359,7 +596,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     };
   box.hidden = false; // measured below
   draw();
-  const watcher = new ResizeObserver(() => (box.contains(map) ? (place(), faded()) : watcher.disconnect()));
+  const watcher = new ResizeObserver(() => (box.contains(map) ? (fit(), faded()) : watcher.disconnect()));
   watcher.observe(map);
   return {
     links,

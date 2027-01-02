@@ -72,8 +72,8 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
   opens a made-up game's Map in a browser.
 - The real battleground under that Map: `python tools/make_kill_pictures.py <work folder>` makes `public/img/kill-maps/`
   from the maps seen from above on [Nexus Compendium](https://nexuscompendium.com/battlegrounds) (Blizzard's maps; the
-  same place as `public/img/maps/`). The edges it prints go into `PICTURES` in `public/kill-map.js`. A map without one
-  shows its drawing: the four one-lane maps (Braxis Outpost, Industrial District, Lost Cavern, Silver City).
+  same place as `public/img/maps/`). What it prints goes into `PICTURES` in `public/kill-map.js`. Three sizes:
+  for computers, for phones (`-s`), and `-l` with every detail, fetched only when someone zooms in. A map without one shows its drawing: the four one-lane maps (Braxis Outpost, Industrial District, Lost Cavern, Silver City).
 - If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
   `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus

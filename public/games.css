@@ -983,9 +983,21 @@
 /* The kill map (public/kill-map.js): the battleground from above, a face where each hero died, a strip of when, and
    the moments as a list. An enemy's face is round and green, one of ours square and red, so colour isn't the only sign. */
 .km {
+  position: static;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 316px;
-  gap: 12px 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 20px;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.km:not([open]) {
+  display: none;
 }
 .km-top {
   grid-column: 1 / -1;
@@ -1060,13 +1072,52 @@
 }
 .km-map {
   position: relative;
-  /* never taller than the screen, so a phone on its side shows all of it */
-  width: min(100%, calc(min(540px, max(240px, 100dvh - 110px)) * var(--r)));
+  /* as wide as the card, never taller than the screen, so the map and its strip are seen together. The land goes on to
+     the sides when that leaves room. */
+  width: 100%;
   aspect-ratio: var(--r);
-  margin-inline: auto;
+  max-height: min(780px, max(240px, 100dvh - 160px));
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.km-in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  touch-action: pan-x pan-y; /* two fingers are the map's (kill-map.js) */
+}
+.km.pic .km-in {
+  background: #0c0a0a;
+}
+.km-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.km.pic .km-in::after {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.km-map.in {
+  cursor: grab;
+}
+.km-map.drag,
+.km-map.drag * {
+  cursor: grabbing;
+}
+.km-w,
+.km-ms {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
 }
 .km-g {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
@@ -1090,45 +1141,112 @@
 .km-g .ob {
   stroke-dasharray: 1.6 1.2;
 }
+/* Forts: the same size on the screen however close you look (--fort, from kill-map.js) */
+.km-g .k {
+  transform: scale(var(--fort, 4));
+}
 .km-g rect {
-  fill: #b3a498;
-  stroke: #b3a498;
-  stroke-width: 0.9;
+  fill: #d9ccc0;
+  stroke: #d9ccc0;
+  stroke-width: 0.15;
 }
 .km-g rect.e {
   fill: #191513;
 }
+.km-g rect.d {
+  fill: #0c0a0a;
+  stroke: none;
+  opacity: 0.75;
+}
 /* The real battleground, between the drawing and the forts. Its own camps and objectives show, so those have no rings. */
-.km-real,
-.km-g.fo {
+.km-real {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  max-width: none;
 }
 .waits .gr :is(.w, .l),
 .waits:not(.real) .fo,
 .set .gr {
   visibility: hidden;
 }
-/* On snow and marble the forts need more light and a dark edge */
-.real .fo {
-  filter: drop-shadow(0 0 1px #191513);
+/* Closer, further, the whole screen */
+.km-tools,
+.km-full {
+  position: absolute;
+  z-index: 3;
+  right: 10px;
+  border: 1px solid #3d3531;
+  border-radius: 9px;
+  background: rgba(20, 17, 16, 0.86);
+  color: var(--text);
 }
-.real .fo rect {
-  stroke: #d9ccc0;
+.km-tools {
+  bottom: 10px;
+  display: grid;
 }
-.real .fo rect.a,
-.real .km-key .f:not(.e) {
-  fill: #d9ccc0;
-  background: #d9ccc0;
+.km-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
-.real .km-key .f.e {
-  box-shadow: inset 0 0 0 1.5px #d9ccc0;
+.km-tools button + button {
+  box-shadow: 0 -1px 0 #3d3531;
+  border-radius: 0 0 8px 8px;
+}
+.km-tools button:disabled {
+  color: #6d635d;
+  cursor: default;
+}
+.km-full {
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  font: 500 12.5px var(--sans);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .km-tools button:not(:disabled):hover,
+  .km-full:hover {
+    background: #2a2422;
+  }
+}
+.km-tools button:focus-visible,
+.km-full:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.km-hint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 14px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(20, 17, 16, 0.9);
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.15s;
+}
+.hinted .km-hint {
+  opacity: 1;
 }
 .km-lb {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1)));
   font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
@@ -1325,18 +1443,20 @@
   color: var(--accent);
   cursor: pointer;
 }
-/* The list: as tall as the map beside it, whatever its shape */
+/* The list: under the map in columns, so the map gets the card's whole width. Beside it on the full screen. */
 .km-side {
+  --cols: 3;
   display: flex;
   flex-direction: column;
-  contain: size;
-  min-height: 279px;
+  min-width: 0;
 }
 .km-cols {
   display: flex;
   justify-content: space-between;
+  width: calc((100% - (var(--cols) - 1) * 24px) / var(--cols));
   margin: 0;
   padding: 0 6px 4px 56px;
+  box-sizing: border-box;
   font-size: 11px;
   color: var(--muted);
 }
@@ -1352,6 +1472,11 @@
 }
 .km-list {
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  align-content: start;
+  column-gap: 24px;
+  max-height: 273px; /* six rows and a half: it shows that it goes on */
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -1368,10 +1493,10 @@
   align-items: center;
   border-radius: 8px;
 }
-.km-list li + li::before {
+.km-list li::before {
   content: "";
   position: absolute;
-  inset: 0 6px auto;
+  inset: auto 6px -1px;
   height: 1px;
   background: #241f1d;
 }
@@ -1439,20 +1564,34 @@
   font-size: 13px;
   color: var(--muted);
 }
+@media (max-width: 1100px) {
+  .km-side {
+    --cols: 2;
+  }
+}
 @media (max-width: 720px) {
   .km {
     --one: 1; /* one column: see open() in kill-map.js */
-    grid-template-columns: minmax(0, 1fr);
   }
   .km-key {
     margin-left: 0 !important;
   }
   .km-side {
-    contain: none;
-    min-height: 0;
+    --cols: 1;
   }
-  .km-list {
-    max-height: 279px; /* six rows and a half, so the map stays on screen and the list shows it goes on */
+  .km-map {
+    aspect-ratio: var(--rs);
+  }
+  .km:not(.full) .km-tools {
+    display: none; /* they'd cover the map: two fingers do it here, and the full screen has the buttons */
+  }
+  .km-full {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  .km-full span {
+    display: none;
   }
   .km-cols {
     padding-left: 46px;
@@ -1467,6 +1606,78 @@
   .km-row {
     grid-template-columns: 38px 28px minmax(0, 1fr) auto;
     padding-left: 0;
+  }
+}
+/* The whole screen: the map as big as it gets, the list beside it (under it on a phone) */
+.km.full {
+  position: fixed;
+  inset: 0;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 316px;
+  gap: 10px 20px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(8px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+.km.full::backdrop {
+  background: var(--bg);
+}
+html:has(.km.full) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.full .km-l {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.full .km-map {
+  flex: 1;
+  aspect-ratio: auto;
+  max-height: none;
+  min-height: 0;
+}
+.full .km-in {
+  touch-action: none;
+}
+.full .km-strip {
+  flex: none;
+}
+.full .km-side {
+  --cols: 1;
+  min-height: 0;
+}
+.full .km-list {
+  max-height: none;
+}
+@media (max-width: 720px) {
+  .km.full {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  }
+  .full .km-list {
+    max-height: 26dvh;
+  }
+}
+/* A phone on its side: the map needs the height */
+@media (max-height: 480px) and (min-width: 561px) {
+  .km.full {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 236px;
+    gap: 6px 12px;
+  }
+  .full .km-note,
+  .full .km-key {
+    display: none;
+  }
+  .full .km-strip {
+    margin-top: 8px;
+    height: 44px;
+  }
+  .full .km-by {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
