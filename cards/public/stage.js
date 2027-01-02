@@ -177,7 +177,11 @@ export class Stage {
   // A card from the collection, close up: with its list next to it, or above the words that go with it
   beside() {
     const h = this.px[1];
-    if (this.wide && (this.look?.card.tier === "legendary" || h <= 480)) return this.close(0.8, -0.16 * this.vw, 0);
+    if (h <= 480 && this.wide) return this.close(0.8, -0.19 * this.vw, 0);
+    if (this.wide && this.look?.card.tier === "legendary") {
+      // (never as wide as where its numbers begin)
+      return this.close(Math.min(0.8, (0.42 * this.vw * H) / W / this.vh), -0.16 * this.vw, 0);
+    }
     const top = this.wide ? 22 : 70, // (the buttons)
       free = h - top - (this.ui.low?.() || 0.24 * h) - 16;
     return this.close(Math.min(0.8, free / h), 0, ((h / 2 - top - free / 2) * this.vh) / h);
@@ -1622,14 +1626,39 @@ export class Stage {
   // ---- one card close up
   async inspect(card, from) {
     this.clear();
-    const c = this.makeCard(card, true);
-    this.cards = [c];
     this.set("inspect");
-    this.look = c;
-    this.since = this.now;
-    this.aim = { ...this.beside(), s: 1, ry: this.calm ? 0 : Math.PI * 2 };
+    const c = this.stand(card);
     Object.assign(c.at, this.lying(from));
     this.home = { ...c.at };
+    await this.bring(c, { ry: this.calm ? 0 : Math.PI * 2 }, 0.62);
+  }
+  // The next or the last one in its place: the card turns on its edge, and comes round as the other
+  async step(card, from, way) {
+    const old = this.look,
+      busy = this.cards.length > 1; // (pressed again before the last one was round)
+    for (const o of this.cards) if (o !== old) this.drop(o);
+    this.cards = [old];
+    old.follow = 0;
+    if (old.card.clip) this.roll(old, false);
+    const c = this.stand(card);
+    this.cards = [old, c];
+    Object.assign(c.at, old.at, { ry: (way * Math.PI) / 2, s: 1 });
+    this.home = this.lying(from);
+    c.g.visible = false;
+    if (!this.calm && !busy) await this.to(old, { ry: (-way * Math.PI) / 2 }, 0.11, E.in);
+    if (old.gone) return;
+    this.drop(old);
+    this.cards = [c];
+    c.g.visible = true;
+    await this.bring(c, { ry: 0 }, 0.34);
+  }
+  // A card made ready to be looked at, as it is printed
+  stand(card) {
+    const c = this.makeCard(card, true);
+    this.cards = [c];
+    this.look = c;
+    this.since = this.now;
+    this.aim = { ...this.beside(), s: 1, ry: 0 };
     Cards.act(c.toon, card);
     if (card.skip) c.toon.sc.t = card.skip;
     c.mute = true;
@@ -1637,12 +1666,18 @@ export class Stage {
     this.paint(c);
     c.toon.release("r");
     c.mute = false;
+    return c;
+  }
+  async bring(c, more, dur) {
+    const card = c.card;
     this.sound("flip");
-    await this.to(c, this.aim, this.calm ? 0.01 : 0.62, E.out);
+    await this.to(c, Object.assign(this.aim, more), this.calm ? 0.01 : dur, E.out);
+    if (this.look !== c) return;
     c.at.ry = 0;
     c.follow = 1;
     if (card.tier !== "common") this.sweep(c);
-    if (card.clip && !this.calm) this.wait(0.7).then(() => !c.gone && c.roll === undefined && this.roll(c, true));
+    if (card.clip && !this.calm)
+      this.wait(0.7).then(() => this.look === c && c.roll === undefined && this.roll(c, true));
   }
   lying(r) {
     const px = this.vh / this.px[1];
@@ -1659,6 +1694,9 @@ export class Stage {
     if (!c) return;
     if (r?.width) this.home = this.lying(r);
     this.look = null;
+    for (const o of this.cards) if (o !== c) this.drop(o); // (closed while the next one was coming round)
+    this.cards = [c];
+    c.g.visible = true;
     c.follow = 0;
     c.live = false;
     if (c.card.clip) this.roll(c, false);
@@ -1739,12 +1777,18 @@ export class Stage {
     this.ui.wake?.();
   }
   lift(e) {
-    const tap = this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) < 8;
+    const from = this.down,
+      tap = from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 8;
     this.down = null;
     if (this.drag) {
       this.drag = null;
       if (tap || this.pack?.p > 0.5) this.finish();
       return;
+    }
+    if (from && !tap && this.state === "inspect" && e.pointerType === "touch") {
+      // a swipe over the open card: the next one
+      const x = e.clientX - from.x;
+      if (Math.abs(x) > 48 && Math.abs(x) > 1.5 * Math.abs(e.clientY - from.y)) this.ui.swipe?.(x < 0 ? 1 : -1);
     }
     if (!tap || e.target !== this.el) return;
     const n = this.ndc(e);

@@ -42,6 +42,9 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
 The trading cards (`cards/`) belong to itsjjun.com's look, not to this one: near-black `#0c0b0a`, Inter for everything, a green
 panel with hills for the first screen only (signed in, the cards are the picture). Green `#5fcf8f` is for the logo, the open tab,
 links and focus, never for a rarity. Twitch purple is the loud button signed out, the pack's own coral the one that opens a pack.
+Signed out, the whole set is there to look at: 23 cards open, seven Epics and Legendaries only as shapes, and every picture of
+the set (fan, link preview) uses open ones. In a collection the number found is the biggest thing. The arrows on an open card
+never move from one card to the next, so they can be pressed again and again.
 
 ## Which skill for what
 

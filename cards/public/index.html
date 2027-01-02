@@ -92,6 +92,25 @@
         letter-spacing: -0.035em;
         overflow-wrap: anywhere;
       }
+      .cards-head .found {
+        color: #b3a99d;
+        font: 500 20px/1 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .cards-head .found b {
+        margin-right: 4px;
+        font: 800 76px/1 var(--sans);
+        letter-spacing: -0.05em;
+        color: var(--text);
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       .cards-head .sub {
         margin: 0;
         overflow-wrap: anywhere;
@@ -641,7 +660,8 @@
         display: flex;
         gap: 8px;
       }
-      .top button {
+      .top button,
+      .turn {
         display: grid;
         place-items: center;
         width: 44px;
@@ -653,12 +673,41 @@
         color: var(--text);
         cursor: pointer;
       }
-      .top button:hover {
+      .top button:hover,
+      .turn:hover {
         border-color: #7a7164;
       }
       .top svg {
         width: 20px;
         height: 20px;
+      }
+      /* The next card: on either side of an open one, always in the same place */
+      .turn {
+        position: absolute;
+        z-index: 3;
+        top: calc(50% - 22px);
+        --out: min(50vw - 12px, max(16vw + 28.6vh + 72px, 7vw + min(400px, 36vw) + 72px));
+      }
+      .turn[hidden] {
+        display: none;
+      }
+      .turn:active {
+        transform: scale(0.94);
+      }
+      #prev {
+        left: calc(50% - var(--out));
+      }
+      #next {
+        right: calc(50% - var(--out));
+      }
+      .turn svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       .foot {
         position: absolute;
@@ -914,6 +963,47 @@
       .tall .info .loud {
         margin-top: 12px;
       }
+      /* Upright: an arrow in each corner, and between them the sound of the clip, or the one line there is */
+      .tall .turn {
+        --out: min(50vw - 16px, 310px);
+        top: auto;
+        bottom: max(20px, env(safe-area-inset-bottom));
+      }
+      .tall.many .info {
+        bottom: max(20px, env(safe-area-inset-bottom));
+        padding-bottom: 58px;
+      }
+      .tall.many .info .loud {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        margin: 0;
+        translate: -50%;
+      }
+      .tall.many.slim .info:not(.reels) {
+        width: min(500px, 100vw - 144px);
+        margin-inline: auto;
+        min-height: 44px;
+        padding: 0;
+      }
+      @media (max-width: 374px) {
+        #stage.tall.many .info .loud {
+          gap: 8px;
+          padding: 0 10px 0 8px;
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 339px) {
+        #stage.tall.many .info .loud {
+          gap: 6px;
+          padding: 0 7px;
+          font-size: 13px;
+        }
+        #stage.tall.many .info .loud svg {
+          width: 16px;
+          height: 16px;
+        }
+      }
       @media (max-height: 420px) {
         .info {
           left: 60%;
@@ -959,11 +1049,6 @@
         #pimg {
           height: 190px;
           filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
-        }
-      }
-      @media (min-width: 641px) {
-        .grid.some .sixth {
-          display: none;
         }
       }
       @media (max-width: 1140px) {
@@ -1159,6 +1244,14 @@
           border-radius: 8px;
           background: rgb(12 10 9 / 0.8);
         }
+        /* (the card's middle is at 31% here) */
+        .turn#prev {
+          left: calc(31% - 28.6vh - 54px);
+        }
+        .turn#next {
+          left: calc(31% + 28.6vh + 10px);
+          right: auto;
+        }
         .slim .info {
           left: 60%;
           top: 50%;
@@ -1193,6 +1286,9 @@
         .slim .info {
           left: 57%;
           width: 40vw;
+        }
+        #stage.many .info {
+          left: max(57%, 31% + 28.6vh + 62px); /* (clear of the arrow) */
         }
         .info dl {
           grid-template-columns: repeat(3, auto 1fr);
@@ -1338,7 +1434,7 @@
                 d="M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z"
               />
               <path fill="#0c0b0a" d="M13.9 4.4L7 13.2H11.2L9.9 19.6L17 10.6H12.6Z" /></svg
-            >Set 1: Heroes of the Storm<small>30 cards</small>
+            >Set 1: Heroes of the Storm<small>23 of 30 shown</small>
           </h2>
           <div class="tools" id="tools" hidden>
             <div class="seg" id="seg" role="group" aria-label="Which cards to show">
@@ -1396,7 +1492,7 @@
     <div id="stage" role="dialog" aria-modal="true" aria-label="Cards" tabindex="-1" inert>
       <canvas></canvas>
       <div id="tags"></div>
-      <div class="info" id="info" hidden></div>
+      <div class="info" id="info" aria-live="polite" hidden></div>
       <div class="hint" id="hint" hidden></div>
       <div class="top">
         <button id="snd" type="button" aria-label="Sound" aria-pressed="true"></button
@@ -1406,6 +1502,11 @@
           </svg>
         </button>
       </div>
+      <button class="turn" id="prev" type="button" aria-label="Card before" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.500 3.500L6 10l6.500 6.500" /></svg></button
+      ><button class="turn" id="next" type="button" aria-label="Next card" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.500 3.500L14 10l-6.500 6.500" /></svg>
+      </button>
       <div class="foot" id="foot"></div>
     </div>
 

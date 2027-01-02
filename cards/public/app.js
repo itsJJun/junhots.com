@@ -7,8 +7,9 @@ const $ = (id) => document.getElementById(id),
   esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]),
   byId = (id) => CARDS.find((c) => c.id === id),
   ORDER = ["legendary", "epic", "rare", "common"],
-  SAMPLE = ["murky", "lucio", "stitches", "diablo", "junillidan"], // shown to visitors, and in the sample pack
-  SIXTH = "jaina", // fills the second row on phones, where three stand side by side
+  SAMPLE = ["murky", "lucio", "stitches", "diablo", "junillidan"], // the sample pack
+  // What everyone sees without signing in: all but these seven, which stay a surprise
+  secret = (c) => ["epic", "legendary"].includes(c.tier) && !SAMPLE.includes(c.id),
   CLIENT_ID = "vp2cgz42aa82fo3lf9xyv7kzdm278w", // the overlay's own Twitch app (public)
   TWITCH =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>',
@@ -130,12 +131,13 @@ addEventListener("visibilitychange", refresh);
 setInterval(() => view === "mine" && !me.waiting && checks++ < 15 && refresh(), 60_000);
 
 // ---- the page ----
-// The cards behind the pack for someone who isn't signed in: id, how far to the side, how far turned
+// The cards behind the pack for someone who isn't signed in, all of them open further down: id, how far to the side,
+// how far turned
 const FAN = [
-  ["auriel", -112, -25],
-  ["deathwing", 112, 25],
-  ["micdrop", -62, -12],
-  ["tableflip", 62, 12],
+  ["lucio", -112, -25],
+  ["anubarak", 112, 25],
+  ["diablo", -62, -12],
+  ["junillidan", 62, 12],
 ];
 function side() {
   const box = $("packs"),
@@ -178,9 +180,9 @@ const reel = (c) =>
     ? '<i class="reel"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1v10l8-5z" fill="currentColor"/></svg><span>Clip</span></i>'
     : "";
 const card = (c, pop, badge = true) =>
-  have[c.id] || view === "out"
+  have[c.id] || (view === "out" && !secret(c))
     ? `<button class="card have${pop?.has(c.id) ? " pop" : ""}" type="button" data-id="${c.id}" aria-label="${c.name}, ${TIERS[c.tier].name}${c.clip ? ", plays a clip" : ""}"><span class="in"><picture>${c.moment ? `<source media="(max-width: 640px)" srcset="/img/${c.id}-s.webp">` : ""}<img src="/img/${c.id}.webp" alt="" loading="lazy" width="372" height="520"></picture></span>${reel(c)}${badge && fresh.has(c.id) ? '<b class="new">New</b>' : have[c.id] > 1 ? `<b>×${have[c.id]}</b>` : ""}</button>`
-    : `<div class="card no" role="img" aria-label="Card ${c.n}, not found yet"><span class="in"><img src="/img/${c.id}-no.webp" alt="" loading="lazy" width="372" height="520">${reel(c)}</span></div>`;
+    : `<div class="card no" role="img" aria-label="Card ${c.n}, ${view === "out" ? "kept a surprise" : "not found yet"}"><span class="in"><img src="/img/${c.id}-no.webp" alt="" loading="lazy" width="372" height="520">${reel(c)}</span></div>`;
 
 // What the last packs brought, first and together, until it was looked at
 function news(pop) {
@@ -200,13 +202,14 @@ function draw(pop) {
         ? "The cards didn't load"
         : "No cards here"
       : "Trading cards";
-  $("sub").textContent =
-    view === "gone"
-      ? me.lost
-        ? "Check the connection and load again."
-        : `Nobody named ${me.login} has opened a pack yet.`
-      : own
-        ? `${CARDS.filter((c) => have[c.id]).length} of ${CARDS.length} found`
+  $("sub").classList.toggle("found", own);
+  if (own) $("sub").innerHTML = `<b>${CARDS.filter((c) => have[c.id]).length}</b> of ${CARDS.length} found`;
+  else
+    $("sub").textContent =
+      view === "gone"
+        ? me.lost
+          ? "Check the connection and load again."
+          : `Nobody named ${me.login} has opened a pack yet.`
         : "Get packs with channel points on Jun's stream and open them here. 30 cartoon heroes to find.";
   side();
   $("count").hidden = $("tools").hidden = !own;
@@ -231,21 +234,19 @@ function draw(pop) {
   $("list").innerHTML =
     view === "gone"
       ? ""
-      : view === "out"
-        ? `<div class="grid some">${SAMPLE.map((id) => card(byId(id))).join("")}${card(byId(SIXTH)).replace('class="', 'class="sixth ')}</div>`
-        : news(pop) +
-            [...ORDER]
-              .sort((a, b) => none(a) - none(b))
-              .map((t) => {
-                const show = of(t)
+      : news(pop) +
+          (own ? [...ORDER].sort((a, b) => none(a) - none(b)) : [...ORDER].reverse())
+            .map((t) => {
+              const closed = (c) => (own ? !have[c.id] : secret(c)),
+                show = of(t)
                   .filter(fits)
-                  .sort((a, b) => !have[a.id] - !have[b.id] || a.n - b.n);
-                return show.length
-                  ? `<section class="tier"><h3>${mark(t)}${TIERS[t].name}</h3><div class="grid ${t}">${show.map((c) => card(c, null, filter !== "all")).join("")}</div></section>`
-                  : "";
-              })
-              .join("") ||
-          `<p class="nothing">${{ no: "Nothing is missing. The whole set is found.", two: "No doubles yet." }[filter] || "No cards yet. They show up here once a pack is opened."}</p>`;
+                  .sort((a, b) => closed(a) - closed(b) || a.n - b.n);
+              return show.length
+                ? `<section class="tier"><h3>${mark(t)}${TIERS[t].name}</h3><div class="grid ${t}">${show.map((c) => card(c, null, filter !== "all")).join("")}</div></section>`
+                : "";
+            })
+            .join("") ||
+        `<p class="nothing">${{ no: "Nothing is missing. The whole set is found.", two: "No doubles yet." }[filter] || "No cards yet. They show up here once a pack is opened."}</p>`;
   account();
 }
 function account(sure) {
@@ -376,7 +377,7 @@ async function begin(asSample = false) {
   $("tags").innerHTML = "";
   $("said").textContent = "";
   foot("");
-  $("info").hidden = true;
+  $("info").hidden = $("prev").hidden = $("next").hidden = true;
   if (flat) {
     // No 3D on this device: the cards go straight into the collection
     if (!asSample) return add("This device can't show the 3D opening, so the cards went straight in. ");
@@ -533,9 +534,12 @@ const ui = {
     ending = `${tap()} to ${back ? "put it back" : "continue"}`;
     foot(ending, stage.focus?.want ? [loud()] : []);
   },
+  swipe(way) {
+    step(way);
+  },
   clip(c, yes) {
     if (stage.state === "focus" && yes) foot($("foot").textContent && ending, [loud()]);
-    if (stage.state !== "inspect") return;
+    if (stage.state !== "inspect" || stage.look !== c) return;
     $("how").textContent = about(c.card, yes);
     $("info").querySelector(".loud").style.visibility = "";
   },
@@ -626,7 +630,7 @@ async function close() {
   if (stage?.state === "inspect") {
     const id = stage.look?.card.id,
       e = document.querySelector(".card.away");
-    $("info").hidden = true;
+    $("info").hidden = $("prev").hidden = $("next").hidden = true;
     e?.scrollIntoView({ block: "nearest" }); // (only moves when the phone was turned in the meantime)
     await stage.putBack(e?.getBoundingClientRect());
     e?.classList.remove("away");
@@ -661,27 +665,53 @@ async function look(el) {
   $("tags").innerHTML = "";
   foot("");
   const from = el.getBoundingClientRect(),
-    n = have[c.id] || 0;
+    all = [...$("list").querySelectorAll(".have")],
+    news = all.filter((e) => e.closest(".some")),
+    rest = all.filter((e) => !e.closest(".some"));
+  // (the new ones lie on the page twice: from up there the arrows go through them, and then through the others)
+  row = news.includes(el) ? [...news, ...rest.filter((e) => !news.some((o) => o.dataset.id === e.dataset.id))] : rest;
   pack = null;
   show();
+  $("info").hidden = false;
+  $("prev").hidden = $("next").hidden = row.length < 2;
+  $("stage").classList.toggle("many", row.length > 1);
+  words(el);
+  stage.inspect(c, from);
+}
+let row = []; // the cards the arrows go through, as they lie on the page
+// The next card (1) or the one before (-1), without going back to the page
+function step(way) {
+  if (stage?.state !== "inspect" || !stage.look || row.length < 2) return;
+  const i = row.findIndex((e) => e.classList.contains("away")),
+    el = row[(i + way + row.length) % row.length];
+  row[i]?.classList.remove("away");
+  el.scrollIntoView({ block: "nearest", behavior: "instant" }); // (the page follows, so it goes back into its own place)
+  const from = el.getBoundingClientRect();
+  words(el);
+  stage.step(byId(el.dataset.id), from, way);
+}
+// What is said about the card that is open
+function words(el) {
+  const c = byId(el.dataset.id),
+    n = have[c.id] || 0,
+    i = $("info");
   el.classList.add("away");
   if (fresh.delete(c.id)) {
     const b = document.querySelector(`[data-id="${c.id}"] .new`);
     if (n > 1) Object.assign(b, { className: "", textContent: `×${n}` });
     else b?.remove();
   }
-  const i = $("info");
-  i.hidden = false;
   i.style.setProperty("--c", TIERS[c.tier].edge);
   const list = c.tier === "legendary", // (the others have their numbers on the card)
+    name = `<span class="sr">${c.name}. ${c.line}</span>`, // (drawn on the card, so a screen reader needs it here)
     facts = `No.\u00a0${c.n}\u00a0of\u00a0${CARDS.length}${n ? `, ${n} ${n > 1 ? "copies" : "copy"}` : ""}`;
   $("stage").classList.toggle("slim", !list);
+  i.classList.toggle("reels", !!c.clip);
   i.innerHTML = list
-    ? `<h3>${mark(c.tier)}${TIERS[c.tier].name}</h3><dl>${STATS.map((s, k) => `<dt>${s}</dt><i style="--w:${c.stats[k] * 10}%"></i><dd>${c.stats[k]}</dd>`).join("")}</dl><p><b>${TIERS[c.tier].name}. </b>${facts}. <span id="how">${about(c)}</span></p>`
-    : `<p><strong>${mark(c.tier)}${TIERS[c.tier].name}</strong> ${facts}<br><span id="how">${about(c)}</span></p>`;
+    ? `${name}<h3>${mark(c.tier)}${TIERS[c.tier].name}</h3><dl>${STATS.map((s, k) => `<dt>${s}</dt><i style="--w:${c.stats[k] * 10}%"></i><dd>${c.stats[k]}</dd>`).join("")}</dl><p><b>${TIERS[c.tier].name}. </b>${facts}. <span id="how">${about(c)}</span></p>`
+    : `${name}<p><strong>${mark(c.tier)}${TIERS[c.tier].name}</strong> ${facts}<br><span id="how">${about(c)}</span></p>`;
   // (its place is kept from the start, so nothing jumps when the clip begins)
   if (c.clip) i.append(Object.assign(button(...loud()), { style: "visibility: hidden" }));
-  stage.inspect(c, from);
 }
 
 // ---- buttons, keys and the mouse ----
@@ -706,10 +736,14 @@ $("snd").onclick = () => {
   for (const b of document.querySelectorAll("#stage .loud")) b.innerHTML = loud()[0];
 };
 $("shut").onclick = close;
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
 $("pimg").onclick = () => (view === "out" ? begin(true) : begin());
 addEventListener("keydown", (e) => {
   if (!on()) return;
   if (e.key === "Escape") return e.repeat || close();
+  const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (way && !e.altKey && !e.ctrlKey && !e.metaKey) return e.repeat || step(way); // (Alt and an arrow is "back")
   if (e.key !== "Enter" && e.key !== " ") return;
   if (e.repeat) return e.preventDefault();
   if (e.target.closest("button")) return;

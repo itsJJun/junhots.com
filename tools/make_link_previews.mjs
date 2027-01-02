@@ -139,10 +139,10 @@ const CARDS = path.join(SITE, "..", "cards", "public");
 function cardsPage() {
   const at = (p) => pathToFileURL(path.join(CARDS, p)).href;
   const fan = [
-    ["auriel", -103, -25],
-    ["deathwing", 103, 25],
-    ["micdrop", -57, -12],
-    ["tableflip", 57, 12],
+    ["lucio", -103, -25],
+    ["anubarak", 103, 25],
+    ["diablo", -57, -12],
+    ["junillidan", 57, 12],
   ].map(
     ([c, x, a]) => `<img class="c" src="${at(`img/${c}.webp`)}" style="transform:translateX(${x}px) rotate(${a}deg)">`,
   );

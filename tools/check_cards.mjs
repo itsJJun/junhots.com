@@ -419,7 +419,8 @@ try {
   page.on("pageerror", (e) => wrong.push(e.message));
   await page.goto(`${SITE}/`);
   for (const c of CARDS.filter((c) => c.clip)) {
-    if (!(await page.$(`[data-id="${c.id}"]`))) continue; // (signed out, the page shows five of the cards)
+    await page.waitForSelector("#list .have");
+    if (!(await page.$(`[data-id="${c.id}"]`))) continue; // (kept a surprise for someone who isn't signed in)
     await page.click(`[data-id="${c.id}"]`);
     const plays = await page
       .waitForFunction(() => window.stage?.look?.show === 1, null, { timeout: 40000 })
@@ -463,6 +464,103 @@ try {
     await page.waitForFunction(() => !document.querySelector("#stage.on"));
     await page.reload();
   }
+  await page.waitForSelector("#list .have");
+  // The whole set is there to look at without signing in, all but seven
+  const open = await page.$$eval("#list .have", (all) => all.map((e) => e.dataset.id)),
+    shut = CARDS.filter((c) => !open.includes(c.id));
+  check(
+    open.length === 23 && shut.every((c) => ["epic", "legendary"].includes(c.tier)) && shut.length === 7,
+    `signed out: 23 cards to look at, 7 as shapes (${open.length}, ${shut.length})`,
+  );
+  const list = await page.innerHTML("#list");
+  check(!shut.some((c) => list.includes(`>${c.name}`) || list.includes(`"${c.name}`)), "a shape doesn't say who it is");
+  const behind = await page.$$eval("#fan .back", (all) => all.map((e) => e.src.match(/(\w+)\.webp/)[1]));
+  check(behind.length === 4 && behind.every((id) => open.includes(id)), "the cards behind the pack are all ones shown");
+
+  // The arrows on an open card: through all that are open, over the ones that aren't, and round again
+  const here = () => page.evaluate(() => window.stage.look?.card.id),
+    turned = () => page.waitForFunction(() => window.stage.cards?.length === 1 && window.stage.look?.follow === 1);
+  await page.click(`[data-id="${open[0]}"]`);
+  await turned();
+  const went = [];
+  for (const _ of open) {
+    went.push(await here());
+    await page.click("#next");
+    await turned();
+  }
+  check(`${went}` === `${open}` && (await here()) === open[0], "the arrows go through every open card, and round");
+  await page.keyboard.press("ArrowLeft");
+  await turned();
+  check((await here()) === open.at(-1), "the arrow keys do the same");
+  const touch = await page.context().newCDPSession(page),
+    finger = (type, x) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: x === undefined ? [] : [{ x, y: 400 }] });
+  await finger("touchStart", 280);
+  for (const x of [240, 190, 130]) await finger("touchMove", x);
+  await finger("touchEnd");
+  await turned();
+  check((await here()) === open[0], "a swipe to the left brings the next card");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowRight");
+  await turned();
+  check((await here()) === open[5], "pressed fast, no press gets lost");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("#stage.on"));
+  check(
+    await page.evaluate((id) => !document.querySelector(".away") && document.activeElement.dataset.id === id, open[6]),
+    "closed in the middle of a turn, the card goes back to its own place",
+  );
+  // (one with its numbers on the card, one with a clip and a list next to it)
+  for (const id of ["murky", "junillidan"]) {
+    await page.click(`[data-id="${id}"]`);
+    await turned();
+    for (const [width, height] of [
+      [320, 480],
+      [360, 640],
+      [390, 844],
+      [568, 320],
+      [667, 375],
+      [844, 390],
+      [768, 1024],
+      [1024, 768],
+      [1200, 1000],
+      [1440, 900],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      const hit = await page.evaluate(() => {
+        const { stage } = window,
+          at = stage.look.at,
+          k = (stage.px[1] / stage.vh) * (stage.D / (stage.D - at.z)),
+          x = stage.px[0] / 2 + at.x * k,
+          y = stage.px[1] / 2 - at.y * k,
+          box = (e) => e?.getBoundingClientRect(),
+          all = {
+            card: { left: x - 0.5 * k, right: x + 0.5 * k, top: y - 0.7 * k, bottom: y + 0.7 * k },
+            sound: box(document.querySelector("#info .loud")),
+            words: box(document.querySelector("#how").parentNode),
+            close: box(document.getElementById("shut")),
+          },
+          bad = [];
+        for (const id of ["prev", "next"]) {
+          const a = box(document.getElementById(id));
+          if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) bad.push(`${id} off the screen`);
+          for (const [name, b] of Object.entries(all))
+            if (b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+              bad.push(`${id} on ${name}`);
+        }
+        return bad;
+      });
+      check(
+        !hit.length,
+        `${id}: the arrows lie clear at ${width}x${height}${hit.length ? ` (${hit.join(", ")})` : ""}`,
+      );
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#stage.on"));
+  }
   // 2027-01: a card looked at while the last one was still turning left the pack with no button to go on
   await page.click("#sample");
   const state = (...names) => page.waitForFunction((n) => n.includes(window.stage?.state), names, { timeout: 40000 });
@@ -486,6 +584,20 @@ try {
   await page.waitForFunction(() => !window.stage.focus);
   await page.waitForTimeout(300);
   check((await page.evaluate(() => window.stage.state)) === "done", "looking at a card early doesn't get a pack stuck");
+  // Someone's collection: how many were found is the big number, and the arrows only know the ones found
+  await page.goto(`${SITE}/?u=undead`);
+  await page.waitForSelector("#count:not([hidden])");
+  const has = await page.$$eval("#list .have", (all) => all.map((e) => e.dataset.id)),
+    said = await page.textContent("#sub"),
+    [big, title] = await page.evaluate(() =>
+      ["#sub b", "#title"].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)),
+    );
+  check(said === `${has.length} of 30 found` && big > 1.5 * title, `a collection says "${said}", the number biggest`);
+  await page.click(`[data-id="${has.at(-1)}"]`);
+  await turned();
+  await page.click("#next");
+  await turned();
+  check((await here()) === has[0] && has.length < 30, "the arrows pass over the cards that aren't found");
   check(!wrong.length, `no errors on the page${wrong.length ? `: ${wrong[0]}` : ""}`);
   await browser.close();
 } catch (e) {
