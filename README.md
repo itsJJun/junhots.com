@@ -13,6 +13,8 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
   (`saved`, `src/build-saved.js`), so the page can say whether it was saved before or after the hero's last patch.
   `node tools/check_builds_extras.mjs http://localhost:8765` checks that and the Best/Worst maps row.
 - **Recent games**: the overlay sends each ranked game after it ends (`/api/games`).
+  Games sent from January 2027 on also say where every hero died (`k` in the timeline, `hkm: 1` on the game), for the Map
+  under a game card. Older games get it when Jun presses "Import old replays" again.
 - **Schedule**: Jun's Twitch schedule, plus days off from the editor on `/schedule/`.
 - **Patch notes**: read from Blizzard's news feed every few hours (`src/patch-notes.js`).
 
@@ -27,7 +29,7 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Make your own tier list | `tierlist-maker/` |
 | Builds (all heroes, and the build maker with `?make`) | `builds/` |
 | Draft helper | `draft/` (edge math in `edge.js`, the same model as the overlay's match banner) |
-| Match history | `games/` (+ `games.js`, `games.css`) |
+| Match history | `games/` (+ `games.js`, `games.css`; the Map under a game: `kill-map.js`, drawings in `data/kill-maps/`) |
 | Your match history (`/games/?v=you`) | `games/` with `my-games.js`: a visitor picks their HotS folder and their replays are read in their own browser (`replay/`), kept in that browser only (IndexedDB). Nothing is uploaded |
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
@@ -65,6 +67,9 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
 
 ## After a HotS patch or a new hero
 - `python tools/update_builds_data.py` rebuilds `public/data/heroes/*.json`, the talent icons and `public/replay/hero-ids.json`.
+- A new or changed battleground: play about four games there, then `python tools/make_kill_maps.py "<Accounts folder>" "<map>"`
+  draws it for the Map under a game card. `node tools/check_kill_map.mjs` checks the drawings; with a site address it also
+  opens a made-up game's Map in a browser.
 - If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
   `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus

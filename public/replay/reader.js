@@ -349,6 +349,8 @@ const WANTED = new Set([
   "NNet.Replay.Tracker.SStatGameEvent",
   "NNet.Replay.Tracker.SScoreResultEvent",
   "NNet.Replay.Tracker.SHeroBannedEvent",
+  "NNet.Replay.Tracker.SUnitBornEvent",
+  "NNet.Replay.Tracker.SUnitDiedEvent",
 ]);
 function* trackerEvents(bytes, P) {
   const d = new Versioned(bytes, P);
@@ -408,6 +410,80 @@ export const OLDEST_BUILD = 85027;
 const readable = (mpq, P) =>
   new Versioned(mpq.userData, P).instance(P.replay_header_typeid).m_version.m_baseBuild >= OLDEST_BUILD;
 
+// ---------- the timeline (the same as the overlay's tierlist.replay_timeline) ----------
+const BUILDINGS = { TownTownHallL2: "fort", TownTownHallL3: "keep", KingsCore: "core" };
+// What each kind of event adds to T. Numbers in m_fixedData are times 4096.
+const TIMELINE = {
+  GatesOpen: (T, e) => (T.gates ??= e._loop),
+  LevelUp(T, e) {
+    const n = kv(e.m_intData);
+    (T.lv[n.PlayerID] ||= []).push([n.Level, e._loop]);
+  },
+  PeriodicXPBreakdown(T, e) {
+    const f = kv(e.m_fixedData),
+      minute = Math.round(f.GameTime / 4096 / 60);
+    const total = ["MinionXP", "CreepXP", "StructureXP", "HeroXP", "TrickleXP"].reduce((a, k) => a + (f[k] || 0), 0);
+    (T.xp[minute] ||= {})[kv(e.m_intData).Team] = Math.round(total / 4096);
+  },
+  PlayerDeath(T, e) {
+    const ints = (e.m_intData || []).map((x) => [text(x.m_key), x.m_value]),
+      f = kv(e.m_fixedData);
+    const where = f.PositionX != null && f.PositionY != null ? [f.PositionX, f.PositionY] : [];
+    T.deaths.push([
+      e._loop,
+      ints.find(([k]) => k === "PlayerID")?.[1],
+      ints.filter(([k]) => k === "KillingPlayer").map(([, v]) => v),
+      where.map((v) => Math.round(v / 409.6) / 10),
+    ]);
+  },
+  JungleCampCapture(T, e) {
+    const camp = String(kv(e.m_stringData).CampType || "")
+      .split(" ")[0]
+      .toLowerCase();
+    T.camps.push([e._loop, Math.round(kv(e.m_fixedData).TeamID / 4096), camp.replace(/[^a-z]/g, "").slice(0, 12)]);
+  },
+};
+// hero(pid), team(pid): 1 or 2; mine: my team; loops: the whole game's length
+function timelineOf(T, { hero, team, mine, loops, end }) {
+  const gates = T.gates ?? 610,
+    since = (loop) => Math.max(0, Math.round((loop - gates) / 16)),
+    side = (t) => (t === mine ? "a" : "e"),
+    first = { a: {}, e: {} };
+  for (const [pid, rows] of Object.entries(T.lv))
+    for (const [level, loop] of rows) {
+      const s = first[side(team(+pid))];
+      s[level] = Math.min(s[level] ?? Infinity, loop);
+    }
+  const levels = (s) =>
+    Object.keys(first[s])
+      .sort((a, b) => a - b)
+      .map((l) => since(first[s][l]));
+  const played = since(loops);
+  return {
+    xp: Object.keys(T.xp)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .filter((m) => m >= 1 && T.xp[m][1] != null && T.xp[m][2] != null)
+      .map((m) => [T.xp[m][mine], T.xp[m][3 - mine]]),
+    lv: { a: levels("a"), e: levels("e") },
+    k: T.deaths
+      .filter(([, pid]) => hero(pid))
+      .map(([loop, pid, by, where]) => [
+        since(loop),
+        hero(pid),
+        side(team(pid)),
+        by.map(hero).filter(Boolean).slice(0, 5),
+        ...where,
+      ]),
+    // Buildings belong to computer players 11 (team 1) and 12 (team 2)
+    s: T.lost.filter(([, , o]) => o === 11 || o === 12).map(([loop, kind, o]) => [since(loop), kind, side(o - 10)]),
+    c: T.camps.filter(([, t]) => t === 1 || t === 2).map(([loop, t, kind]) => [since(loop), side(t), kind]),
+    end: played,
+    tm: mine,
+    go: Math.round(end + 1.9 - (0.98404 * (loops - gates)) / 16),
+  };
+}
+
 // One game, or { skip: reason }. opts.toon = the visitor's account id, opts.heroIds = { "Wizard": "liming" },
 // opts.mapName(internalName, title) -> the site's map name.
 export function readReplay(bytes, P, opts = {}) {
@@ -439,6 +515,7 @@ export function readReplay(bytes, P, opts = {}) {
     scores = {},
     bans = { 1: [], 2: [] };
   let mapInternal = "";
+  const T = { gates: null, xp: {}, lv: {}, deaths: [], camps: [], lost: [], born: new Map() }; // for the timeline
   for (const e of trackerEvents(mpq.read("replay.tracker.events"), P)) {
     if (e._event === "NNet.Replay.Tracker.SHeroBannedEvent") {
       const hero = text(e.m_hero);
@@ -449,12 +526,20 @@ export function readReplay(bytes, P, opts = {}) {
         const s = kv(e.m_stringData),
           n = kv(e.m_intData);
         byPid[n.PlayerID] = { ...byPid[n.PlayerID], toon: s.ToonHandle };
+      } else if (name in TIMELINE) {
+        TIMELINE[name](T, e);
       } else if (name === "EndOfGameTalentChoices") {
         const s = kv(e.m_stringData),
           n = kv(e.m_intData);
         mapInternal = s.Map || mapInternal;
         byPid[n.PlayerID] = { ...byPid[n.PlayerID], hero: String(s.Hero || "").replace(/^Hero/, ""), level: n.Level };
       }
+    } else if (e._event === "NNet.Replay.Tracker.SUnitBornEvent") {
+      const kind = BUILDINGS[text(e.m_unitTypeName)];
+      if (kind) T.born.set(e.m_unitTagIndex + "/" + e.m_unitTagRecycle, [kind, e.m_controlPlayerId]);
+    } else if (e._event === "NNet.Replay.Tracker.SUnitDiedEvent") {
+      const unit = T.born.get(e.m_unitTagIndex + "/" + e.m_unitTagRecycle);
+      if (unit) T.lost.push([e._loop, ...unit]);
     } else if (e._event === "NNet.Replay.Tracker.SScoreResultEvent") {
       for (const inst of e.m_instanceList)
         scores[text(inst.m_name)] = inst.m_values.map((x) => (x && x[0] ? x[0].m_value : 0));
@@ -523,6 +608,19 @@ export function readReplay(bytes, P, opts = {}) {
   if (heroes.every(Boolean) && new Set(heroes).size === heroes.length && players.every((p) => p.line)) {
     game.pl = Object.fromEntries(players.map((p) => [p.hero, p.line]));
     if (game.ally.length === 5 && game.enemy.length === 5) game.hp = 1;
+  }
+  const byNumber = Object.fromEntries(players.map((p) => [p.pid, p]));
+  const tl = timelineOf(T, {
+    hero: (pid) => byNumber[pid]?.hero,
+    team: (pid) => (byNumber[pid]?.team ?? -1) + 1,
+    mine: me.team + 1,
+    loops: header.m_elapsedGameLoops,
+    end,
+  });
+  if (tl.xp.length || tl.k.length) {
+    game.tl = tl;
+    game.htl = 1;
+    if (tl.k.some((k) => k.length > 4)) game.hkm = 1;
   }
   return game;
 }

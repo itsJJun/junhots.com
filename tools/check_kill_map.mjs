@@ -1,0 +1,279 @@
+// Checks the Map under a game card (public/kill-map.js): where every hero died in a game.
+//   node tools/check_kill_map.mjs                         -> checks the drawings and that the server keeps the places
+//   node tools/check_kill_map.mjs http://localhost:8765   -> also opens made-up games' Maps there (python3 -m http.server
+//                                                            8765 -d public), on a computer and a phone. Needs Playwright.
+// Prints each check and ends with "All good" or a list of what failed.
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire, registerHooks } from "node:module";
+
+const fails = [];
+const check = (ok, what) => {
+  console.log(`${ok ? "ok  " : "FAIL"}  ${what}`);
+  if (!ok) fails.push(what);
+};
+const PUBLIC = new URL("../public/", import.meta.url);
+
+// ---- the drawings ----
+{
+  const files = readdirSync(new URL("data/kill-maps/", PUBLIC)).map((f) => f.replace(/\.json$/, ""));
+  const listed = readFileSync(new URL("games.js", PUBLIC), "utf8")
+    .match(/KILL_MAPS = new Set\(\s*"([^"]+)"/)[1]
+    .split(" ");
+  check(
+    files.sort().join() === listed.sort().join(),
+    "KILL_MAPS in games.js names exactly the maps that have a drawing",
+  );
+  const bad = files.filter((f) => {
+    const m = JSON.parse(readFileSync(new URL(`data/kill-maps/${f}.json`, PUBLIC), "utf8"));
+    const inside = ([x, y]) => x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1;
+    const cores = m.buildings.filter((b) => b[0] === "core").map((b) => b[1]);
+    return !(
+      m.outline && m.ground && m.lanes && cores.sort().join() === "1,2" &&
+      m.buildings.every((b) => inside(b.slice(2))) && m.camps.every(inside) && m.objective.every(inside)
+    ); // prettier-ignore
+  });
+  check(!bad.length, `every drawing has ground, lanes, two cores, and nothing outside its edges ${bad}`);
+}
+
+// ---- made-up games ----
+const ALLY = ["jaina", "muradin", "valla", "uther", "lostvikings"],
+  ENEMY = ["zagara", "illidan", "diablo", "murky", "rehgar"];
+const line = (k, d, a) => ({ k, d, a, hd: 1000, siege: 1000, heal: 0, taken: 1000, xp: 1000, t: "1111111" });
+const game = (n, map, k, more = {}) => ({
+  id: `${1798850000 - n * 14400}-jaina`,
+  hero: "jaina",
+  map,
+  result: "win",
+  at: (1798850000 - n * 14400 + 1200) * 1000,
+  len: 1200,
+  ally: ALLY,
+  enemy: ENEMY,
+  lvl: [20, 18],
+  me: line(1, 1, 1),
+  pl: Object.fromEntries([...ALLY, ...ENEMY].map((h) => [h, h === "jaina" ? line(1, 1, 1) : line(0, 1, 0)])),
+  tl: { xp: [[1, 1]], lv: { a: [0], e: [0] }, k, s: [], c: [], end: 1160, tm: 1, go: 1798850040 - n * 14400, ...more },
+});
+const SPOT = [100, 110];
+const GAMES = [
+  game(0, "Sky Temple", [
+    [60, "zagara", "e", ["jaina", "valla"], ...SPOT],
+    [75, "illidan", "e", ["jaina"], ...SPOT],
+    [300, "jaina", "a", ["illidan", "diablo"], 150.4, 60],
+    [301, "uther", "a", ["illidan"], 151, 61],
+  ]),
+  game(1, "Sky Temple", [[60, "zagara", "e", ["jaina"]]]), // sent before games said where
+  game(2, "Warhead Junction", [[60, "zagara", "e", ["jaina"], ...SPOT]]), // no drawing of this map
+  // Everyone in one spot, most of them the Vikings
+  game(3, "Haunted Mines", Array.from({ length: 60 }, (_, i) => [i * 19, i % 2 ? "lostvikings" : "murky", i % 2 ? "a" : "e", ["jaina"], 120, 60])),
+  game(4, "Cursed Hollow", [[60, "zagara", "e", ["valla"], ...SPOT]]), // jaina did nothing
+]; // prettier-ignore
+
+// ---- the server keeps the places ----
+let stored;
+{
+  registerHooks({
+    resolve: (name, about, next) =>
+      name.startsWith("cloudflare:")
+        ? { url: "data:text/javascript,export class DurableObject{}", shortCircuit: true }
+        : next(name, about),
+  });
+  const { timingSafeEqual } = await import("node:crypto");
+  crypto.subtle.timingSafeEqual ||= (a, b) => timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  const worker = (await import("../src/worker.js")).default;
+  const kv = new Map();
+  const env = {
+    ADMIN_PASSWORD: "x",
+    BUILDS: {
+      get: async (k) => kv.get(k) ?? null,
+      put: async (k, v) => void kv.set(k, v),
+      delete: async (k) => void kv.delete(k),
+    },
+  };
+  const ask = async (path, games) =>
+    (
+      await worker.fetch(
+        new Request("https://junhots.com/api/games" + path, {
+          method: games ? "POST" : "GET",
+          headers: { authorization: "Bearer x" },
+          body: games && JSON.stringify({ games }),
+        }),
+        env,
+        { waitUntil() {} },
+      )
+    ).json();
+  const old = structuredClone(GAMES[0]);
+  old.id = "1798850033-jaina"; // sent live by an older overlay, a moment later than the replay says
+  old.tl.k = old.tl.k.map((k) => k.slice(0, 4));
+  delete old.tl.go;
+  await ask("", [old]);
+  check(!(await ask("")).games[0].hkm, "a game without places has no Map");
+  const broken = game(5, "Sky Temple", [[60, "zagara", "e", ["jaina"], "1<b>", 5], [61, "zagara", "e", [], -4, 1e9], [62, "zagara", "e", [], null, null]], { go: "soon", tm: 9 }); // prettier-ignore
+  await ask("", [...GAMES, broken]);
+  const { games } = await ask("");
+  check(games.length === 6, `importing the same game again keeps one copy (${games.length} of 6)`);
+  check(games[0].hkm === 1, "the copy that says where wins over the one that doesn't");
+  stored = { games, lines: {} };
+  for (const g of games) stored.lines[g.id] = await ask(`?players=${g.id}`);
+  check(
+    JSON.stringify(stored.lines[GAMES[0].id].tl) === JSON.stringify(GAMES[0].tl),
+    "places, team and start time come back as sent",
+  );
+  const back = structuredClone(GAMES[0]);
+  back.tl.k = back.tl.k.map((k) => k.slice(0, 4));
+  await ask("", [back]);
+  const after = await ask(`?players=${back.id}`);
+  check(
+    (await ask("")).games[0].hkm && after.tl.k[0].length === 6,
+    "an older overlay sending a game again keeps its Map",
+  );
+  const b = stored.lines[broken.id].tl;
+  check(b.k.every((k) => k.length === 4) && !b.go && !b.tm, "places that make no sense are left out, the deaths stay");
+}
+
+// ---- the page ----
+const site = process.argv[2]?.replace(/\/$/, "");
+if (site) {
+  let playwright;
+  try {
+    playwright = createRequire(import.meta.url)("playwright");
+  } catch {
+    playwright = createRequire("/opt/node22/lib/node_modules/")("playwright");
+  }
+  const browser = await playwright.chromium.launch();
+  const vods = { vods: [{ id: "123", start: (1798850000 - 600) * 1000, dur: 7200 }] };
+  await Promise.all(
+    [
+      ["computer", { viewport: { width: 1440, height: 900 } }],
+      ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+    ].map(async ([where, size]) => {
+      const page = await browser.newPage(size),
+        errors = [];
+      let sendVideos, sendDrawing;
+      const videos = new Promise((ok) => (sendVideos = ok)),
+        drawing = new Promise((ok) => (sendDrawing = ok));
+      await page.route("**/kill-maps/sky-temple.json", (r) => drawing.then(() => r.continue()));
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.route("**/api/**", (r) => {
+        const url = new URL(r.request().url()),
+          one = url.searchParams.get("players");
+        if (url.pathname === "/api/games")
+          return r.fulfill({ json: one ? stored.lines[one] : { games: stored.games } });
+        if (url.pathname === "/api/vods") return videos.then(() => r.fulfill({ json: vods }));
+        return r.fulfill({ status: 404, json: {} });
+      });
+      await page.goto(site + "/games/");
+      const open = async (i) => {
+        await page.locator("#list .row").nth(i).click();
+        return page.locator("#list .row").nth(i).locator("xpath=following-sibling::*[1]");
+      };
+      const say = (ok, what) => check(ok, `${where}: ${what}`);
+      const map = (card) => card.locator('button[data-v="km"]');
+
+      // Everything slow: the drawing and the list of videos come after someone has already clicked around
+      const a = await open(0);
+      await map(a).click();
+      await a.locator(".gc-sorry", { hasText: "Loading" }).waitFor();
+      await map(a).click();
+      say(await a.locator(".gc-sb").isHidden(), "a second click while it loads closes it");
+      await map(a).click();
+      await a.locator('.gc-p[data-h="uther"]').click();
+      sendDrawing();
+      await a.locator(".km-m").first().waitFor();
+      say((await a.locator(".km-m").count()) === 1, "a hero clicked while it loads is the one it shows");
+      say((await a.locator(".km-list a").count()) === 0, "no video links before the videos are known");
+      sendVideos();
+      await a.locator(".km-list a").first().waitFor();
+      say((await a.locator(".km-m").count()) === 1, "the videos coming in late add links and close nothing");
+      await a.locator('.gc-p[data-h="jaina"]').click();
+      say((await a.locator(".km-m").count()) === 3, "Jaina's two takedowns and her death, not Uther's");
+      say(/2\s+takedowns\s+1\s+death/.test(await a.locator(".km-n").innerText()), "the count is the scoreboard's");
+      const put = await a.locator(".km-map").evaluate((el) => {
+        const r = el.getBoundingClientRect(),
+          f = [...el.querySelectorAll(".km-m")].map((m) => m.getBoundingClientRect());
+        return { w: r.width, h: r.height, f: f.map((m) => [m.x + m.width / 2 - r.x, m.y + m.height / 2 - r.y]) };
+      });
+      const sky = JSON.parse(readFileSync(new URL("data/kill-maps/sky-temple.json", PUBLIC), "utf8"));
+      const px = ((150.4 - sky.x0) / (sky.x1 - sky.x0)) * put.w,
+        py = ((sky.y1 - 60) / (sky.y1 - sky.y0)) * put.h;
+      say(Math.hypot(put.f[2][0] - px, put.f[2][1] - py) < 1, "her face sits where she died");
+      say(
+        Math.hypot(put.f[0][0] - put.f[1][0], put.f[0][1] - put.f[1][1]) > 12,
+        "two deaths in one spot show side by side",
+      );
+      await a.locator(".km-m").nth(2).click();
+      // The strip: two deaths 15 seconds apart are 4 pixels apart on a phone
+      const opened = async (i) => {
+        await a.locator(".km-ts").scrollIntoViewIfNeeded();
+        const r = await a.locator(".km-ts i").nth(i).boundingBox();
+        await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+        return a.locator(".km-pop p").innerText();
+      };
+      say(
+        /Zagara\s+1:00/.test(await opened(0)) && /Illidan\s+1:15/.test(await opened(1)),
+        "the strip opens the mark it is clicked on, also close together",
+      );
+      await a.locator(".km-m").nth(2).click();
+      const link = a.locator(".km-pop a");
+      // 300 s of game clock after the gates, 8 s early: 640 + 295.2 - 8 = 927 s into the stream
+      say(
+        (await link.getAttribute("href")) === "https://www.twitch.tv/videos/123?t=0h15m27s",
+        "the video link is that moment",
+      );
+      const box = await a.locator(".km-pop").boundingBox();
+      say(box.x >= 0 && box.x + box.width <= size.viewport.width, "the moment's box stays on the screen");
+      await a.locator(".km-row").nth(0).click();
+      say(
+        (await a.locator(".km-pop").isVisible()) === (where === "computer"),
+        "from the list, a phone only lights the map",
+      );
+      await a.locator('[data-s="all"]').click();
+      say(
+        (await a.locator(".km-m").count()) === 4 && (await a.locator(".km-pop").isHidden()),
+        "Everyone shows all four",
+      );
+      await a.locator('.gc-p[data-h="uther"]').click();
+      await a.locator('[data-s="one"]', { hasText: "Uther" }).click();
+      say((await a.locator(".km-m").count()) === 1, "clicking Uther shows his");
+      await a.locator('button[data-v="tl"]').click();
+      await a.locator(".tl").waitFor();
+      say((await a.locator(".km").count()) === 0, "the Timeline replaces it");
+      await map(a).click();
+      await a.locator(".km").waitFor();
+      await map(a).click();
+      say(await a.locator(".gc-sb").isHidden(), "the button closes it again");
+
+      say((await map(await open(1)).count()) === 0, "a game sent before has no Map button");
+      say((await map(await open(2)).count()) === 0, "a map without a drawing has no Map button");
+      const mines = await open(3);
+      await map(mines).click();
+      await mines.locator(".km-m").first().waitFor();
+      say(
+        /every death shows here/.test(await mines.locator(".km-note").innerText()),
+        "Vikings and Murky: says why there are more",
+      );
+      const missed = await mines.evaluate(
+        (el) =>
+          [...el.querySelectorAll(".km-m")].filter((m) => {
+            const r = m.getBoundingClientRect(),
+              at = { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+            el.querySelector(".km-map").dispatchEvent(new MouseEvent("click", at));
+            const ok = m.classList.contains("on");
+            if (ok) el.querySelector(".km-list .on .km-row").click();
+            return !ok;
+          }).length,
+      );
+      say(!missed, `in a crowd, a tap opens the death it is on (${missed} missed)`);
+      const none = await open(4);
+      await map(none).click();
+      await none.locator(".km-none").waitFor();
+      say(true, "a hero with nothing says so");
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      say(wide <= 0, "the page doesn't scroll sideways");
+      say(!errors.length, `no errors ${errors}`);
+      await page.close();
+    }),
+  );
+  await browser.close();
+}
+console.log(fails.length ? `\n${fails.length} failed:\n- ${fails.join("\n- ")}` : "\nAll good");
+process.exit(fails.length ? 1 : 0);
