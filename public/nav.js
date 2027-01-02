@@ -173,7 +173,7 @@
     ["Stream schedule", "/schedule/", "Stream times, in your time zone"],
     ["Make a tier list", "/tierlist-maker/", "Rank every hero and share it"],
     ["Make a build", "/builds/?make", "Pick a hero, make a talent build"],
-    ["Trading cards", "/cards/", "Open packs, see the collection"],
+    ["Trading cards", "https://cards.itsjjun.com/", "Open packs, see the collection"],
     ["Overlay", "/overlay/", "The stream overlay"],
   ];
   const pageIc =
@@ -561,8 +561,6 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
       "/draft/": "Draft helper",
       "/games/": "Match history",
       "/patch-notes/": "Patch notes",
-      "/cards/": "Trading cards",
-      "/privacy/cards/": "Privacy: trading cards",
       "/overlay/": "Overlay",
       "/updates/": "Updates",
       "/schedule/": "Schedule",
@@ -994,9 +992,7 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
           : "builds";
     if (p.startsWith("/tierlist-maker")) return "maker";
     const s = p.split("/")[1];
-    return ["tierlist", "draft", "patch-notes", "schedule", "games", "overlay", "updates", "cards"].includes(s)
-      ? s
-      : "other";
+    return ["tierlist", "draft", "patch-notes", "schedule", "games", "overlay", "updates"].includes(s) ? s : "other";
   };
   const hit = (k, t = "") => {
     if (ok)

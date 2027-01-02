@@ -2,13 +2,6 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <style>
-      @media (prefers-reduced-motion: no-preference) {
-        @view-transition {
-          navigation: auto;
-        }
-      }
-    </style>
     <script>
       // Back from signing in on Twitch: take the sign-in out of the address before anything else can read it
       (() => {
@@ -17,50 +10,42 @@
           has = (k) => h.get(k) || q.get(k);
         if (!h.has("access_token") && !has("error")) return;
         window.SIGNIN = { token: h.get("access_token") || "", state: has("state") || "" };
-        history.replaceState(null, "", "/cards/");
+        history.replaceState(null, "", "/");
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Trading cards · JunHotS</title>
+    <title>jjCards: trading cards from the stream</title>
     <meta
       name="description"
       content="Open card packs from Jun's stream and keep the collection: 30 cartoon heroes, drawn for the channel."
     />
-    <meta property="og:title" content="Trading cards · JunHotS" />
+    <meta property="og:title" content="jjCards: trading cards from the stream" />
     <meta
       property="og:description"
       content="Open card packs from Jun's stream and keep the collection: 30 cartoon heroes, drawn for the channel."
     />
-    <meta property="og:url" content="https://junhots.com/cards/" />
-    <meta property="og:image" content="https://junhots.com/img/og/_cards.jpg" />
+    <meta property="og:url" content="https://cards.itsjjun.com/" />
+    <meta property="og:image" content="https://cards.itsjjun.com/img/link-preview.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="JunHotS" />
+    <meta property="og:site_name" content="jjCards" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="canonical" href="https://junhots.com/cards/" />
+    <link rel="canonical" href="https://cards.itsjjun.com/" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Add to Home Screen: opens like an app. No service worker on purpose, so pages are never stale. -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#12100f" />
-    <meta name="apple-mobile-web-app-title" content="JunHotS" />
+    <meta name="theme-color" content="#0c0b0a" />
+    <meta name="apple-mobile-web-app-title" content="jjCards" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/sora.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/jj-bar/jj-bar.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/jj-bar/jj-bar.css" />
     <script src="/jj-bar/jj-bar.js" defer></script>
     <link rel="stylesheet" href="/site.css" />
     <style>
-      @font-face {
-        font-family: "Rajdhani";
-        src: url("/fonts/rajdhani-700.woff2") format("woff2");
-        font-weight: 700;
-      }
       :root {
-        --ease: cubic-bezier(0.22, 1, 0.36, 1);
         --common: #f3e8d3;
         --rare: #3f9bff;
         --epic: #a45cff;
@@ -73,9 +58,6 @@
       html.still body {
         overflow-x: clip; /* or the shared top bar makes the page 16px wider than a phone */
         padding-right: var(--bar, 0px);
-      }
-      [hidden] {
-        display: none !important;
       }
 
       .cards-head {
@@ -90,14 +72,15 @@
       }
       .cards-head h1 {
         margin: 0 0 12px;
-        font: 600 clamp(28px, 4.5vw, 36px) / 1.1 var(--display);
-        letter-spacing: -0.03em;
+        font: 800 clamp(28px, 4.5vw, 38px) / 1.1 var(--sans);
+        letter-spacing: -0.035em;
         overflow-wrap: anywhere;
       }
       .cards-head .sub {
         margin: 0;
         overflow-wrap: anywhere;
         max-width: 56ch;
+        color: var(--muted);
       }
       .wait .packs,
       .wait #mine,
@@ -128,14 +111,14 @@
       .count b {
         display: block;
         margin-bottom: 2px;
-        font: 700 26px/1.1 var(--display);
+        font: 700 26px/1.1 var(--sans);
         letter-spacing: -0.03em;
         color: var(--text);
       }
       .count small {
-        font: 500 14px var(--mono);
+        font: 500 14px var(--sans);
         letter-spacing: 0;
-        color: #8a807a;
+        color: #9a9186;
       }
       .count i {
         display: block;
@@ -184,12 +167,17 @@
         justify-items: start;
       }
 
-      /* Signed out: the pack in front of four cards fanned out behind it, the buttons under the words */
+      /* Signed out: a green panel with hills like the ones on itsjjun.com, the pack in front of four cards fanned out
+         behind it, the buttons under the words */
       .hello {
         --s: 0.92; /* (the whole fan is 695px wide at 1) */
-        grid-template-columns: minmax(0, 1fr) 640px;
+        --far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1180 84' preserveAspectRatio='none'%3E%3Cpath fill='%231f5a3f' d='M0 20C162-10 342 36 576 30S990-18 1180 16V84H0Z'/%3E%3Cpath fill='%230f2a1d' d='M0 56C198 36 378 66 630 66S1008 38 1180 54V84H0Z'/%3E%3C/svg%3E");
+        grid-template-columns: minmax(0, 1fr) 600px;
         gap: 26px 32px;
-        padding-block: 34px 52px;
+        margin-bottom: 44px;
+        padding: 36px 48px 52px;
+        border-radius: 24px;
+        background: var(--far) 50% 100% / 100% 84px no-repeat #153d2b;
       }
       .hello > div:first-child {
         align-self: end;
@@ -197,12 +185,19 @@
       .hello h1 {
         margin-bottom: 16px;
         font-size: clamp(36px, 4.6vw, 60px);
-        letter-spacing: -0.045em;
       }
       .hello .sub {
         max-width: 36ch;
         font-size: 18px;
         line-height: 1.5;
+      }
+      .hello .sub,
+      .hello #side small {
+        color: #d5e6da;
+      }
+      .hello #side .plain {
+        border-color: rgb(255 255 255 / 0.16);
+        background: #0b1a12;
       }
       .hello .packs {
         display: contents;
@@ -249,7 +244,7 @@
         }
       }
       .packs strong {
-        font: 600 20px/1.25 var(--display);
+        font: 600 20px/1.25 var(--sans);
         letter-spacing: -0.02em;
       }
       .packs small {
@@ -277,7 +272,7 @@
           border-color 0.15s;
       }
       :is(main, #stage) .go {
-        background: var(--brand);
+        background: var(--pack);
         color: #1b0904;
       }
       :is(main, #stage) .tw {
@@ -285,7 +280,7 @@
         color: #fff;
       }
       :is(main, #stage) .plain {
-        border-color: #4a413c;
+        border-color: #4a443c;
         background: var(--surface);
         color: var(--text);
         font-weight: 500;
@@ -312,7 +307,7 @@
           background: #772ce8;
         }
         :is(main, #stage) .plain:hover {
-          border-color: #75675f;
+          border-color: #7a7164;
         }
         .packs.ready:has(.go:hover) #pimg,
         .packs.ready #pimg:hover {
@@ -320,13 +315,31 @@
         }
       }
 
+      .set {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 18px;
+        font: 700 20px/1.3 var(--sans);
+        letter-spacing: -0.02em;
+      }
+      .set svg {
+        flex: none;
+        width: 24px;
+        height: 24px;
+      }
+      .set small {
+        margin-left: auto;
+        font: 500 15px var(--sans);
+        letter-spacing: 0;
+        white-space: nowrap;
+        color: var(--muted);
+      }
       .tools {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 12px 20px;
-        padding-top: 20px;
-        border-top: 1px solid var(--line);
       }
       .tools p {
         margin: 0 0 0 auto;
@@ -378,16 +391,16 @@
       .tier {
         padding-top: 30px;
       }
-      .tier h2,
+      .tier h3,
       .inside h2 {
         display: flex;
         align-items: center;
         gap: 10px;
         margin: 0 0 16px;
-        font: 600 19px var(--display);
+        font: 700 19px var(--sans);
         letter-spacing: -0.02em;
       }
-      .tier h2 svg {
+      .tier h3 svg {
         flex: none;
         width: 18px;
         height: 18px;
@@ -475,12 +488,12 @@
         border: 3px solid #14121a;
         border-radius: 99px;
         background: #fffaf0;
-        font: 800 14px/24px var(--display);
+        font: 800 14px/24px var(--sans);
         text-align: center;
         color: #14121a;
       }
       .card b.new {
-        background: var(--brand);
+        background: var(--pack);
       }
       .card.no {
         opacity: 0.9;
@@ -496,7 +509,7 @@
         border: 3px solid #14121a;
         border-radius: 9px;
         background: #fffaf0;
-        font: 800 13px/22px var(--display);
+        font: 800 13px/22px var(--sans);
         letter-spacing: -0.01em;
         color: #14121a;
       }
@@ -554,7 +567,7 @@
         height: 13px;
       }
       .inside dd b {
-        font: 500 14px var(--mono);
+        font: 500 14px var(--sans);
       }
       .inside p,
       .account {
@@ -618,14 +631,14 @@
         width: 44px;
         height: 44px;
         padding: 0;
-        border: 1px solid #4a413c;
+        border: 1px solid #4a443c;
         border-radius: 10px;
         background: #1a1716;
         color: var(--text);
         cursor: pointer;
       }
       .top button:hover {
-        border-color: #75675f;
+        border-color: #7a7164;
       }
       .top svg {
         width: 20px;
@@ -649,7 +662,7 @@
       .foot p {
         flex-basis: 100%;
         margin: 0;
-        font: 600 18px var(--display);
+        font: 600 18px var(--sans);
         letter-spacing: -0.02em;
         text-align: center;
         pointer-events: none;
@@ -677,8 +690,8 @@
       .tag em {
         padding: 0 8px;
         border-radius: 99px;
-        background: var(--brand);
-        font: 800 12px/20px var(--display);
+        background: var(--pack);
+        font: 800 12px/20px var(--sans);
         letter-spacing: -0.01em;
         color: #14121a;
       }
@@ -724,7 +737,7 @@
         align-items: center;
         gap: 12px;
         margin: 0 0 26px;
-        font: 700 26px/1.2 var(--display);
+        font: 700 26px/1.2 var(--sans);
         letter-spacing: -0.03em;
       }
       .info h3 svg {
@@ -745,7 +758,7 @@
       }
       .info dd {
         margin: 0;
-        font: 800 24px/1 var(--display);
+        font: 800 24px/1 var(--sans);
         text-align: right;
       }
       .info i {
@@ -945,6 +958,8 @@
         .hello {
           --s: 0.56;
           grid-template-columns: minmax(0, 1fr) 390px;
+          padding: 24px 28px 62px;
+          background-size: 100% 56px;
         }
         .hello #side {
           min-height: 136px;
@@ -956,10 +971,13 @@
           grid-template-columns: minmax(0, 1fr);
         }
         .hello {
-          --s: min(0.7, (100vw - 24px) / 695px);
+          --s: min(0.7, (100vw - 72px) / 695px);
           grid-template-columns: minmax(0, 1fr);
           gap: 20px;
-          padding-block: 26px 36px;
+          margin-bottom: 36px;
+          padding: 26px 16px 74px;
+          border-radius: 20px;
+          background-size: 100% 58px;
         }
         .hello .fan {
           grid-area: 2 / 1;
@@ -975,7 +993,7 @@
         }
       }
       @media (max-width: 640px) {
-        .cards-head {
+        .cards-head:not(.hello) {
           padding-block: 26px 32px;
         }
         .count {
@@ -996,6 +1014,9 @@
         .packs .plain {
           padding: 0 12px;
           gap: 8px;
+        }
+        .set {
+          font-size: 18px;
         }
         .tools p {
           margin-left: 0;
@@ -1081,6 +1102,8 @@
           --s: 0.42;
           grid-template-columns: minmax(0, 1fr) 292px;
           gap: 10px 16px;
+          padding: 14px 22px 30px;
+          background-size: 100% 30px;
         }
         .hello h1 {
           font-size: 30px;
@@ -1171,16 +1194,10 @@
       }
       @media (max-width: 559px) and (max-height: 650px) {
         .hello {
-          --s: min(0.36, (100vw - 24px) / 695px); /* (low phones: the buttons stay on the first screen) */
-          gap: 12px;
-          padding-block: 18px 28px;
-        }
-      }
-      /* Low screens: no "Watch" line above the first screen while I'm live (the top bar and the Twitch button say it too),
-         it would push the sign-in button off */
-      @media (max-width: 559px) and (max-height: 670px), (max-height: 480px) {
-        body:has(.hello) .livebar {
-          display: none;
+          --s: min(0.33, (100vw - 72px) / 695px); /* (low phones: the buttons stay on the first screen) */
+          gap: 10px;
+          padding-block: 16px 42px;
+          background-size: 100% 34px;
         }
       }
       @media (max-height: 350px) and (min-width: 480px) {
@@ -1188,7 +1205,8 @@
           --s: 0.33;
           grid-template-columns: minmax(0, 1fr) 230px;
           gap: 8px 16px;
-          padding-block: 10px 12px;
+          padding: 8px 16px 22px;
+          background-size: 100% 20px;
         }
         .hello h1 {
           margin-bottom: 4px;
@@ -1233,32 +1251,25 @@
         }
       }
     </style>
-    <script src="/nav.js" defer></script>
   </head>
   <body>
-    <!-- Shared top bar on all of Jun's sites (public/jj-bar/): the same on every site, so don't restyle it here.
-         Only this site's own link (HotS) is marked current. -->
+    <!-- Shared top bar on all of Jun's sites (jj-bar/): the same on every site, so don't restyle it here.
+         The website project adds the Cards link, and it goes in here then, marked current. -->
     <!-- prettier-ignore -->
     <nav id="jjbar" aria-label="Jun's sites">
       <a class="jjb-home" href="https://itsjjun.com" aria-label="itsjjun.com, all of Jun's sites"><svg class="jjb-logo" viewBox="-62 -1630 3580 2060" aria-hidden="true"><g fill="var(--jjb-hub)"><path d="M115 -1118V42C115 117 82 153 -17 153H-59V418H12C287 418 464 323 464 48V-1118ZM623.3 -1118V42C623.3 117 590.3 153 491.3 153H449.3V418H520.3C795.3 418 972.3 323 972.3 48V-1118Z"/><path d="M290 -1598a181 181 0 1 1 0 362a181 181 0 1 1 0 -362Z"/><path d="M668 -1580L978 -1417L668 -1254Z" stroke-width="84" stroke-linejoin="round" stroke="var(--jjb-hub)"/></g><path fill="var(--jjb-ink)" d="M1519.6 14C1699.6 14 1809.6 -86 1869.6 -242L1874.6 0H2202.6V-1118H1853.6V-480C1853.6 -350 1776.6 -273 1662.6 -273C1548.6 -273 1480.6 -348 1480.6 -474V-1118H1131.6V-406C1131.6 -153 1284.6 14 1519.6 14ZM2709.9 -638C2709.9 -768 2786.9 -845 2900.9 -845C3014.9 -845 3082.9 -770 3082.9 -644V0H3431.9V-712C3431.9 -965 3278.9 -1132 3044.9 -1132C2863.9 -1132 2753.9 -1032 2694.9 -877L2688.9 -1118H2360.9V0H2709.9Z"/></svg></a>
       <div class="jjb-list">
         <a data-id="poe2" href="https://poe2.junhots.com"><svg viewBox="4.6 0 22.8 31.4" aria-hidden="true"><g transform="rotate(-12 16 5)" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round"><path d="M8.6 5A7.4 2.4 0 0 1 23.4 5"/><path d="M23.4 5A7.4 2.4 0 0 1 8.6 5"/></g><path fill="currentColor" fill-rule="evenodd" d="M5.8 20.6a10.2 10.2 0 1 0 20.4 0a10.2 10.2 0 1 0-20.4 0zM10.2 19.6h4.4v.8a2.2 2.2 0 0 1-4.4 0zM17.4 19.6h4.4v.8a2.2 2.2 0 0 1-4.4 0z"/></svg><b>PoE2</b></a>
         <a data-id="wow" href="https://wow.junhots.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 .6a11.4 11.4 0 1 0 0 22.8a11.4 11.4 0 1 0 0-22.8zM10.5 4.6h3l-.65 9.8h-1.7zM12 16.65a1.75 1.75 0 1 1 0 3.5a1.75 1.75 0 1 1 0-3.5z"/></svg><b>WoW</b></a>
-        <a data-id="hots" href="https://junhots.com" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z"/><path fill="var(--jjb-bg)" d="M13.9 4.4L7 13.2H11.2L9.9 19.6L17 10.6H12.6Z"/></svg><b>HotS</b></a>
+        <a data-id="hots" href="https://junhots.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z"/><path fill="var(--jjb-bg)" d="M13.9 4.4L7 13.2H11.2L9.9 19.6L17 10.6H12.6Z"/></svg><b>HotS</b></a>
       </div>
       <a class="jjb-twitch" href="https://www.twitch.tv/junhots_" aria-label="Twitch"><i></i><b>Twitch</b><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></a>
     </nav>
     <div class="wrap">
-      <nav>
-        <a class="logo" href="/">Jun<span>HotS</span></a>
-        <div class="tabs">
-          <a href="/">Home</a><a href="/tierlist/">Tier list</a><a href="/builds/">Builds</a><a href="/draft/">Draft</a
-          ><a href="/patch-notes/">Patch notes</a><a href="/tierlist-maker/">Make your own</a
-          ><a href="/cards/" aria-current="page">Cards</a><a href="/overlay/">Overlay</a>
-        </div>
-        <a class="nav-live" href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener"
-          ><span class="dot"></span>Twitch</a
-        >
+      <nav class="site" aria-label="jjCards">
+        <a class="logo" href="/"><img src="/logo.svg" alt="jjCards" width="120" height="36" /></a>
+        <a class="tab" href="/" aria-current="page">Collection</a><a class="tab" href="#inside">What's in a pack</a>
+        <a class="me" id="who" href="#account" hidden><i></i><span></span></a>
       </nav>
 
       <main class="wait" id="page">
@@ -1275,7 +1286,7 @@
             <div class="fan" id="fan">
               <img
                 id="pimg"
-                src="/img/cards/pack.webp"
+                src="/img/pack.webp"
                 alt="A coral foil pack with a sleepy purple character on it"
                 width="206"
                 height="320"
@@ -1293,6 +1304,18 @@
         </script>
 
         <div id="mine">
+          <h2 class="set" id="set">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#f26a4b"
+                stroke="#f26a4b"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+                d="M12 1.6L21 6.8V17.2L12 22.4L3 17.2V6.8Z"
+              />
+              <path fill="#0c0b0a" d="M13.9 4.4L7 13.2H11.2L9.9 19.6L17 10.6H12.6Z" /></svg
+            >Set 1: Heroes of the Storm<small>30 cards</small>
+          </h2>
           <div class="tools" id="tools" hidden>
             <div class="seg" id="seg" role="group" aria-label="Which cards to show">
               <button type="button" data-f="all" aria-pressed="true">All</button>
@@ -1333,19 +1356,16 @@
       </main>
 
       <footer>
-        <span data-edit="footer_left">© 2026 Jun · junhots.com</span>
-        <span class="social"
-          ><a href="/updates/">Updates</a
+        <span>© 2026 Jun</span>
+        <nav aria-label="More">
+          <a href="https://junhots.com">JunHotS</a
           ><a href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener">Twitch</a
           ><a href="https://www.youtube.com/@junhots" target="_blank" rel="noopener">YouTube</a
           ><a href="https://x.com/junhots_" target="_blank" rel="noopener">X</a
           ><a href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Discord</a
-          ><span class="sites"
-            ><a href="https://poe2.junhots.com">jjPoE2</a><a href="https://wow.junhots.com">jjWoW</a
-            ><a href="https://itsjjun.com">itsjjun.com</a></span
-          ></span
-        >
-        <span data-edit="footer_right">Not affiliated with Blizzard Entertainment</span>
+          ><a href="https://junhots.com/#feedback">Feedback</a><a href="/privacy/">Privacy</a>
+        </nav>
+        <span>Not affiliated with Blizzard Entertainment</span>
       </footer>
     </div>
 
@@ -1365,8 +1385,6 @@
       <div class="foot" id="foot"></div>
     </div>
 
-    <script src="/text.js"></script>
-    <script src="/site.js"></script>
-    <script type="module" src="/cards/app.js"></script>
+    <script type="module" src="/app.js"></script>
   </body>
 </html>

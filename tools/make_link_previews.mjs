@@ -1,5 +1,6 @@
 // Makes the pictures that show when someone posts a junhots.com link in Discord, X or Twitch chat
-// (1200x630 JPGs in public/img/og/): one per hero for the Builds pages, plus one per main page.
+// (1200x630 JPGs in public/img/og/): one per hero for the Builds pages, plus one per main page;
+// _cards makes the one for cards.itsjjun.com, cards/public/img/link-preview.jpg.
 // Run after new heroes or new hero art:
 //
 //     npm i -g playwright && npx playwright install chromium
@@ -102,7 +103,6 @@ const PAGES = [
     "previews/overlay-talents.webp",
     "overlay",
   ],
-  ["cards", "FROM THE STREAM", "Trading cards", "30 cartoon heroes, in packs from Jun's stream.", "cards", "cards"],
 ];
 // A tilted wall of hero portraits for pages without their own picture
 function mosaic() {
@@ -113,16 +113,6 @@ function mosaic() {
 .fade { position: absolute; inset: 0; background: linear-gradient(to right, #12100f 54%, rgba(11,12,15,.2) 70%, rgba(11,12,15,.5)); }
 </style><div class="wall">${pick.map((h) => `<img src="${file(`img/heroes/${h.id}.webp`)}">`).join("")}</div><div class="fade"></div><div class="glow"></div>`;
 }
-// Three cards, fanned out
-const fan = () => `<style>
-.fan img { position: absolute; top: 120px; left: 790px; width: 250px; border-radius: 14px; transform-origin: 50% 130%; filter: drop-shadow(0 18px 26px rgba(0,0,0,.5)); }
-</style><div class="fan">${[
-  ["stitches", -17],
-  ["diablo", 17],
-  ["junillidan", 0],
-]
-  .map(([c, a]) => `<img src="${file(`img/cards/${c}.webp`)}" style="transform:rotate(${a}deg)">`)
-  .join("")}</div>`;
 function mainPage([, kicker, title, sub, pic, slug]) {
   return `${BASE}
 <style>
@@ -133,7 +123,7 @@ h1 { font-size: 72px; }
 .txt { width: 600px; }
 </style>
 <div class="glow"></div>
-${pic === "cards" ? fan() : pic ? `<div class="shot"><img src="${file("img/" + pic)}"></div>` : mosaic()}
+${pic ? `<div class="shot"><img src="${file("img/" + pic)}"></div>` : mosaic()}
 <div class="txt">
   <div class="logo">Jun<span>HotS</span></div>
   <div class="kicker">${kicker}</div>
@@ -144,19 +134,48 @@ ${pic === "cards" ? fan() : pic ? `<div class="shot"><img src="${file("img/" + p
 <div class="edge"></div>`;
 }
 
+// cards.itsjjun.com has its own look (cards/public/site.css)
+const CARDS = path.join(SITE, "..", "cards", "public");
+function cardsPage() {
+  const at = (p) => pathToFileURL(path.join(CARDS, p)).href;
+  const fan = [
+    ["auriel", -112, -25],
+    ["deathwing", 112, 25],
+    ["micdrop", -62, -12],
+    ["tableflip", 62, 12],
+  ].map(
+    ([c, x, a]) => `<img class="c" src="${at(`img/${c}.webp`)}" style="transform:translateX(${x}px) rotate(${a}deg)">`,
+  );
+  return `<style>
+@font-face { font-family: Inter; src: url("${at("fonts/inter.woff2")}"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #153d2b; color: #f1ece2; font-family: Inter; }
+.hills { position: absolute; inset: auto 0 0; width: 100%; height: 130px; }
+.logo { position: absolute; left: 72px; top: 64px; height: 64px; }
+h1 { position: absolute; left: 72px; top: 214px; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -0.035em; }
+p { position: absolute; left: 72px; top: 410px; width: 420px; font-size: 30px; line-height: 1.35; color: #d5e6da; }
+.c { position: absolute; left: 750px; top: 142px; width: 196px; border-radius: 11px; box-shadow: 0 10px 22px #0006; transform-origin: 50% 130%; }
+.pack { position: absolute; left: 726px; top: 104px; height: 384px; filter: drop-shadow(0 18px 26px #0008); }
+</style>
+<svg class="hills" viewBox="0 0 1200 130" preserveAspectRatio="none"><path fill="#1f5a3f" d="M0 30C165 -10 348 54 586 46S1007 -20 1200 26V130H0Z"/><path fill="#0f2a1d" d="M0 84C200 56 385 98 640 98S1025 60 1200 82V130H0Z"/></svg>
+<img class="logo" src="${at("logo.svg")}"><h1>Trading<br>cards</h1><p>30 cartoon heroes, in packs from Jun's stream.</p>
+${fan.join("")}<img class="pack" src="${at("img/pack.webp")}">`;
+}
+
 mkdirSync(OUT, { recursive: true });
 const only = process.argv[2];
 const TMP = path.join(os.tmpdir(), "junhots-og.html");
 const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-async function shoot(html, name) {
+async function shoot(html, name, to = path.join(OUT, name + ".jpg")) {
   writeFileSync(TMP, `<!doctype html><meta charset="utf-8">${html}`);
   await page.goto(pathToFileURL(TMP).href, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(OUT, name + ".jpg"), type: "jpeg", quality: 82 });
+  await page.screenshot({ path: to, type: "jpeg", quality: 82 });
   console.log("made", name + ".jpg");
 }
 for (const h of heroes) if (!only || only === h.id) await shoot(heroPage(h), h.id);
 for (const p of PAGES) if (!only || only === "_" + p[0]) await shoot(mainPage(p), "_" + p[0]);
+if (!only || only === "_cards") await shoot(cardsPage(), "_cards", path.join(CARDS, "img", "link-preview.jpg"));
 await browser.close();
 rmSync(TMP, { force: true });

@@ -2,10 +2,12 @@
 # Data files are written by the Worker and tools, and vendor files are third-party, so leave them as they are.
 public/data/
 public/vendor/
+cards/public/vendor/
 *.json
 *.jsonc
 *.md
 # The shared top bar is the same file on all of Jun's sites: keep it byte for byte as delivered
 public/jj-bar/
+cards/public/jj-bar/
 # A copy from hots-overlay
-public/cards/toon.js
+cards/public/toon.js

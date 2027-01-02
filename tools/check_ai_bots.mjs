@@ -67,6 +67,10 @@ for (const bot of SEARCH_INDEXERS) {
 }
 check(/User-agent: \*\s*\nAllow: \//.test(robots), "robots.txt lets everyone else in");
 check(robots.includes("Sitemap: https://junhots.com/sitemap.xml"), "robots.txt still has the sitemap");
+check(
+  readFileSync(new URL("cards/public/robots.txt", root), "utf8").trim() === robots.replace(/Sitemap:.*/, "").trim(),
+  "cards.itsjjun.com asks the same of them",
+);
 
 // 3. Pages stay static: run_worker_first must never send every request through the Worker. That used up the free
 // plan's 100,000 Worker requests a day and took the site down with error 1027 on 2026-12-16.

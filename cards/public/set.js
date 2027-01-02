@@ -1,6 +1,6 @@
 // The card set: number, id, drawing, rarity, name, joke, numbers (Slam, Chill, Tilt) and scene.
 // The server reads this list too (src/cards-set.js). Never rename or remove an id: viewers own them.
-// clip: what the card's clip from the stream shows; the file is /img/cards/clips/<id>.mp4 (README: "Card clips")
+// clip: what the card's clip from the stream shows; the file is /clips/<id>.mp4 (README: "Card clips")
 // act: what he is caught doing (and does again when the card is tapped); at: the moment on the card
 const C = (n, id, hero, tier, name, line, stats, art, more = {}) => ({
   n,

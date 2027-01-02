@@ -1,16 +1,17 @@
-// Checks the trading cards server (src/cards.js) from a Twitch redemption to an opened pack, with a pretend Twitch.
+// Checks cards.itsjjun.com (cards/) and its server (src/cards.js) from a Twitch redemption to an opened pack, with a
+// pretend Twitch.
 //   npm i --prefix /tmp/wr wrangler && WRANGLER=/tmp/wr/node_modules/.bin/wrangler node tools/check_cards.mjs
-// Starts the real Worker on this computer with empty storage; nothing goes to junhots.com. Takes about 20 seconds.
-// --serve keeps it running afterwards (http://127.0.0.1:8787/cards/), to try the page by hand.
+// Starts both real Workers on this computer with empty storage; nothing goes to the live sites. Takes about a minute.
+// --serve keeps them running afterwards (http://127.0.0.1:8787), to try the page by hand.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
+import { createRequire, register } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { SET, ODDS, roll } from "../src/cards-set.js";
-import { CARDS } from "../public/cards/set.js";
+import { CARDS } from "../cards/public/set.js";
 
 const fails = [];
 const check = (ok, what) => {
@@ -18,12 +19,13 @@ const check = (ok, what) => {
   if (!ok) fails.push(what);
 };
 const PORT = 8787,
-  SITE = `http://127.0.0.1:${PORT}`,
+  SITE = `http://127.0.0.1:${PORT}`, // stands for cards.itsjjun.com
+  MAIN = `http://127.0.0.1:${PORT + 1}`, // stands for junhots.com
   PASSWORD = "test-password";
 
 // ---- clips from the stream ----
 {
-  const at = new URL("../public/img/cards/clips/", import.meta.url),
+  const at = new URL("../cards/public/clips/", import.meta.url),
     have = readdirSync(at).sort(),
     want = CARDS.filter((c) => c.clip).map((c) => `${c.id}.mp4`);
   check(have.join() === want.sort().join(), "every card with a clip has its file, and no file is left over");
@@ -68,7 +70,7 @@ const PORT = 8787,
 }
 {
   // The chances as written on the page
-  const page = readFileSync(new URL("../public/cards/index.html", import.meta.url), "utf8"),
+  const page = readFileSync(new URL("../cards/public/index.html", import.meta.url), "utf8"),
     says = (n) => page.includes(`data-odds>${Math.round(n * 1000) / 10}%<`);
   check(
     [
@@ -86,7 +88,7 @@ const PORT = 8787,
     "30 cards: 14 Common, 7 Rare, 5 Epic, 4 Legendary",
   );
   const gone = Object.keys(SET).filter(
-    (c) => !["", "-no"].every((x) => existsSync(new URL(`../public/img/cards/${c}${x}.webp`, import.meta.url))),
+    (c) => !["", "-no"].every((x) => existsSync(new URL(`../cards/public/img/${c}${x}.webp`, import.meta.url))),
   );
   check(!gone.length, `every card has its picture and its outline ${gone}`);
 }
@@ -106,42 +108,42 @@ const twitch = createServer((q, r) => {
 await new Promise((ok) => twitch.once("listening", ok));
 
 const store = mkdtempSync(join(tmpdir(), "cards-"));
-const dev = spawn(
-  process.env.WRANGLER || "wrangler",
-  // prettier-ignore
-  ["dev", "--local", "--port", PORT, "--persist-to", store, "--var", `ADMIN_PASSWORD:${PASSWORD}`, "--var", `TWITCH_ID_URL:http://127.0.0.1:${twitch.address().port}`],
-  {
+// The page's own Worker and the junhots Worker behind it, each at its own address like on the real sites
+let out = "";
+const run = (...args) => {
+  const dev = spawn(process.env.WRANGLER || "wrangler", ["dev", "--local", ...args], {
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
     env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false", NO_PROXY: "127.0.0.1,localhost" },
-  },
-);
-let out = "";
-dev.stdout.on("data", (d) => (out += d));
-dev.stderr.on("data", (d) => (out += d));
+  });
+  dev.stdout.on("data", (d) => (out += d));
+  dev.stderr.on("data", (d) => (out += d));
+  return dev;
+};
+const running = [];
 const stop = () => {
-  try {
-    process.kill(-dev.pid);
-  } catch {}
+  for (const dev of running)
+    try {
+      process.kill(-dev.pid);
+    } catch {}
   twitch.close();
 };
 process.on("exit", stop);
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(1));
-for (
-  let i = 0;
-  i < 120 &&
-  !(await fetch(SITE + "/api/cards/me").then(
-    (r) => r.ok,
-    () => false,
-  ));
-  i++
-) {
-  if (i === 119) (console.log(out), process.exit(1));
-  await new Promise((ok) => setTimeout(ok, 500));
-}
+const start = async (address, ...args) => {
+  running.push(run("--port", new URL(address).port, ...args));
+  for (let i = 0; !(await fetch(address + "/api/cards/me").catch(() => ({}))).ok; i++) {
+    if (i === 119) (console.log(out), process.exit(1));
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+};
+// prettier-ignore
+await start(MAIN, "--persist-to", store, "--var", `ADMIN_PASSWORD:${PASSWORD}`, "--var", `TWITCH_ID_URL:http://127.0.0.1:${twitch.address().port}`);
+await start(SITE, "-c", "cards/wrangler.jsonc", "--persist-to", store + "-page");
 
 const ask = async (path, { body, cookie, password, origin = SITE, raw } = {}) => {
-  const r = await fetch(SITE + "/api/cards/" + path, {
+  // (packs come from the overlay program, which only knows junhots.com)
+  const r = await fetch((path === "packs" ? MAIN : SITE) + "/api/cards/" + path, {
     method: body || raw !== undefined ? "POST" : "GET",
     headers: {
       ...(cookie && { cookie }),
@@ -164,6 +166,31 @@ const redeem = (...ids) =>
     origin: "",
     body: { packs: ids.map((id) => ({ id, user: "101", login: "undead", name: "Undead" })) },
   });
+
+// ---- two addresses ----
+const get = (address) =>
+  fetch(address, { redirect: "manual" }).then((r) => `${r.status} ${r.headers.get("location") || ""}`.trim());
+for (const path of ["/", "/privacy/", "/img/link-preview.jpg"])
+  check((await get(SITE + path)) === "200", `cards.itsjjun.com has ${path}`);
+for (const path of ["/tierlist/", "/builds/jaina", "/sitemap.xml", "/api/tierlist", "/api/backup", "/api/stats"])
+  check((await get(SITE + path)) === "404", `cards.itsjjun.com has no ${path}`);
+check(
+  (await get(MAIN + "/cards/?u=undead")) === "302 https://cards.itsjjun.com/?u=undead" &&
+    (await get(MAIN + "/cards")) === "302 https://cards.itsjjun.com/" &&
+    (await get(MAIN + "/privacy/cards/")) === "302 https://cards.itsjjun.com/privacy/",
+  "junhots.com/cards/ goes on to the new address, a viewer's name included",
+);
+check(
+  (await fetch(SITE + "/api/hit", {
+    method: "POST",
+    headers: { origin: SITE, "user-agent": "Mozilla/5.0" },
+    body: '{"k":"view","p":"cards"}',
+  }).then((r) => r.status)) === 204 &&
+    /"cards"/.test(
+      await fetch(MAIN + "/api/stats", { headers: { authorization: "Bearer " + PASSWORD } }).then((r) => r.text()),
+    ),
+  "its visits are counted on the stats page",
+);
 
 // ---- packs arrive ----
 check((await ask("packs", { body: { packs: [] } })).status === 401, "packs need the password");
@@ -221,12 +248,12 @@ check(
   (await ask("keep", { cookie: gary, body: { pack: first.id } })).status === 404,
   "nobody can open someone else's pack",
 );
-const both = await Promise.all([1, 2, 3].map(() => ask("keep", { cookie: undead, body: { pack: first.id } })));
+const thrice = await Promise.all([1, 2, 3].map(() => ask("keep", { cookie: undead, body: { pack: first.id } })));
 check(
-  both.every((b) => b.waiting === 1 && Object.values(b.cards).reduce((a, n) => a + n, 0) === 5),
+  thrice.every((b) => b.waiting === 1 && Object.values(b.cards).reduce((a, n) => a + n, 0) === 5),
   "opening the same pack three times at once gives its cards once",
 );
-r = both[0];
+r = thrice[0];
 check(r.next.id !== first.id, "the next pack is ready");
 check(
   (await ask("keep", { cookie: undead, body: { pack: "redeem-9999" } })).status === 404,
@@ -257,7 +284,7 @@ check((await ask("me", { cookie: undead })).opened === 2, "the old owner still h
 
 // ---- backup ----
 const admin = (path, body) =>
-  fetch(SITE + path, {
+  fetch(MAIN + path, {
     method: body ? "POST" : "GET",
     headers: { authorization: "Bearer " + PASSWORD },
     body: body && JSON.stringify(body),
@@ -265,7 +292,7 @@ const admin = (path, body) =>
 // When each copy was pulled, in which order and from which pack can't be worked out later, so every opened pack stays
 // with its cards: once by itself, then again after a backup was put back
 const history = async () => {
-  const { cards } = await fetch(SITE + "/api/backup?id=now", { headers: { authorization: "Bearer " + PASSWORD } }).then(
+  const { cards } = await fetch(MAIN + "/api/backup?id=now", { headers: { authorization: "Bearer " + PASSWORD } }).then(
     (x) => x.json(),
   );
   const opened = cards.packs
@@ -292,6 +319,14 @@ check(
 );
 const made = await admin("/api/backup", { action: "backup" });
 check(made.made.cards === 10, "the daily backup has the cards");
+await new Promise((ok) => setTimeout(ok, 1100));
+const second = await admin("/api/backup", { action: "backup" });
+check(second.made.id !== made.made.id, "two backups in the same minute are two backups");
+const file = await admin("/api/backup?id=" + made.made.id);
+check(
+  file.cards?.v === 1 && file.cards.packs.length === 4 && Array.isArray(file.feedback),
+  "a downloaded backup is one file with the cards in it",
+);
 
 // ---- leaving ----
 r = await ask("forget", { cookie: gary, body: {} });
@@ -301,11 +336,58 @@ check(
     (await ask("me", { cookie: gary })).signedIn === false,
   "a viewer can delete everything kept about them",
 );
-await admin("/api/backup", { action: "restore", id: made.made.id, parts: ["cards"] });
+r = await ask("forget", { cookie: undead, body: {} });
+const left = JSON.stringify((await admin("/api/backup?id=now")).cards);
+check(
+  r.signedIn === false && !/"101"|redeem-000[12]/.test(left),
+  "nothing is left then: no name, no cards, no opened packs",
+);
+await redeem("redeem-0001");
+r = await ask("login", { body: { token: token("undead") } });
+check(
+  r.waiting === 1 && r.opened === 0 && !Object.keys(r.cards).length,
+  "a pack that comes after that starts them again from zero",
+);
+const restore = () => admin("/api/backup", { action: "restore", id: made.made.id, parts: ["cards"] });
+const wrote = (await restore()).rows;
 check((await ask("of?u=225gary")).status === 200, "a backup brings the cards back");
 check(isDeepStrictEqual(await history(), was), "and when each of them was pulled");
-await ask("logout", { cookie: undead, body: {} });
-check((await ask("me", { cookie: undead })).signedIn === false, "signing out ends the session");
+// (Cloudflare's free plan counts written rows per day)
+check(wrote > 5 && (await restore()).rows === 0, "putting a backup back only writes what is different");
+check(
+  (await admin("/api/backup", { action: "restore", id: "2020-01-01", parts: ["cards"] })).error === "no such backup",
+  "a backup that isn't there changes nothing",
+);
+{
+  // The cards can't be saved: the rest still is, and the backup says what is missing
+  register(
+    "data:text/javascript," +
+      encodeURIComponent(
+        `export const resolve = (s, c, n) => s.startsWith("cloudflare:") ? { url: "data:text/javascript,export class DurableObject {}", shortCircuit: true } : n(s, c);`,
+      ),
+  );
+  const { makeBackup } = await import("../src/backup.js"),
+    kv = new Map([["builds", '{"jaina":[1,2]}']]);
+  const made = await makeBackup({
+    BUILDS: {
+      get: async (k) => kv.get(k) ?? null,
+      put: async (k, v) => kv.set(k, v),
+      list: async ({ prefix }) => ({
+        keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })),
+        list_complete: true,
+      }),
+    },
+    CARDS: { idFromName: () => 1, get: () => ({ save: () => Promise.reject(new Error("down")) }) },
+  });
+  check(
+    made.cards === -1 && made.builds === 2 && /jaina/.test(kv.get("backup:" + made.id)),
+    "trouble with the cards never stops the rest from being backed up",
+  );
+}
+const again = (await ask("login", { body: { token: token("undead") } })).set;
+check((await ask("me", { cookie: again })).opened === 2, "signing in again shows them");
+await ask("logout", { cookie: again, body: {} });
+check((await ask("me", { cookie: again })).signedIn === false, "signing out ends the session");
 
 // ---- the page on a phone (needs Playwright) ----
 // 2027-01: an open card made the page 16px wider than the phone, so the buttons fell off the screen (an overflow of the
@@ -316,7 +398,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const wrong = [];
   page.on("pageerror", (e) => wrong.push(e.message));
-  await page.goto(`${SITE}/cards/`);
+  await page.goto(`${SITE}/`);
   for (const c of CARDS.filter((c) => c.clip)) {
     if (!(await page.$(`[data-id="${c.id}"]`))) continue; // (signed out, the page shows five of the cards)
     await page.click(`[data-id="${c.id}"]`);
@@ -385,5 +467,5 @@ try {
 }
 
 console.log(fails.length ? `\n${fails.length} failed:\n- ${fails.join("\n- ")}` : "\nAll good");
-if (process.argv.includes("--serve")) console.log(`Running: ${SITE}/cards/`);
+if (process.argv.includes("--serve")) console.log(`Running: ${SITE}/`);
 else process.exit(fails.length ? 1 : 0);

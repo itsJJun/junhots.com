@@ -813,6 +813,5 @@ window.Cards = {
       document.fonts.load("800 40px Sora"),
       document.fonts.load("500 30px Geist"),
       document.fonts.load("700 30px Rajdhani"),
-      document.fonts.load("500 30px 'Geist Mono'"),
     ]),
 };

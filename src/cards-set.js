@@ -1,5 +1,5 @@
 // The trading cards the server knows: id -> rarity, from the page's own list
-import { CARDS } from "../public/cards/set.js";
+import { CARDS } from "../cards/public/set.js";
 export const SET = Object.fromEntries(CARDS.map((c) => [c.id, c.tier]));
 
 // What is in a pack: three Commons, a Common or Rare, and a last card that is Rare or better. The last card is

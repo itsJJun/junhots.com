@@ -1,6 +1,7 @@
-// Trading cards (/cards/): packs bought with Twitch channel points, and who owns which card.
+// Trading cards (cards.itsjjun.com, the folder cards/): packs bought with Twitch channel points, and who owns which card.
 // How a pack gets here: a viewer redeems "Card pack" on Twitch -> the overlay program on Jun's PC (card_packs.py)
-// sees it and sends it to POST /api/cards/packs -> the viewer signs in with Twitch on /cards/ and opens it.
+// sees it and sends it to POST /api/cards/packs -> the viewer signs in with Twitch on cards.itsjjun.com and opens it. That page's own
+// Worker (cards/worker.js) passes its questions on to this one.
 // A pack is never sold for money and a card is never worth any (Twitch's channel points rules, Blizzard's fan rules).
 //   GET  /api/cards/me      -> the signed-in viewer: cards, waiting packs and what the next pack holds
 //                              ({signedIn: false} for everyone else)
@@ -24,6 +25,12 @@ const CLIENT_ID = "vp2cgz42aa82fo3lf9xyv7kzdm278w"; // the overlay's Twitch app 
 const COOKIE = "cards";
 const STAY = 180 * 864e5; // signed in this long after the last visit
 const MAX_PACKS = 50; // per send
+// What goes into the backups: the columns that name a row (always the first ones), and how many there are
+const TABLES = {
+  users: { id: ["id"], width: 5 },
+  packs: { id: ["id"], width: 5 },
+  owned: { id: ["user", "card", "style"], width: 4 },
+};
 
 // A fair whole number from 0 to n-1
 function random(n) {
@@ -145,19 +152,51 @@ export class Cards extends DurableObject {
     });
   }
 
-  // For the daily backup (src/backup.js). Sessions stay out: nobody can sign in with a backup.
+  // ---- backups (src/backup.js) ----
+  // They are written and read in here, not in the Worker: a nightly run there gets a few milliseconds on Cloudflare's
+  // free plan, which the packs alone would use up one day. Packed (gzip), so many thousands of packs fit in KV.
+  // Sessions stay out: nobody can sign in with a backup.
   dump() {
     const all = (table) => [...this.sql.exec(`SELECT * FROM ${table}`).raw()];
-    return { v: 1, users: all("users"), packs: all("packs"), owned: all("owned") };
+    return JSON.stringify({ v: 1, ...Object.fromEntries(Object.keys(TABLES).map((t) => [t, all(t)])) });
   }
-  load(data) {
+  // Saves them under a KV key and says how many cards that are
+  async save(key) {
+    const text = this.dump(),
+      packed = new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")));
+    await this.env.BUILDS.put(key, await packed.arrayBuffer());
+    return { cards: this.one(`SELECT COALESCE(SUM(n), 0) AS n FROM owned`).n, size: text.length };
+  }
+  async saved(key) {
+    const packed = await this.env.BUILDS.get(key, "stream");
+    return packed && new Response(packed.pipeThrough(new DecompressionStream("gzip"))).text();
+  }
+  // Puts a saved state back. Only the rows that differ are written: Cloudflare's free plan counts those per day
+  async load(key) {
+    const text = await this.saved(key),
+      data = text && JSON.parse(text);
+    if (data?.v !== 1) return null;
+    let rows = 0;
     this.ctx.storage.transactionSync(() => {
-      for (const [table, width] of Object.entries({ users: 5, packs: 5, owned: 4 })) {
-        this.sql.exec(`DELETE FROM ${table}`);
-        const slots = Array(width).fill("?").join();
-        for (const row of data[table]) this.sql.exec(`INSERT INTO ${table} VALUES (${slots})`, ...row);
+      for (const [table, { id, width }] of Object.entries(TABLES)) {
+        const name = (row) => JSON.stringify(row.slice(0, id.length)),
+          now = new Map(
+            [...this.sql.exec(`SELECT * FROM ${table}`).raw()].map((row) => [name(row), JSON.stringify(row)]),
+          );
+        for (const row of data[table]) {
+          const was = now.get(name(row));
+          now.delete(name(row));
+          if (was === JSON.stringify(row)) continue;
+          this.sql.exec(`INSERT OR REPLACE INTO ${table} VALUES (${Array(width).fill("?").join()})`, ...row);
+          rows++;
+        }
+        for (const gone of now.keys()) {
+          this.sql.exec(`DELETE FROM ${table} WHERE ${id.map((c) => `${c} = ?`).join(" AND ")}`, ...JSON.parse(gone));
+          rows++;
+        }
       }
     });
+    return rows;
   }
 }
 

@@ -17,12 +17,13 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
   under a game card. Older games get it when Jun presses "Import old replays" again.
 - **Schedule**: Jun's Twitch schedule, plus days off from the editor on `/schedule/`.
 - **Trading cards**: a viewer redeems a card pack with channel points, the overlay program on Jun's PC sees it and sends it here
-  (`POST /api/cards/packs`), and the viewer signs in with Twitch on `/cards/` to open it. Who owns what is in its own small
+  (`POST /api/cards/packs`), and the viewer signs in with Twitch on **cards.itsjjun.com** to open it (`junhots.com/cards/` goes on to it). That address has its own folder and its own small
+  Worker, see "cards.itsjjun.com" below; everything is kept here. Who owns what is in its own small
   database (Durable Object `CARDS`, `src/cards.js`) and in the daily backups. Every opened pack stays there with its cards and the
   moment it was opened, so how each copy was pulled can still be worked out later; the page doesn't show it. What is in a pack is decided on the server
-  (`src/cards-set.js`). `node tools/check_cards.mjs` tests all of it with a pretend Twitch (needs `wrangler`; `--serve` leaves it running
+  (`src/cards-set.js`). `node tools/check_cards.mjs` tests all of it, both addresses included, with a pretend Twitch (needs `wrangler`; `--serve` leaves it running
   so the page can be tried by hand).
-  Card clips: a card with `clip: "what it shows"` in `public/cards/set.js` plays `public/img/cards/clips/<id>.mp4` in place of its
+  Card clips: a card with `clip: "what it shows"` in `cards/public/set.js` plays `cards/public/clips/<id>.mp4` in place of its
   drawing. Cut it from a VOD where the hero stays in the middle: 7 to 8 seconds, `crop=492:687:X:250,fps=30,scale=540:754` from
   1080p, h264 (crf 27) with sound, under 2 MB. People hear nothing until they turn the clip's sound on.
 - **Patch notes**: read from Blizzard's news feed every few hours (`src/patch-notes.js`).
@@ -42,12 +43,21 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Your match history (`/games/?v=you`) | `games/` with `my-games.js`: a visitor picks their HotS folder and their replays are read in their own browser (`replay/`), kept in that browser only (IndexedDB). Nothing is uploaded |
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
-| Trading cards | `cards/`: the page (`app.js`), the card list (`set.js`), how a card is drawn (`draw.js`, with the cartoon heroes in `toon.js`) and the 3D opening (`stage.js`). Flat pictures in `img/cards/` |
 | Overlay | `overlay/` |
 | Updates log | `updates/` (entries in `data/updates.json`, pictures in `img/updates/`). For viewers: only new features or new info get an entry, never look/design/polish changes |
 | Feedback inbox (Jun only) | `inbox/` |
 
 Shared by every page: `nav.js` (top bar, search, Feedback button), `site.css`, `site.js`, `map-picker.js/.css`.
+
+## cards.itsjjun.com (`cards/`)
+The trading cards are their own site in this repository, so they can grow past HotS and nothing else of junhots.com shows under
+that address. Cloudflare deploys it on every push as a second Worker, `jjcards` (Workers & Pages > jjcards, root directory `cards`).
+- `cards/public/`: the page (`app.js`), the card list (`set.js`), how a card is drawn (`draw.js`, with the cartoon heroes in
+  `toon.js`), the 3D opening (`stage.js`), its look (`site.css`), flat pictures in `img/`, and its own copies of the shared top bar,
+  the fonts and three.js.
+- `cards/worker.js` passes `/api/cards/*` and the visit counts on to the junhots Worker and nothing else.
+- Signing in needs `https://cards.itsjjun.com/` as an OAuth Redirect URL in the overlay's Twitch app.
+- The shared top bar changes: copy it to `cards/public/jj-bar/` too (`node tools/check_top_bar.mjs` says when they differ).
 
 ## On phones (Add to Home Screen)
 Visitors can add the site to a phone's home screen and it opens full screen like an app. `public/manifest.webmanifest`
@@ -87,7 +97,7 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
 - If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
   `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus
-  `_home`, `_tierlist`, `_builds`, `_maker`, `_overlay`, `_cards`; add `_cards` to make just that one). Needs Playwright.
+  `_home`, `_tierlist`, `_builds`, `_maker`, `_overlay`; add a name to make just that one; `_cards` makes the one of cards.itsjjun.com). Needs Playwright.
 
 ## Code formatting
 HTML, CSS and JS are formatted with [Prettier](https://prettier.io) (settings in `.prettierrc.json`, skipped files in

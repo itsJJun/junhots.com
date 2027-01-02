@@ -1,4 +1,4 @@
-// The Cards page: signing in with Twitch, a viewer's collection, and opening packs. Who owns what is kept by the
+// cards.itsjjun.com: signing in with Twitch, a viewer's collection, and opening packs. Who owns what is kept by the
 // server (src/cards.js). The 3D part (stage.js, draw.js, toon.js, three.js) only loads once a card is shown in it.
 import { CARDS, TIERS, STATS } from "./set.js";
 import { Sfx } from "./sfx.js";
@@ -67,7 +67,7 @@ function signIn() {
     new URLSearchParams({
       response_type: "token",
       client_id: CLIENT_ID,
-      redirect_uri: location.origin + "/cards/",
+      redirect_uri: location.origin + "/",
       scope: "",
       state,
     });
@@ -150,14 +150,14 @@ function side() {
       "beforebegin",
       FAN.map(
         ([id, x, r]) =>
-          `<img class="back" src="/img/cards/${id}.webp" alt="" width="372" height="520" style="--x: ${x}px; --r: ${r}deg" onerror="this.remove()">`,
+          `<img class="back" src="/img/${id}.webp" alt="" width="372" height="520" style="--x: ${x}px; --r: ${r}deg" onerror="this.remove()">`,
       ).join(""),
     );
   $("side").innerHTML =
     view === "out"
       ? `<button class="tw" id="in" type="button">${TWITCH}Sign in with Twitch</button><button class="plain" id="sample" type="button">Open a sample pack</button><small>Signing in only tells this site your Twitch name.</small>`
       : view === "other" || (view === "gone" && !me.lost)
-        ? '<a class="plain" href="/cards/">See your own cards</a>'
+        ? '<a class="plain" href="/">See your own cards</a>'
         : view === "gone"
           ? '<button class="plain" id="reload" type="button">Load again</button>'
           : packs
@@ -177,8 +177,8 @@ const reel = (c) =>
     : "";
 const card = (c, pop) =>
   have[c.id] || view === "out"
-    ? `<button class="card have${pop?.has(c.id) ? " pop" : ""}" type="button" data-id="${c.id}" aria-label="${c.name}, ${TIERS[c.tier].name}${c.clip ? ", plays a clip" : ""}"><span class="in"><picture>${c.moment ? `<source media="(max-width: 640px)" srcset="/img/cards/${c.id}-s.webp">` : ""}<img src="/img/cards/${c.id}.webp" alt="" loading="lazy" width="372" height="520"></picture></span>${reel(c)}${fresh.has(c.id) ? '<b class="new">New</b>' : have[c.id] > 1 ? `<b>×${have[c.id]}</b>` : ""}</button>`
-    : `<div class="card no" role="img" aria-label="Card ${c.n}, not found yet"><span class="in"><img src="/img/cards/${c.id}-no.webp" alt="" loading="lazy" width="372" height="520">${reel(c)}</span></div>`;
+    ? `<button class="card have${pop?.has(c.id) ? " pop" : ""}" type="button" data-id="${c.id}" aria-label="${c.name}, ${TIERS[c.tier].name}${c.clip ? ", plays a clip" : ""}"><span class="in"><picture>${c.moment ? `<source media="(max-width: 640px)" srcset="/img/${c.id}-s.webp">` : ""}<img src="/img/${c.id}.webp" alt="" loading="lazy" width="372" height="520"></picture></span>${reel(c)}${fresh.has(c.id) ? '<b class="new">New</b>' : have[c.id] > 1 ? `<b>×${have[c.id]}</b>` : ""}</button>`
+    : `<div class="card no" role="img" aria-label="Card ${c.n}, not found yet"><span class="in"><img src="/img/${c.id}-no.webp" alt="" loading="lazy" width="372" height="520">${reel(c)}</span></div>`;
 
 function draw(pop) {
   const own = view === "mine" || view === "other",
@@ -202,6 +202,13 @@ function draw(pop) {
           : "Get packs with channel points on Jun's stream and open them here. 30 cartoon heroes to find.";
   side();
   $("count").hidden = $("tools").hidden = !own;
+  $("set").hidden = view === "gone";
+  $("set").querySelector("small").hidden = own;
+  $("who").hidden = view !== "mine";
+  if (view === "mine") {
+    $("who").querySelector("i").textContent = [...me.name][0].toUpperCase();
+    $("who").querySelector("span").textContent = me.name;
+  }
   $("share").hidden = view !== "mine" || !me.login;
   if (own) {
     $("sum").textContent = `${CARDS.filter((c) => have[c.id]).length} of ${CARDS.length} found`;
@@ -217,13 +224,13 @@ function draw(pop) {
     view === "gone"
       ? ""
       : view === "out"
-        ? `<section class="tier"><h2>Some of the cards</h2><div class="grid some">${SAMPLE.map((id) => card(byId(id))).join("")}</div></section>`
+        ? `<div class="grid some">${SAMPLE.map((id) => card(byId(id))).join("")}</div>`
         : ORDER.map((t) => {
             const show = of(t)
               .filter(fits)
               .sort((a, b) => !have[a.id] - !have[b.id] || a.n - b.n);
             return show.length
-              ? `<section class="tier"><h2>${mark(t)}${TIERS[t].name}</h2><div class="grid ${t}">${show.map((c) => card(c, pop)).join("")}</div></section>`
+              ? `<section class="tier"><h3>${mark(t)}${TIERS[t].name}</h3><div class="grid ${t}">${show.map((c) => card(c, pop)).join("")}</div></section>`
               : "";
           }).join("") ||
           `<p class="nothing">${{ no: "Nothing is missing. The whole set is found.", two: "No doubles yet." }[filter] || "No cards yet. They show up here once a pack is opened."}</p>`;
@@ -232,11 +239,11 @@ function draw(pop) {
 function account(sure) {
   const box = $("account");
   box.innerHTML =
-    (view === "mine"
+    view === "mine"
       ? sure
         ? '<span>Delete all your cards and packs?</span><button class="link" type="button" data-do="forget" data-danger>Delete them for good</button><button class="link" type="button" data-do="no">Keep them</button>'
         : `<span>Signed in as ${esc(me.login || me.name)}</span><button class="link" type="button" data-do="out">Sign out</button><button class="link" type="button" data-do="sure">Delete everything</button>`
-      : "") + (sure ? "" : '<a href="/privacy/cards/">Privacy</a>');
+      : "";
 }
 $("account").onclick = async (e) => {
   const what = e.target.dataset.do;
@@ -258,7 +265,7 @@ $("account").onclick = async (e) => {
   }
 };
 $("share").onclick = async () => {
-  const link = `${location.origin}/cards/?u=${me.login}`;
+  const link = `${location.origin}/?u=${me.login}`;
   try {
     await navigator.clipboard.writeText(link);
     $("share").textContent = "Copied";
@@ -287,7 +294,7 @@ function script(src) {
 }
 const ready = () =>
   (loading ??= (async () => {
-    if (!window.ToonKit) await script("/cards/toon.js");
+    if (!window.ToonKit) await script("/toon.js");
     const { Stage } = await import(tries ? `./stage.js?${tries}` : "./stage.js"); // (a browser may remember a failed one)
     await window.Cards.fonts();
     window.stage = stage = new Stage($("stage").querySelector("canvas"), ui);
@@ -722,3 +729,21 @@ $("list").addEventListener("pointermove", (e) => {
   set("--my", `${y * 100}%`);
 });
 start();
+
+// ---- visit counts for Jun's /stats/ page (src/stats.js, and public/nav.js for junhots.com): no cookies, no ids ----
+try {
+  if (navigator.doNotTrack !== "1" && !navigator.globalPrivacyControl) {
+    const today = new Date().toISOString().slice(0, 10),
+      first = localStorage.getItem("cards_first") || today;
+    localStorage.setItem("cards_first", first);
+    const hit = (k, t = "") =>
+      navigator.sendBeacon?.("/api/hit", JSON.stringify({ k, p: "cards", t, r: first < today ? 1 : 0 }));
+    hit("view");
+    document.addEventListener("click", (e) => {
+      const host = e.target.closest?.("a[href]")?.hostname || "",
+        t = Object.entries({ "twitch.tv": "twitch", "discord.gg": "discord", "youtube.com": "youtube", "x.com": "x" });
+      const to = t.find(([site]) => host.replace("www.", "") === site);
+      if (to) hit("click", to[1]);
+    });
+  }
+} catch {}

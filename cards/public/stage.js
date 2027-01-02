@@ -522,7 +522,7 @@ export class Stage {
   load(c) {
     // fetched whole (about 1 MB), so it never stops halfway and an iPhone plays it too
     c.cut = new AbortController();
-    c.ready = fetch(`/img/cards/clips/${c.card.id}.mp4`, { signal: c.cut.signal })
+    c.ready = fetch(`/clips/${c.card.id}.mp4`, { signal: c.cut.signal })
       .then((r) => (r.ok ? r.blob() : Promise.reject()))
       .then(
         (b) =>

@@ -25,6 +25,8 @@ const walk = (dir) => {
   }
 };
 walk("public/");
+// cards.itsjjun.com has its own copy of the bar. Until the bar has a Cards link, no link there is the current one
+walk("cards/public/");
 
 for (const path of pages) {
   const html = readFileSync(new URL(path, root), "utf8");
@@ -38,12 +40,15 @@ for (const path of pages) {
     `${path}: bar CSS in <head>`,
   );
   check(/<script src="\/jj-bar\/jj-bar\.js" defer><\/script>/.test(html), `${path}: bar script with defer`);
+  const cards = path.startsWith("cards/");
   check(
-    bar.split("aria-current").length === 2 &&
-      /data-id="hots" href="https:\/\/junhots\.com" aria-current="true"/.test(bar),
-    `${path}: only the HotS link is marked current`,
+    cards
+      ? !/aria-current/.test(bar.replace(/data-id="cards"[^>]*/, ""))
+      : bar.split("aria-current").length === 2 &&
+          /data-id="hots" href="https:\/\/junhots\.com" aria-current="true"/.test(bar),
+    `${path}: only its own site's link is marked current`,
   );
-  if (html.includes("<footer"))
+  if (!cards && html.includes("<footer"))
     for (const site of ["https://poe2.junhots.com", "https://wow.junhots.com", "https://itsjjun.com"])
       check(html.slice(html.indexOf("<footer")).includes(`href="${site}"`), `${path}: footer links to ${site}`);
 }
@@ -53,6 +58,10 @@ const css = readFileSync(new URL("public/jj-bar/jj-bar.css", root), "utf8");
 check(css.includes("url(jj-bar.woff2)"), "jj-bar.css finds the font next to it");
 for (const f of ["jj-bar.js", "jj-bar.woff2", "OFL.txt"])
   check(statSync(new URL(`public/jj-bar/${f}`, root)).size > 0, `public/jj-bar/${f} is there`);
+for (const f of readdirSync(new URL("public/jj-bar/", root))) {
+  const [one, two] = ["", "cards/"].map((at) => readFileSync(new URL(`${at}public/jj-bar/${f}`, root)));
+  check(one.equals(two), `cards/public/jj-bar/${f} is the same file as on junhots.com`);
+}
 // Bug 2026-12-27: with an iPhone turned sideways, the bar's own 16px put the logo and Twitch under the notch
 const barRule = css.slice(css.indexOf("\n#jjbar {"), css.indexOf("}", css.indexOf("\n#jjbar {")));
 for (const side of ["left", "right"])
@@ -160,6 +169,8 @@ if (base) {
     check(false, "Playwright is installed (needed for the browser checks)");
   }
   const browser = await chromium?.launch();
+  // Given cards.itsjjun.com (or its pretend one: check_cards.mjs --serve), its pages are the ones to open
+  const here = (await fetch(base + "/logo.svg")).ok ? "cards/public/" : "public/";
   const LOGO_LEFT = 16; // where the logo starts without a notch
   // Phone upright, sideways without a notch, sideways with one: iPhones leave the same room on both sides, other
   // phones only on the side where the notch is
@@ -179,8 +190,8 @@ if (base) {
     });
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { left, right, top } });
-    for (const path of pages) {
-      const url = path.replace("public/", "/").replace(/index\.html$/, "");
+    for (const path of pages.filter((p) => p.startsWith(here))) {
+      const url = path.replace(here, "/").replace(/index\.html$/, "");
       const answer = await page.goto(base + url, { waitUntil: "load" }).catch(() => null);
       if (!answer || !(await page.$("#jjbar"))) {
         check(false, `${base}${url} opens and has the top bar`);

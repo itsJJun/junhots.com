@@ -269,11 +269,11 @@
         text-decoration: underline;
       }
 
-      /* Bento: one big Tier list card, Builds and Maker beside it; Draft helper under the tier list, Overlay beside it */
+      /* Bento: one big Tier list card, Builds and Maker beside it; the trading cards across; then Draft helper with Overlay beside it */
       .cards {
         display: grid;
         grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-        grid-template-areas: "tier builds" "tier maker" "draft overlay";
+        grid-template-areas: "tier builds" "tier maker" "packs packs" "draft overlay";
         gap: 16px;
       }
       .card {
@@ -301,6 +301,31 @@
       }
       .c-draft {
         grid-area: draft;
+      }
+      .c-packs {
+        grid-area: packs;
+        flex-direction: row-reverse;
+      }
+      .card.c-packs .pic {
+        flex: none;
+        width: 62%;
+        border: 0;
+        background: none;
+      }
+      .card.c-packs .pic img {
+        height: auto;
+        padding-inline: 8px 22px;
+      }
+      .c-packs .txt {
+        flex: 1;
+        align-self: center;
+        padding: 22px;
+      }
+      .c-packs .txt > b {
+        font-size: 20px;
+      }
+      .c-packs p {
+        margin-top: 12px;
       }
       a.card:hover {
         border-color: #4a413c;
@@ -939,7 +964,7 @@
       @media (max-width: 720px) {
         .cards {
           grid-template-columns: 1fr;
-          grid-template-areas: "tier" "builds" "maker" "overlay";
+          grid-template-areas: "tier" "builds" "maker" "packs" "overlay";
         }
         .c-overlay {
           flex-direction: column;
@@ -1505,9 +1530,24 @@
         .games {
           order: 3;
         }
+        .c-packs,
         .c-draft {
           order: 3;
           margin-bottom: 16px;
+        }
+        .c-packs {
+          flex-direction: column;
+        }
+        .card.c-packs .pic {
+          width: auto;
+          padding-top: 16px;
+        }
+        .card.c-packs .pic img {
+          padding: 0 4px;
+        }
+        .c-packs .txt {
+          align-self: auto;
+          padding: 16px 18px 18px;
         }
         .c-builds,
         .c-maker {
@@ -2057,8 +2097,9 @@
         <a class="logo" href="/">Jun<span>HotS</span></a>
         <div class="tabs">
           <a href="/" aria-current="page">Home</a><a href="/tierlist/">Tier list</a><a href="/builds/">Builds</a
-          ><a href="/draft/">Draft</a><a href="/patch-notes/">Patch notes</a><a href="/tierlist-maker/">Make your own</a
-          ><a href="/cards/">Cards</a><a href="/overlay/">Overlay</a>
+          ><a href="/draft/">Draft</a><a href="https://cards.itsjjun.com/">Cards</a
+          ><a href="/patch-notes/">Patch notes</a><a href="/tierlist-maker/">Make your own</a
+          ><a href="/overlay/">Overlay</a>
         </div>
         <a class="nav-live" href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener"
           ><span class="dot"></span>Twitch</a
@@ -2175,6 +2216,15 @@
             </div>
           </div>
         </div>
+        <a class="card c-packs" href="https://cards.itsjjun.com/"
+          ><div class="pic"><img src="/img/home-cards.webp" alt="" width="1110" height="336" loading="lazy" /></div>
+          <div class="txt">
+            <b><span data-edit="card_cards_title">Trading cards</span><span class="arr">→</span></b>
+            <p data-edit="card_cards_text">
+              Get packs with channel points on stream, tear them open and collect all 30 heroes.
+            </p>
+          </div></a
+        >
         <a class="card c-draft" href="/draft/"
           ><div class="pic" id="draftpic" aria-hidden="true"></div>
           <div class="txt">
@@ -2259,7 +2309,8 @@
           </div>
           <div>
             <h3>Other sites</h3>
-            <a href="https://poe2.junhots.com">jjPoE2</a><a href="https://wow.junhots.com">jjWoW</a><a href="https://itsjjun.com">itsjjun.com</a>
+            <a href="https://poe2.junhots.com">jjPoE2</a><a href="https://wow.junhots.com">jjWoW</a
+            ><a href="https://itsjjun.com">itsjjun.com</a>
           </div>
         </div>
         <div class="foot-legal">
@@ -2449,7 +2500,8 @@
           // Make your own card: small live versions of the two makers instead of old screenshots. The tier list half
           // has a few of my top heroes in empty rows with one being dragged in; the build half shows the talents of
           // a build for my best top-tier hero.
-          const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+          const esc = (v) =>
+            String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
           const mk = document.querySelectorAll(".c-maker .pic a");
           if (mk.length === 2 && best.length >= 3 && tl.tiers?.length >= 4) {
             const aTier = Object.keys(tl.overall || {}).find((id) => tl.overall[id] === tl.tiers[1].id && name[id]);
@@ -2458,7 +2510,9 @@
               .slice(0, 4)
               .map(
                 (t, i) =>
-                  `<div class="r"><i style="--c:${PALETTE[t.color % PALETTE.length]}">${esc(t.name)}</i><span>${rowsOf[i]
+                  `<div class="r"><i style="--c:${PALETTE[t.color % PALETTE.length]}">${esc(t.name)}</i><span>${rowsOf[
+                    i
+                  ]
                     .map((id) => `<img src="${tierImg(id)}" alt="">`)
                     .join("")}${i === 2 ? '<em class="slot"></em>' : ""}</span></div>`,
               )
@@ -2714,10 +2768,14 @@
             // from the last visit when there's a choice (one still picture per visit)
             const ids = [...new Set(last.map((g) => g.hero))];
             let seen = null;
-            try { seen = localStorage.getItem("junhots_closehero"); } catch {}
+            try {
+              seen = localStorage.getItem("junhots_closehero");
+            } catch {}
             const pool = ids.length > 1 ? ids.filter((id) => id !== seen) : ids;
             const pickId = pool[Math.floor(Math.random() * pool.length)];
-            try { localStorage.setItem("junhots_closehero", pickId); } catch {}
+            try {
+              localStorage.setItem("junhots_closehero", pickId);
+            } catch {}
             artBand(document.querySelector("section.close"), [heroArt(pickId)], "face");
             const kit = gameKit(heroes, await tl);
             const w = last.filter((g) => g.result === "win").length,
@@ -2829,7 +2887,9 @@
         <span class="t"><small>${esc(T.media_live || "Live now on Twitch")}</small><b>${esc(m.twitch.title || "Come say hi")}</b></span></a>`,
               );
             } else {
-              document.querySelectorAll(".cta .dot, .close-btns .dot, .nav-live .dot").forEach((d) => d.classList.add("off"));
+              document
+                .querySelectorAll(".cta .dot, .close-btns .dot, .nav-live .dot")
+                .forEach((d) => d.classList.add("off"));
               // Offline: ask for the follow (Twitch tells followers when I go live) instead of "Watch" on an empty channel
               tw.querySelector("[data-edit]").textContent = T.twitch_follow_button || "Follow on Twitch";
             }
