@@ -1106,7 +1106,7 @@
   width: 100%;
   height: 100%;
 }
-.waits:not(.real) .gr :is(.w, .l),
+.waits .gr :is(.w, .l),
 .waits:not(.real) .fo,
 .set .gr {
   visibility: hidden;
