@@ -281,7 +281,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   // Closer or further, with the point at px, py of the frame staying where it is
   function zoom(by, px = W / 2, py = H / 2, go = look) {
     let z = Math.min(most(), Math.max(1, view.z * by));
-    if (z < 1.04) z = 1;
+    if (by < 1 && z < 1.04) z = 1; // not on the way in: a pinch is many small steps
     if (go === look) stop();
     go(z, px - ((px - view.x) * z) / view.z, py - ((py - view.y) * z) / view.z);
   }

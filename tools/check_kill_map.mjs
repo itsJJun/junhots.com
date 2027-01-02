@@ -388,9 +388,10 @@ if (site) {
         touch = (type, ...points) =>
           cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }),
         pinch = async (from, to, [x, y] = mid) => {
+          // a pixel at a time: fingers never jump
           await touch("touchStart", [x - from, y], [x + from, y]);
-          for (let i = 1; i <= 8; i++) {
-            const d = from + ((to - from) * i) / 8;
+          for (let i = 1; i <= 45; i++) {
+            const d = from + ((to - from) * i) / 45;
             await touch("touchMove", [x - d, y], [x + d, y]);
           }
           await touch("touchEnd");
@@ -525,20 +526,22 @@ if (site) {
       );
       await page.setViewportSize(size.viewport);
       await rest();
-      // Safari on a Mac: two fingers on the touchpad (its own events, made up here)
+      // A touchpad's pinch, in small steps as fingers make it: Ctrl and the wheel, or Safari's own events (made up here)
       const turned = await look();
-      await a.locator(".km-map").evaluate((el) => {
-        for (const [type, scale] of [
-          ["gesturestart", 1],
-          ["gesturechange", 1.5],
-          ["gesturechange", 2],
-        ])
-          el.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { scale, clientX: 200, clientY: 200 }));
-      });
-      say(
-        Math.abs((await look()).wide / turned.wide - 2) < 0.02,
-        "Safari's own pinch zooms it as far as the fingers go",
-      );
+      for (const way of ["wheel", "Safari"]) {
+        await a.locator(".km-map").evaluate((el, way) => {
+          const send = (type, more) =>
+            el.dispatchEvent(
+              Object.assign(new Event(type, { cancelable: true }), { clientX: 200, clientY: 200 }, more),
+            );
+          if (way === "wheel") for (let i = 0; i < 30; i++) send("wheel", { ctrlKey: true, deltaMode: 0, deltaY: -2 });
+          else for (let i = 0; i <= 40; i++) send(i ? "gesturechange" : "gesturestart", { scale: 1 + i / 40 });
+        }, way);
+        const by = (await look()).wide / turned.wide;
+        say(Math.abs(by - 2) < 0.1, `a slow pinch on a touchpad zooms it, ${way} (${by.toFixed(2)})`);
+        for (let i = 0; i < 3; i++) (await a.locator('[data-z="-1"]').evaluate((el) => el.click()), await rest());
+        say((await look()).wide === turned.wide, "and the button brings it all back");
+      }
 
       // Every spot heroes walk on is there in the picture (a piece of the mine was once taken for background)
       await page.unroute("**/img/kill-maps/*");
