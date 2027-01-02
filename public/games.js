@@ -324,52 +324,68 @@
     // everyone died). Clicking the open one's button closes it.
     async function panel(root, g, v) {
       const box = root.querySelector(".gc-sb"),
-        open = !box.hidden && box.dataset.v === v;
+        open = root.dataset.want === v;
       for (const b of root.querySelectorAll(".gc-sbtn")) b.setAttribute("aria-expanded", !open && b.dataset.v === v);
       root.dataset.want = open ? "" : v;
+      const hint = root.querySelector(".gc-hint > span");
+      if (hint)
+        hint.textContent =
+          !open && v === "km" ? "Click a hero to see their deaths" : "Click any hero to see their build";
       if (open) return void (box.hidden = true);
-      const d = await extraOf(g);
-      if (root.dataset.want !== v) return; // another button was clicked while this loaded
-      box.dataset.v = v;
-      box.onclick = box.onkeydown = box.onpointerover = box.onpointerout = root.killMap = null;
-      const sorry = () => {
-        box.innerHTML = `<p class="gc-sorry">Couldn't load this. Check your connection. <button type="button" class="gc-again">Try again</button></p>`;
+      const wanted = () => root.dataset.want === v; // no longer when another button was clicked while this loaded
+      const clear = () => {
+        box.onclick = box.onkeydown = box.onpointerover = box.onpointerout = root.killMap = null;
+      };
+      const say = (html) => {
+        clear();
+        box.innerHTML = `<p class="gc-sorry">${html}</p>`;
         box.hidden = false;
+      };
+      const sorry = () => {
+        say(`Couldn't load this. Check your connection. <button type="button" class="gc-again">Try again</button>`);
         box.onclick = (e) => {
           if (!e.target.closest(".gc-again")) return;
-          box.hidden = true;
+          root.dataset.want = "";
           panel(root, g, v);
         };
       };
-      if (v === "sb" ? !Object.keys(d.pl).length : !d.tl) return sorry();
-      if (v === "km") {
-        if (!local) await loadVods();
-        try {
-          const { killMap } = await import("/kill-map.js");
-          if (root.dataset.want !== v) return;
-          const made = await killMap(box, {
-            tl: d.tl,
-            pl: d.pl,
-            hero: root.querySelector(".gc-p.on")?.dataset.h || g.hero,
-            kit: {
-              name: (id) => byId[id]?.name || id,
-              esc,
-              len,
-              vodAt: local ? () => null : vodAt,
-              TWITCH_ICON,
-              slug: slug(g.map),
-              wanted: () => root.dataset.want === v,
-            },
-          });
-          if (made) root.killMap = made;
-        } catch {
-          if (root.dataset.want === v) sorry();
+      const slow = setTimeout(() => wanted() && say("Loading…"), 300);
+      try {
+        const d = await extraOf(g);
+        if (!wanted()) return;
+        if (v === "sb" ? !Object.keys(d.pl).length : !d.tl) return sorry();
+        if (v !== "km") {
+          clear();
+          if (v === "tl") timeline(box, g, d.tl);
+          else board(root, box, g, d.pl);
+          box.hidden = false;
+          return;
         }
-        return;
+        const { killMap } = await import("/kill-map.js");
+        const at = () => root.querySelector(".gc-p.on")?.dataset.h || g.hero;
+        const made = await killMap(box, {
+          tl: d.tl,
+          pl: d.pl,
+          hero: at(),
+          kit: {
+            name: (id) => byId[id]?.name || id,
+            esc,
+            len,
+            vodAt: local ? () => null : vodAt,
+            TWITCH_ICON,
+            slug: slug(g.map),
+            wanted,
+          },
+        });
+        if (!made) return;
+        root.killMap = made;
+        made.hero(at()); // someone else may have been clicked while it loaded
+        if (!local) loadVods().then(made.links);
+      } catch {
+        if (wanted()) sorry();
+      } finally {
+        clearTimeout(slow);
       }
-      if (v === "tl") timeline(box, g, d.tl);
-      else board(root, box, g, d.pl);
-      box.hidden = false;
     }
 
     // The scoreboard. Main stats or More stats; the best number in each column lit up; click a heading to sort

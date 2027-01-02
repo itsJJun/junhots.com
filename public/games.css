@@ -1002,37 +1002,66 @@
 .km-top p {
   margin: 0;
 }
-.km-n b {
-  font: 600 13px var(--mono);
-  color: var(--text);
-}
-.km-key {
+.km-n {
   display: flex;
-  gap: 16px;
-  margin-left: auto !important;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 2px 16px;
 }
+.km-n span,
 .km-key span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.km-key i {
+.km-n b {
+  font: 600 13px var(--mono);
+  color: var(--text);
+}
+.km-n i {
   width: 11px;
   height: 11px;
-  border: 2px solid var(--good);
+  border: 2px solid var(--c);
   border-radius: 50%;
 }
-.km-key i.a {
-  border-color: var(--bad);
+.km-n i.a {
   border-radius: 3px;
+}
+.km-key {
+  display: flex;
+  gap: 14px;
+  margin-left: auto !important;
+  font-size: 11px;
+}
+.km-key i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #9c8c80;
+  border-radius: 50%;
+}
+.km-key .f {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  border-radius: 1px;
+  background: #b3a498;
+  transform: rotate(45deg);
+}
+.km-key .f.e {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px #b3a498;
+}
+.km-key .o {
+  width: 13px;
+  height: 13px;
+  border-style: dashed;
 }
 .km-l {
   min-width: 0;
 }
 .km-map {
   position: relative;
-  width: min(100%, calc(540px * var(--r)));
+  /* never taller than the screen, so a phone on its side shows all of it */
+  width: min(100%, calc(min(540px, max(240px, 100dvh - 110px)) * var(--r)));
   aspect-ratio: var(--r);
   margin-inline: auto;
 }
@@ -1048,33 +1077,33 @@
   stroke-linejoin: round;
 }
 .km-g .w {
-  fill: #2a2421;
+  fill: #332b27;
 }
 .km-g .l {
-  fill: #393029;
+  fill: #4a3e35;
+}
+.km-g circle {
+  fill: none;
+  stroke: #9c8c80;
+  stroke-width: 0.8;
 }
 .km-g .ob {
-  fill: #463b33;
-}
-.km-g .ca {
-  fill: none;
-  stroke: #75675d;
-  stroke-width: 0.7;
+  stroke-dasharray: 1.6 1.2;
 }
 .km-g rect {
-  fill: #75675d;
-}
-.km-g rect.a {
-  fill: color-mix(in srgb, var(--good) 48%, #2a2421);
+  fill: #b3a498;
+  stroke: #b3a498;
+  stroke-width: 0.9;
 }
 .km-g rect.e {
-  fill: color-mix(in srgb, var(--bad) 48%, #2a2421);
+  fill: #191513;
 }
 .km-lb {
   position: absolute;
   transform: translate(-50%, -50%);
   font-size: 12px;
   color: var(--muted);
+  white-space: nowrap;
 }
 .km .e {
   --c: var(--good);
@@ -1098,11 +1127,6 @@
   transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* A bigger area to tap than the face */
-.km-m::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-}
 .km-m.a {
   border-radius: 28%;
 }
@@ -1118,6 +1142,20 @@
   z-index: 2;
   transform: scale(1.28);
 }
+/* A crowded map on a phone */
+.dots .km-m:not(.on) {
+  background: var(--c);
+  box-shadow: 0 0 0 1.5px #191513;
+}
+.dots .km-m:not(.on) img {
+  display: none;
+}
+.dots .km-m.on {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  transform: none;
+}
 .km-ms:has(.on) .km-m:not(.on, .hot) {
   opacity: 0.5;
 }
@@ -1125,10 +1163,10 @@
   position: absolute;
   z-index: 4;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   width: max-content;
   max-width: 250px;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 1px solid #4a413c;
   border-radius: 10px;
   background: var(--surface);
@@ -1144,7 +1182,29 @@
   display: none;
 }
 .km-pop p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
+}
+.km-pop a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -6px -6px -6px auto;
+  padding: 6px;
+  border-radius: 6px;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.km-pop a:hover {
+  background: #2a2330;
+}
+.km-pop svg {
+  width: 14px;
+  height: 14px;
+  color: #a970ff;
 }
 .km-pop b {
   font-weight: 600;
@@ -1154,16 +1214,8 @@
   font: 600 13px var(--mono);
   color: var(--c);
 }
-.km-pop > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .km-pop small {
   font-size: 12px;
-}
-.km-pop .gc-watch {
-  justify-content: center;
 }
 .km-by {
   display: inline-flex;
@@ -1228,7 +1280,7 @@
   display: none;
 }
 /* The map's art behind the card stays behind the top part, so it doesn't colour half of the kill map */
-.gc.art:has(.km)::before {
+.gc.art:has(.gc-sb:not([hidden]) .km)::before {
   height: 260px;
   -webkit-mask-image: linear-gradient(90deg, #000 10%, transparent), linear-gradient(#000 40%, transparent);
   mask-image: linear-gradient(90deg, #000 10%, transparent), linear-gradient(#000 40%, transparent);
@@ -1248,11 +1300,34 @@
   color: var(--accent);
   cursor: pointer;
 }
-/* As tall as the map beside it, whatever its shape */
+/* The list: as tall as the map beside it, whatever its shape */
+.km-side {
+  display: flex;
+  flex-direction: column;
+  contain: size;
+  min-height: 279px;
+}
+.km-cols {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 6px 4px 56px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.km-side:has(li a) .km-cols {
+  padding-right: 40px;
+}
+.km-side:has(.km-none) .km-cols {
+  display: none;
+}
+.km-list.cut {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
 .km-list {
   position: relative;
-  contain: size;
-  min-height: 258px;
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -1262,12 +1337,17 @@
   scrollbar-color: #4a413c transparent;
 }
 .km-list li {
+  position: relative;
   display: flex;
   align-items: center;
   border-radius: 8px;
 }
-.km-list li + li {
-  border-top: 1px solid #241f1d;
+.km-list li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px auto;
+  height: 1px;
+  background: #241f1d;
 }
 .km-row {
   display: grid;
@@ -1306,8 +1386,7 @@
   white-space: nowrap;
 }
 .km-list .hot,
-.km-list .on,
-.km-list li:hover {
+.km-list .on {
   background: var(--surface-2);
 }
 .km-row:focus-visible {
@@ -1334,17 +1413,23 @@
   font-size: 13px;
   color: var(--muted);
 }
-@media (max-width: 860px) {
+@media (max-width: 720px) {
   .km {
+    --one: 1; /* one column: see open() in kill-map.js */
     grid-template-columns: minmax(0, 1fr);
   }
   .km-key {
     margin-left: 0 !important;
   }
-  .km-list {
+  .km-side {
     contain: none;
     min-height: 0;
-    max-height: 258px; /* six rows, so the map stays on screen */
+  }
+  .km-list {
+    max-height: 279px; /* six rows and a half, so the map stays on screen and the list shows it goes on */
+  }
+  .km-cols {
+    padding-left: 46px;
   }
   .km-by {
     gap: 2px;

@@ -14,18 +14,19 @@ const mapOf = (slug) =>
       throw e;
     }));
 
-// The ground, lanes, camps and both teams' buildings. mine: my team number (1 = left side), for the colours.
+// The ground, lanes, camps and both teams' buildings: ours filled, theirs hollow. mine: my team number (1 = left side).
+// Only deaths have colour.
 function ground(m, mine) {
   const X = (x) => +(x - m.x0).toFixed(1),
     Y = (y) => +(m.y1 - y).toFixed(1);
   const building = ([kind, team, x, y]) => {
     const r = SVG_MARK[kind];
-    return `<rect class="${mine ? (team === mine ? "a" : "e") : "n"}" x="${X(x) - r}" y="${Y(y) - r}" width="${2 * r}" height="${2 * r}" rx=".6" transform="rotate(45 ${X(x)} ${Y(y)})"/>`;
+    return `<rect class="${mine && team !== mine ? "e" : "a"}" x="${X(x) - r}" y="${Y(y) - r}" width="${2 * r}" height="${2 * r}" rx=".6" transform="rotate(45 ${X(x)} ${Y(y)})"/>`;
   };
   return `<svg class="km-g" viewBox="0 0 ${m.x1 - m.x0} ${m.y1 - m.y0}" aria-hidden="true">
     <path class="o" d="${m.outline}"/><path class="w" fill-rule="evenodd" d="${m.ground}"/><path class="l" d="${m.lanes}"/>
-    ${m.objective.map(([x, y]) => `<circle class="ob" cx="${X(x)}" cy="${Y(y)}" r="3.4"/>`).join("")}
-    ${m.camps.map(([x, y]) => `<circle class="ca" cx="${X(x)}" cy="${Y(y)}" r="1.5"/>`).join("")}
+    ${m.objective.map(([x, y]) => `<circle class="ob" cx="${X(x)}" cy="${Y(y)}" r="3.6"/>`).join("")}
+    ${m.camps.map(([x, y]) => `<circle class="ca" cx="${X(x)}" cy="${Y(y)}" r="1.6"/>`).join("")}
     ${m.buildings.map(building).join("")}</svg>`;
 }
 
@@ -64,7 +65,7 @@ function spread(pts, size, w, h) {
 const OFTEN = new Set(["lostvikings", "murky"]);
 
 // box: the card's panel. tl: the game's timeline, pl: everyone's score lines. hero: whose takedowns and deaths show first.
-// kit: { name(hero), esc, len, vodAt(ms, lead), TWITCH_ICON, slug, wanted() }. Returns { hero(id) } to show someone else's, or null when
+// kit: { name(hero), esc, len, vodAt(ms, lead), TWITCH_ICON, slug, wanted() }. Returns { hero(id) } to show someone else's and links() for when the videos are known, or null when
 // wanted() says the panel was given to something else while the drawing loaded.
 export async function killMap(box, { tl, pl, hero, kit }) {
   const m = await mapOf(kit.slug);
@@ -74,6 +75,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   const all = tl.k.filter((k) => k.length > 4).map(([t, h, s, by, x, y]) => ({ t, h, s, by: by || [], x, y }));
   let scope = "one",
     sel = null, // the open moment
+    quiet = false, // opened from the list on a phone: lit on the map, but the row already says it all
     list = [];
 
   const labels = (m.labels || [])
@@ -84,10 +86,11 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     .join("");
   box.innerHTML = `<div class="km" style="--r:${(m.x1 - m.x0) / (m.y1 - m.y0)}">
     <div class="km-top"><div class="gc-sbv" role="group" aria-label="Whose kills and deaths"></div><p class="km-n"></p>
-      <p class="km-key"><span><i class="e"></i>Enemy died</span><span><i class="a"></i>We died</span></p></div>
+      <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length ? '<span><i class="c"></i>Camp</span>' : ""}${m.objective.length ? '<span><i class="o"></i>Objective</span>' : ""}</p></div>
     <div class="km-l"><div class="km-map">${ground(m, tl.tm)}${labels}<div class="km-ms" aria-hidden="true"></div><div class="km-pop" hidden></div></div>
       <div class="km-strip" aria-hidden="true"></div></div>
-    <ol class="km-list" aria-label="Every moment, first to last"></ol><p class="km-note"></p></div>`;
+    <div class="km-side"><p class="km-cols" aria-hidden="true"><span>Died</span><span>In on the kill</span></p>
+      <ol class="km-list" aria-label="Every moment, first to last"></ol></div><p class="km-note"></p></div>`;
   const $ = (s) => box.querySelector(s),
     map = $(".km-map"),
     pop = $(".km-pop");
@@ -104,8 +107,11 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     const w = map.clientWidth,
       h = map.clientHeight;
     if (!w) return;
-    const size = list.length > 24 ? (w < 480 ? 17 : 24) : w < 480 ? 21 : 28;
+    // Many faces on a phone would hide each other and the map: plain marks there, and the open one is a face
+    const dots = w < 480 && list.length > 12,
+      size = dots ? 11 : w < 480 ? 21 : list.length > 24 ? 24 : 28;
     map.style.setProperty("--f", size + "px");
+    map.classList.toggle("dots", dots);
     const at = list.map((k) => ({ x: ((k.x - m.x0) / (m.x1 - m.x0)) * w, y: ((m.y1 - k.y) / (m.y1 - m.y0)) * h }));
     spread(at, size, w, h).forEach((p, i) => {
       list[i].px = p.x;
@@ -114,8 +120,12 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       el.style.left = p.x + "px";
       el.style.top = p.y + "px";
     });
-    if (sel != null) openAt();
+    if (sel != null && !quiet) openAt();
   }
+  const faded = () => {
+    const l = $(".km-list");
+    l.classList.toggle("cut", l.scrollHeight - l.scrollTop - l.clientHeight > 4);
+  };
   // The open moment's box sits over or under its face, kept inside the map
   function openAt() {
     const k = list[sel],
@@ -129,32 +139,45 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   function light(i, on) {
     for (const s of [".km-ms", ".km-strip .km-ts", ".km-list"]) $(s).children[i]?.classList.toggle("hot", on);
   }
-  function open(i, scroll) {
+  function open(i, row) {
     if (sel != null)
       for (const s of [".km-ms", ".km-strip .km-ts", ".km-list"]) $(s).children[sel]?.classList.remove("on");
     box.querySelector('.km-row[aria-expanded="true"]')?.setAttribute("aria-expanded", false);
     sel = i === sel ? null : i;
-    pop.hidden = sel == null;
+    quiet = row && getComputedStyle($(".km")).getPropertyValue("--one") === "1";
+    pop.hidden = sel == null || quiet;
     if (sel == null) return;
     const k = list[sel],
       url = watch(k);
     for (const s of [".km-ms", ".km-strip .km-ts", ".km-list"]) $(s).children[sel].classList.add("on");
-    const row = $(".km-list").children[sel];
-    row.querySelector(".km-row").setAttribute("aria-expanded", true);
+    const li = $(".km-list").children[sel];
+    li.querySelector(".km-row").setAttribute("aria-expanded", true);
     // Brings the row into view inside the list only, never the page
-    if (scroll) {
-      const l = $(".km-list");
-      if (row.offsetTop < l.scrollTop) l.scrollTop = row.offsetTop;
-      else if (row.offsetTop + row.offsetHeight > l.scrollTop + l.clientHeight)
-        l.scrollTop = row.offsetTop + row.offsetHeight - l.clientHeight;
+    if (!row) {
+      const l = $(".km-list"),
+        end = li.offsetTop + li.offsetHeight + 24; // clear of the fade at the bottom
+      if (li.offsetTop < l.scrollTop) l.scrollTop = li.offsetTop;
+      else if (end > l.scrollTop + l.clientHeight) l.scrollTop = end - l.clientHeight;
     }
     pop.className = `km-pop ${k.s}`;
-    pop.innerHTML = `<p><b>${esc(name(k.h))}</b> died at <span>${len(k.t)}</span></p>
-      ${k.by.length ? `<div>${faces(k.by)}<small>in on the kill</small></div>` : `<small>No hero in on the kill</small>`}
-      ${url ? `<a class="gc-watch" href="${url}" target="_blank" rel="noopener">${kit.TWITCH_ICON}Watch this moment</a>` : ""}`;
+    pop.innerHTML = `<p><b>${esc(name(k.h))}</b> <span>${len(k.t)}</span>${url ? `<a href="${url}" target="_blank" rel="noopener" title="Watch this moment on Twitch">${kit.TWITCH_ICON}Watch</a>` : ""}</p>
+      ${k.by.length ? faces(k.by) : `<small>No hero in on the kill</small>`}`;
     openAt();
   }
 
+  // "Watch" on every row Twitch still has (the list of videos can come later than the map)
+  function links() {
+    if (!box.contains(map)) return;
+    [...$(".km-list").children].forEach((li, i) => {
+      const k = list[i],
+        url = k && !li.querySelector("a") && watch(k);
+      if (url)
+        li.insertAdjacentHTML(
+          "beforeend",
+          `<a href="${url}" target="_blank" rel="noopener" aria-label="Watch ${esc(name(k.h))} die at ${len(k.t)} on Twitch" title="Watch on Twitch">${kit.TWITCH_ICON}</a>`,
+        );
+    });
+  }
   function draw() {
     sel = null;
     pop.hidden = true;
@@ -171,10 +194,14 @@ export async function killMap(box, { tl, pl, hero, kit }) {
           `<button type="button" data-s="${s}" aria-pressed="${s === scope}">${s === "one" ? esc(name(hero)) : "Everyone"}</button>`,
       )
       .join("");
+    // The count is also the key to the marks. Takedowns are the other team's deaths, from the hero's own side.
+    const foe =
+        tl.k.some((k) => k[1] === hero && k[2] === "e") || tl.k.some((k) => k[2] === "a" && k[3]?.includes(hero)),
+      sign = (s) => `<i class="${s}"></i>`;
     $(".km-n").innerHTML =
       scope === "all"
-        ? `${some(list.length - ours, "enemy died", "enemies died")}, ${some(ours, "of us", "of us")}`
-        : `${some(score[0], "takedown", "takedowns")}, ${some(score[1], "death", "deaths")}${lost ? ` (${lost} without a place)` : ""}`;
+        ? `<span>${sign("e")}${some(list.length - ours, "enemy died", "enemies died")}</span> <span>${sign("a")}${some(ours, "of us died", "of us died")}</span>`
+        : `<span>${sign(foe ? "a" : "e")}${some(score[0], "takedown", "takedowns")}</span> <span>${sign(foe ? "e" : "a")}${some(score[1], "death", "deaths")}</span>${lost ? ` <span>(${lost} not on the map)</span>` : ""}`;
     $(".km-note").textContent = odd.length
       ? `${odd.map(name).join(" and ")}: every death shows here, also the ones the scoreboard doesn't count.`
       : "";
@@ -184,7 +211,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     const X = (t) => ((Math.min(t, end) / end) * 100).toFixed(2);
     const step = end > 1500 ? 600 : end > 420 ? 300 : 120,
       marks = [];
-    for (let t = 0; t <= end - step * 0.25; t += step)
+    for (let t = 0; t <= end * 0.985; t += step)
       marks.push(`<small${t ? "" : ' class="z"'} style="left:${X(t)}%">${len(t)}</small>`);
     $(".km-strip").innerHTML = `<div class="km-ts">${list
       .map(
@@ -193,28 +220,54 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       .join("")}</div>${marks.join("")}`;
     $(".km-list").innerHTML =
       list
-        .map((k, i) => {
-          const url = watch(k);
-          return `<li class="${k.s}"><button type="button" class="km-row" data-i="${i}" aria-expanded="false"><time>${len(k.t)}</time>${face(k.h, "v")}<span>${esc(name(k.h))}</span>${faces(k.by)}</button>${url ? `<a href="${url}" target="_blank" rel="noopener" aria-label="Watch ${esc(name(k.h))} die at ${len(k.t)} on Twitch" title="Watch on Twitch">${kit.TWITCH_ICON}</a>` : ""}</li>`;
-        })
+        .map(
+          (k, i) =>
+            `<li class="${k.s}"><button type="button" class="km-row" data-i="${i}" aria-expanded="false" aria-label="${esc(`${len(k.t)}, ${k.s === "a" ? "our" : "enemy"} ${name(k.h)} died. In on the kill: ${k.by.map(name).join(", ") || "no hero"}`)}"><time>${len(k.t)}</time>${face(k.h, "v")}<span>${esc(name(k.h))}</span>${faces(k.by)}</button></li>`,
+        )
         .join("") || `<li class="km-none">${esc(name(hero))} had no takedowns and no deaths.</li>`;
+    links();
+    $(".km-list").scrollTop = 0;
     place();
+    faded();
   }
 
+  // The moment nearest to a click on the map: the faces are small and close together, a finger isn't
+  function near(e) {
+    const r = map.getBoundingClientRect();
+    let best = null,
+      least = 22;
+    list.forEach((k, i) => {
+      const d = Math.hypot(k.px - (e.clientX - r.left), k.py - (e.clientY - r.top));
+      if (d < least) [best, least] = [i, d];
+    });
+    return best;
+  }
   box.onclick = (e) => {
     const s = e.target.closest("[data-s]"),
-      i = e.target.closest("[data-i]");
+      i = e.target.closest(".km-l, .km-list") && e.target.closest("[data-i]");
     if (s) {
       if (s.dataset.s === scope) return;
       scope = s.dataset.s;
       draw();
       $(`[data-s="${scope}"]`).focus({ preventScroll: true });
-    } else if (i) open(+i.dataset.i, !i.matches(".km-row"));
-    else if (sel != null && !e.target.closest(".km-pop") && e.target.closest(".km-map")) open(sel);
+    } else if (e.target.closest(".km-map")) {
+      if (e.target.closest(".km-pop")) return;
+      const at = near(e) ?? sel;
+      if (at != null) open(at);
+    } else if (i) open(+i.dataset.i, i.matches(".km-row"));
   };
   box.onkeydown = (e) => {
     if (e.key === "Escape" && sel != null) open(sel);
   };
+  $(".km-list").onscroll = faded;
+  for (const [ev, on] of [
+    ["focusin", true],
+    ["focusout", false],
+  ])
+    $(".km-list").addEventListener(ev, (e) => {
+      const i = e.target.closest("li")?.querySelector("[data-i]");
+      if (i) light(+i.dataset.i, on);
+    });
   for (const [ev, on] of [
     ["pointerover", true],
     ["pointerout", false],
@@ -225,9 +278,10 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     };
   box.hidden = false; // measured below
   draw();
-  const watcher = new ResizeObserver(() => (box.contains(map) ? place() : watcher.disconnect()));
+  const watcher = new ResizeObserver(() => (box.contains(map) ? (place(), faded()) : watcher.disconnect()));
   watcher.observe(map);
   return {
+    links,
     hero(id) {
       if (id === hero) return;
       hero = id;

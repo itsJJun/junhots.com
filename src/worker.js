@@ -648,6 +648,10 @@ export default {
           if (x.pl || x.tl) extras[g.id] = x;
         }
         const before = await games();
+        // An older overlay doesn't say where heroes died: its copy never replaces one that does
+        const mapped = new Set(before.filter((g) => g.hkm).map((g) => g.id));
+        incoming = incoming.filter((g) => g.hkm || !mapped.has(g.id));
+        for (const id of Object.keys(extras)) if (!incoming.some((g) => g.id === id)) delete extras[id];
         // Sending the same game twice keeps one (sameGame); a resent copy with the same id replaces the old one.
         const ids = new Set(incoming.map((g) => g.id));
         const list = dedupeGames([...before.filter((g) => !ids.has(g.id)), ...incoming]);
