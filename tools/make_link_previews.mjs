@@ -5,6 +5,7 @@
 //     npm i -g playwright && npx playwright install chromium
 //     node tools/make_link_previews.mjs            (all)
 //     node tools/make_link_previews.mjs jaina      (one hero)
+//     node tools/make_link_previews.mjs _cards     (one main page)
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import os from "node:os";
@@ -29,8 +30,8 @@ const heroes = JSON.parse(readFileSync(path.join(SITE, "data", "heroes.json"), "
 }));
 
 const BASE = `
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&family=Sora:wght@600;700&display=block">
 <style>
+${["Geist", "Geist Mono", "Sora"].map((f) => `@font-face { font-family: "${f}"; src: url("${file(`fonts/${f.toLowerCase().replace(" ", "-")}.woff2`)}"); font-weight: 100 900; }`).join("")}
 * { box-sizing: border-box; margin: 0; }
 body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #12100f; color: #f4efec; font-family: Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 .glow { position: absolute; inset: 0; background: radial-gradient(700px 360px at 18% -10%, rgba(242, 106, 75, 0.16), transparent 70%); }
@@ -101,6 +102,7 @@ const PAGES = [
     "previews/overlay-talents.webp",
     "overlay",
   ],
+  ["cards", "FROM THE STREAM", "Trading cards", "30 cartoon heroes, in packs from Jun's stream.", "cards", "cards"],
 ];
 // A tilted wall of hero portraits for pages without their own picture
 function mosaic() {
@@ -111,6 +113,16 @@ function mosaic() {
 .fade { position: absolute; inset: 0; background: linear-gradient(to right, #12100f 54%, rgba(11,12,15,.2) 70%, rgba(11,12,15,.5)); }
 </style><div class="wall">${pick.map((h) => `<img src="${file(`img/heroes/${h.id}.webp`)}">`).join("")}</div><div class="fade"></div><div class="glow"></div>`;
 }
+// Three cards, fanned out
+const fan = () => `<style>
+.fan img { position: absolute; top: 120px; left: 790px; width: 250px; border-radius: 14px; transform-origin: 50% 130%; filter: drop-shadow(0 18px 26px rgba(0,0,0,.5)); }
+</style><div class="fan">${[
+  ["stitches", -17],
+  ["diablo", 17],
+  ["junillidan", 0],
+]
+  .map(([c, a]) => `<img src="${file(`img/cards/${c}.webp`)}" style="transform:rotate(${a}deg)">`)
+  .join("")}</div>`;
 function mainPage([, kicker, title, sub, pic, slug]) {
   return `${BASE}
 <style>
@@ -121,7 +133,7 @@ h1 { font-size: 72px; }
 .txt { width: 600px; }
 </style>
 <div class="glow"></div>
-${pic ? `<div class="shot"><img src="${file("img/" + pic)}"></div>` : mosaic()}
+${pic === "cards" ? fan() : pic ? `<div class="shot"><img src="${file("img/" + pic)}"></div>` : mosaic()}
 <div class="txt">
   <div class="logo">Jun<span>HotS</span></div>
   <div class="kicker">${kicker}</div>
@@ -145,6 +157,6 @@ async function shoot(html, name) {
   console.log("made", name + ".jpg");
 }
 for (const h of heroes) if (!only || only === h.id) await shoot(heroPage(h), h.id);
-if (!only) for (const p of PAGES) await shoot(mainPage(p), "_" + p[0]);
+for (const p of PAGES) if (!only || only === "_" + p[0]) await shoot(mainPage(p), "_" + p[0]);
 await browser.close();
 rmSync(TMP, { force: true });

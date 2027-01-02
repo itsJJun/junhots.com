@@ -22,6 +22,7 @@ const PAGES = [
   "maker",
   "make-build",
   "updates",
+  "cards",
   "other",
 ];
 const TARGETS = ["", "twitch", "twitch-live", "discord", "youtube", "x", "build"];

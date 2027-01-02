@@ -7,3 +7,5 @@ public/vendor/
 *.md
 # The shared top bar is the same file on all of Jun's sites: keep it byte for byte as delivered
 public/jj-bar/
+# A copy from hots-overlay
+public/cards/toon.js

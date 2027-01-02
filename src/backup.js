@@ -9,6 +9,8 @@
 // Not backed up: the Twitch login (secret, and Connect Twitch gets a new one), the visitor stats (their own
 // database), and the caches (patch notes, VOD list), which rebuild themselves.
 
+import { cardsStore } from "./cards.js";
+
 const PARTS = {
   builds: "builds",
   tierlist: "tierlist",
@@ -57,6 +59,7 @@ function summary(snap) {
     ranked: tl?.overall ? Object.values(tl.overall).filter(Boolean).length : 0,
     games: Array.isArray(games) ? games.length : 0,
     feedback: snap.feedback.length,
+    cards: snap.cards ? snap.cards.owned.reduce((n, row) => n + row[3], 0) : -1, // (-1: they couldn't be read)
     size: JSON.stringify(snap).length,
   };
 }
@@ -67,7 +70,13 @@ export async function snapshot(env) {
     const value = await env.BUILDS.get(key);
     if (value != null) parts[name] = value;
   }
-  return { v: 1, at: Date.now(), parts, feedback: await feedbackItems(env) };
+  const snap = { v: 1, at: Date.now(), parts, feedback: await feedbackItems(env) };
+  // trading cards: who owns what. They live somewhere else: trouble there must not stop the rest from being saved
+  if (env.CARDS)
+    snap.cards = await cardsStore(env)
+      .dump()
+      .catch(() => undefined);
+  return snap;
 }
 
 async function list(env) {
@@ -118,14 +127,21 @@ export async function backup(request, env, passwordOk) {
     if (body.action === "restore") {
       const snap = await env.BUILDS.get(PREFIX + String(body.id || ""), "json");
       if (!snap) return json({ error: "no such backup" }, 404);
-      const parts = (Array.isArray(body.parts) ? body.parts : []).filter((p) => p in PARTS || p === "feedback");
+      const parts = (Array.isArray(body.parts) ? body.parts : []).filter(
+        (p) => p in PARTS || p === "feedback" || (p === "cards" && snap.cards?.v === 1),
+      );
       if (!parts.length) return json({ error: "pick what to restore" }, 400);
       // The data as it is now, so this restore can be undone from the list
       const before = await makeBackup(env, "before-restore");
+      if (parts.includes("cards") && before.cards < 0)
+        return json({ error: "The cards can't be read right now, so nothing was put back. Try again later." }, 503);
       for (const p of parts) {
         if (p === "feedback") {
           for (const item of snap.feedback || [])
-            if (item?.id) await env.BUILDS.put("fb:" + item.id, JSON.stringify(item), { metadata: { done: !!item.done } });
+            if (item?.id)
+              await env.BUILDS.put("fb:" + item.id, JSON.stringify(item), { metadata: { done: !!item.done } });
+        } else if (p === "cards") {
+          if (env.CARDS) await cardsStore(env).load(snap.cards);
         } else if (snap.parts?.[p] != null) await env.BUILDS.put(PARTS[p], snap.parts[p]);
         else await env.BUILDS.delete(PARTS[p]);
       }

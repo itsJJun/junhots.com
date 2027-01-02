@@ -27,6 +27,7 @@
 //   GET/POST /api/community -> the community tier list from the tier list maker (src/community.js)
 //   GET  /api/vods     -> everyone: my Twitch VODs of the last 60 days, for "Watch this game" (src/vods.js)
 //   POST /api/hit, GET /api/stats -> anonymous visit and click counts for Jun's /stats/ page (src/stats.js)
+//   /api/cards/*       -> trading cards: sign in with Twitch, collections, packs from channel points (src/cards.js)
 //   GET/POST /api/backup -> Jun only (password): daily backups of builds, tier list, games... for /backups/ (src/backup.js)
 // AI training crawlers get a 403 on what runs here (src/ai-bots.js; the same names are in public/robots.txt).
 // Pages come straight from public/ without running this (wrangler.jsonc run_worker_first).
@@ -45,7 +46,9 @@ import { backup, makeBackup } from "./backup.js";
 import { blockAiBot } from "./ai-bots.js";
 import { stampSaved } from "./build-saved.js";
 import { cacheHit } from "./cache-hit.js";
+import { cards } from "./cards.js";
 export { Stats } from "./stats.js";
+export { Cards } from "./cards.js";
 
 const KEY = "builds";
 const MAX_BYTES = 300_000;
@@ -347,6 +350,7 @@ async function sitemap(url, env) {
     "/overlay/",
     "/updates/",
     "/schedule/",
+    "/cards/",
     ...heroes.map((h) => `/builds/${h[0]}`),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${SITE}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
@@ -477,6 +481,7 @@ export default {
     if (url.pathname === "/api/community") return community(request, env);
     if (url.pathname === "/api/vods" && request.method === "GET") return vodList(env);
     if (url.pathname === "/api/hit" || url.pathname === "/api/stats") return stats(request, env, passwordOk);
+    if (url.pathname.startsWith("/api/cards/")) return cards(request, env, passwordOk);
     if (url.pathname === "/api/backup") return backup(request, env, passwordOk);
 
     if (url.pathname === "/api/now") {

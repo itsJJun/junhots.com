@@ -14,6 +14,14 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
   `node tools/check_builds_extras.mjs http://localhost:8765` checks that and the Best/Worst maps row.
 - **Recent games**: the overlay sends each ranked game after it ends (`/api/games`).
 - **Schedule**: Jun's Twitch schedule, plus days off from the editor on `/schedule/`.
+- **Trading cards**: a viewer redeems a card pack with channel points, the overlay program on Jun's PC sees it and sends it here
+  (`POST /api/cards/packs`), and the viewer signs in with Twitch on `/cards/` to open it. Who owns what is in its own small
+  database (Durable Object `CARDS`, `src/cards.js`) and in the daily backups. What is in a pack is decided on the server
+  (`src/cards-set.js`). `node tools/check_cards.mjs` tests all of it with a pretend Twitch (needs `wrangler`; `--serve` leaves it running
+  so the page can be tried by hand).
+  Card clips: a card with `clip: "what it shows"` in `public/cards/set.js` plays `public/img/cards/clips/<id>.mp4` in place of its
+  drawing. Cut it from a VOD where the hero stays in the middle: 7 to 8 seconds, `crop=492:687:X:250,fps=30,scale=540:754` from
+  1080p, h264 (crf 27) with sound, under 2 MB. People hear nothing until they turn the clip's sound on.
 - **Patch notes**: read from Blizzard's news feed every few hours (`src/patch-notes.js`).
 
 All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.json`, `builds.json` and
@@ -31,6 +39,7 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Your match history (`/games/?v=you`) | `games/` with `my-games.js`: a visitor picks their HotS folder and their replays are read in their own browser (`replay/`), kept in that browser only (IndexedDB). Nothing is uploaded |
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
+| Trading cards | `cards/`: the page (`app.js`), the card list (`set.js`), how a card is drawn (`draw.js`, with the cartoon heroes in `toon.js`) and the 3D opening (`stage.js`). Flat pictures in `img/cards/` |
 | Overlay | `overlay/` |
 | Updates log | `updates/` (entries in `data/updates.json`, pictures in `img/updates/`). For viewers: only new features or new info get an entry, never look/design/polish changes |
 | Feedback inbox (Jun only) | `inbox/` |
@@ -51,7 +60,7 @@ On a phone turned sideways the screen is very short, so the Feedback button move
 
 ## Server (`src/`)
 `worker.js` handles `/api/*`, `/builds/<hero>` share links and `/sitemap.xml`; the list of every API is at the top of that file.
-Helpers: `feedback.js`, `community.js`, `build-saved.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
+Helpers: `cards.js`, `feedback.js`, `community.js`, `build-saved.js`, `schedule.js`, `patch-notes.js`, `vods.js`, `ai-bots.js`.
 
 **AI crawlers**: AI search may list the site, AI may not read it. Training crawlers and "read this page for me"
 fetchers (GPTBot, ChatGPT-User, ClaudeBot, CCBot...) are asked to stay out in `public/robots.txt` and get a 403 from
@@ -68,7 +77,7 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
 - If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
   `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus
-  `_home`, `_tierlist`, `_builds`, `_maker`, `_overlay`). Needs Playwright.
+  `_home`, `_tierlist`, `_builds`, `_maker`, `_overlay`, `_cards`; add `_cards` to make just that one). Needs Playwright.
 
 ## Code formatting
 HTML, CSS and JS are formatted with [Prettier](https://prettier.io) (settings in `.prettierrc.json`, skipped files in

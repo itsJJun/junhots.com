@@ -514,7 +514,7 @@
         <a class="logo" href="/">Jun<span>HotS</span></a>
         <div class="tabs">
           <a href="/">Home</a><a href="/tierlist/">Tier list</a><a href="/builds/">Builds</a><a href="/draft/">Draft</a
-          ><a href="/patch-notes/">Patch notes</a><a href="/tierlist-maker/">Make your own</a
+          ><a href="/patch-notes/">Patch notes</a><a href="/tierlist-maker/">Make your own</a><a href="/cards/">Cards</a
           ><a href="/overlay/">Overlay</a>
         </div>
         <a class="nav-live" href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener"
@@ -575,6 +575,7 @@
         ["tierlist", "Tier list"],
         ["games", "Games"],
         ["feedback", "Feedback messages"],
+        ["cards", "Trading cards (who owns what)"],
         ["community", "Community tier list"],
         ["patchtakes", "Patch notes takes"],
         ["schedule_off", "Schedule days off"],
@@ -631,22 +632,22 @@
           return;
         }
         out.innerHTML = `<section class="box"><table>
-          <thead><tr><th>Saved</th><th class="n">Builds</th><th class="n hide-sm">Tier list</th><th class="n">Games</th><th class="n hide-sm">Feedback</th><th></th></tr></thead>
+          <thead><tr><th>Saved</th><th class="n">Builds</th><th class="n hide-sm">Tier list</th><th class="n">Games</th><th class="n hide-sm">Feedback</th><th class="n hide-sm">Cards</th><th></th></tr></thead>
           <tbody>${LIST.map((b, i) => {
             const [lab, cls] = LABEL[b.label || ""] || [b.label, ""];
             return `<tr><td>${esc(when(b.at))}<br><span class="lab ${cls}">${esc(lab)}</span></td>
               <td class="n">${b.builds ?? "–"}<br><span class="lab">${b.heroes ?? 0} heroes</span></td>
               <td class="n hide-sm">${b.ranked ?? "–"}<br><span class="lab">ranked</span></td>
-              <td class="n">${b.games ?? "–"}</td><td class="n hide-sm">${b.feedback ?? "–"}</td>
+              <td class="n">${b.games ?? "–"}</td><td class="n hide-sm">${b.feedback ?? "–"}</td><td class="n hide-sm">${b.cards < 0 ? "not saved" : (b.cards ?? "–")}</td>
               <td class="act"><a href="#" data-dl="${esc(b.id)}">Download</a><button type="button" data-restore="${i}">Restore…</button></td></tr>
-              <tr class="restore" id="r${i}" hidden><td colspan="6">
+              <tr class="restore" id="r${i}" hidden><td colspan="7">
                 <b>Put back from ${esc(when(b.at))}</b>
-                <div class="picks">${PARTS.map(([k, n]) => `<label><input type="checkbox" value="${k}"> ${n}</label>`).join("")}</div>
+                <div class="picks">${PARTS.map(([k, n]) => `<label><input type="checkbox" value="${k}"${k === "cards" && !(b.cards >= 0) ? " disabled" : ""}> ${n}${k === "cards" && !(b.cards >= 0) ? ": not in this backup" : ""}</label>`).join("")}</div>
                 <button type="button" class="go" data-go="${i}" disabled>Restore selected</button>
                 <p class="note" style="margin:10px 0 0">Your data as it is now is backed up first, so you can undo this from the list. The overlay keeps its own copy of the tier list and sends it again the next time you press Save in the editor.</p>
               </td></tr>`;
           }).join("")}</tbody></table></section>
-          <p class="note">Backed up: builds, tier list, games, feedback, community tier list, patch notes takes and schedule days off. Not backed up: the Twitch login (connect again if needed) and visitor stats.</p>`;
+          <p class="note">Backed up: builds, tier list, games, feedback, trading cards, community tier list, patch notes takes and schedule days off. Not backed up: the Twitch login (connect again if needed) and visitor stats.</p>`;
       }
 
       document.getElementById("out").addEventListener("click", async (e) => {
