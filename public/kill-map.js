@@ -12,7 +12,7 @@ const PICTURES = {
   "dragon-shire": [16, 14, 233, 174],
   "garden-of-terror": [16, 32, 233, 185],
   "hanamura-temple": [11, 48, 246, 209],
-  "haunted-mines": [20, 6, 237, 242],
+  "haunted-mines": [20, 11, 237, 242],
   "infernal-shrines": [10, 14, 239, 187],
   "sky-temple": [15, 17, 234, 206],
   "tomb-of-the-spider-queen": [17, 19, 232, 177],
@@ -32,20 +32,25 @@ const mapOf = (slug) =>
       throw e;
     }));
 
-// The ground, lanes, camps and both teams' buildings: ours filled, theirs hollow. mine: my team number (1 = left side).
-// Only deaths have colour.
-function ground(m, [x0, y0, x1, y1], mine) {
+// The drawing's ground, lanes, camps and objectives (rings), and over it both teams' buildings: ours filled, theirs
+// hollow. mine: my team number (1 = left side). Only deaths have colour.
+function ground(m, [x0, y0, x1, y1], mine, rings) {
   const X = (x) => +(x - m.x0).toFixed(1),
-    Y = (y) => +(m.y1 - y).toFixed(1);
+    Y = (y) => +(m.y1 - y).toFixed(1),
+    svg = (cls, what) =>
+      `<svg class="km-g ${cls}" viewBox="${x0 - m.x0} ${m.y1 - y1} ${x1 - x0} ${y1 - y0}" aria-hidden="true">${what}</svg>`;
   const building = ([kind, team, x, y]) => {
     const r = SVG_MARK[kind];
     return `<rect class="${mine && team !== mine ? "e" : "a"}" x="${X(x) - r}" y="${Y(y) - r}" width="${2 * r}" height="${2 * r}" rx=".6" transform="rotate(45 ${X(x)} ${Y(y)})"/>`;
   };
-  return `<svg class="km-g" viewBox="${x0 - m.x0} ${m.y1 - y1} ${x1 - x0} ${y1 - y0}" aria-hidden="true">
-    <path class="o" d="${m.outline}"/><path class="w" fill-rule="evenodd" d="${m.ground}"/><path class="l" d="${m.lanes}"/>
-    ${m.objective.map(([x, y]) => `<circle class="ob" cx="${X(x)}" cy="${Y(y)}" r="3.6"/>`).join("")}
-    ${m.camps.map(([x, y]) => `<circle class="ca" cx="${X(x)}" cy="${Y(y)}" r="1.6"/>`).join("")}
-    ${m.buildings.map(building).join("")}</svg>`;
+  const ring = (cls, r, at) =>
+    rings ? at.map(([x, y]) => `<circle class="${cls}" cx="${X(x)}" cy="${Y(y)}" r="${r}"/>`).join("") : "";
+  return (
+    svg(
+      "gr",
+      `<path class="o" d="${m.outline}"/><path class="w" fill-rule="evenodd" d="${m.ground}"/><path class="l" d="${m.lanes}"/>${ring("ob", 3.6, m.objective)}${ring("ca", 1.6, m.camps)}`,
+    ) + svg("fo", m.buildings.map(building).join(""))
+  );
 }
 
 // Faces that would cover each other slide apart until they only touch a little. pts: [{ x, y }] in pixels.
@@ -97,7 +102,8 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     list = [];
 
   // The edges of what is shown, in game units: the same for the drawing and its picture, so one can replace the other
-  const edges = PICTURES[kit.slug] || [m.x0, m.y0, m.x1, m.y1],
+  const real = PICTURES[kit.slug],
+    edges = real || [m.x0, m.y0, m.x1, m.y1],
     [x0, y0, x1, y1] = edges;
   const atX = (x) => (x - x0) / (x1 - x0),
     atY = (y) => (y1 - y) / (y1 - y0);
@@ -106,8 +112,8 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     .join("");
   box.innerHTML = `<div class="km" style="--r:${(x1 - x0) / (y1 - y0)}">
     <div class="km-top"><div class="gc-sbv" role="group" aria-label="Whose kills and deaths"></div><p class="km-n"></p>
-      <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length ? '<span class="dr"><i class="c"></i>Camp</span>' : ""}${m.objective.length ? '<span class="dr"><i class="o"></i>Objective</span>' : ""}</p></div>
-    <div class="km-l"><div class="km-map">${ground(m, edges, tl.tm)}${labels}<div class="km-ms" aria-hidden="true"></div><div class="km-pop" hidden></div></div>
+      <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length && !real ? '<span><i class="c"></i>Camp</span>' : ""}${m.objective.length && !real ? '<span><i class="o"></i>Objective</span>' : ""}</p></div>
+    <div class="km-l"><div class="km-map">${ground(m, edges, tl.tm, !real)}${labels}<div class="km-ms" aria-hidden="true"></div><div class="km-pop" hidden></div></div>
       <div class="km-strip" aria-hidden="true"></div></div>
     <div class="km-side"><p class="km-cols" aria-hidden="true"><span>Died</span><span>In on the kill</span></p>
       <ol class="km-list" aria-label="Every moment, first to last"></ol></div><p class="km-note"></p></div>`;
@@ -115,28 +121,30 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     map = $(".km-map"),
     pop = $(".km-pop");
 
-  // The real battleground fades in over its dark shape. The drawing shows if it doesn't come, or is slow to.
-  if (PICTURES[kit.slug]) {
+  // The real battleground fades in over its dark shape. The drawing shows if it doesn't come, or is slow to. One file
+  // for good, not a srcset: turning a phone would fetch the other one, and lose the picture when that fails.
+  if (real) {
     const km = $(".km"),
       img = new Image(),
-      file = `/img/kill-maps/${kit.slug}`;
+      small = innerWidth <= 480 || Math.min(innerWidth, 700) * devicePixelRatio <= 720,
+      draws = () => km.classList.remove("waits"),
+      late = setTimeout(draws, PATIENCE);
+    km.classList.add("waits");
     img.className = "km-real";
     img.alt = "";
-    img.sizes = "(max-width: 480px) 60vw, 700px"; // the small one is sharp enough on any phone
-    img.srcset = `${file}-s.webp 720w, ${file}.webp 1280w`;
-    img.src = `${file}.webp`;
-    km.classList.add("waits");
-    const draws = () => km.classList.remove("waits"),
-      late = setTimeout(draws, PATIENCE);
-    img
-      .decode()
-      .then(() => {
-        km.querySelector(".km-g").before(img); // this map's own, also when the panel was opened again meanwhile
-        draws();
-        km.classList.add("real");
-      })
-      .catch(draws)
-      .finally(() => clearTimeout(late));
+    img.onload = () => {
+      clearTimeout(late);
+      km.querySelector(".fo").before(img); // this map's own, also when the panel was opened again meanwhile
+      km.classList.add("real");
+      const done = () => km.classList.add("set"); // the drawing goes once the picture covers it
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) done();
+      else img.animate({ opacity: [0, 1] }, { duration: 250, easing: "ease-out" }).onfinish = done;
+    };
+    img.onerror = () => {
+      clearTimeout(late);
+      draws();
+    };
+    img.src = `/img/kill-maps/${kit.slug}${small ? "-s" : ""}.webp`;
   }
 
   const watch = (k) => {

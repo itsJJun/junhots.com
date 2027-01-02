@@ -55,12 +55,12 @@ SEEN = {
     },
 }
 MINE = (
-    144.25,
-    60.75,
+    144,
+    63.5,
     125,
 )  # the middle of the mine under Haunted Mines, and the y it stays under
 LABELS = {
-    "Haunted Mines": [["The mine", 144, 111]]
+    "Haunted Mines": [["The mine", 144, 114]]
 }  # the mine lies under the map, so the game keeps it below
 
 

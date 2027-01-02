@@ -50,9 +50,10 @@ const PICTURES = Function(
         [w, h] = [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
       return Math.abs(w / h - (x1 - x0) / (y1 - y0)) < 0.01 && b.length < (end ? 60 : 150) * 1024;
     });
-    return !(shape && x0 <= d.x0 && y0 <= d.y0 && x1 >= d.x1 && y1 >= d.y1);
+    const around = [d.x0 - x0, d.y0 - y0, x1 - d.x1, y1 - d.y1]; // AROUND in make_kill_pictures.py
+    return !(shape && around.every((n) => n === 9));
   });
-  check(!bad.length, `every picture is small, fits its edges and covers its whole drawing ${bad.map(([m]) => m)}`);
+  check(!bad.length, `every picture is small and is cut to the edges kill-map.js thinks it is ${bad.map(([m]) => m)}`);
 }
 
 // ---- made-up games ----
@@ -165,7 +166,7 @@ if (site) {
   await Promise.all(
     [
       ["computer", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }],
-      ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+      ["phone", { viewport: { width: 360, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }],
     ].map(async ([where, size]) => {
       const page = await browser.newPage(size),
         errors = [];
@@ -232,16 +233,29 @@ if (site) {
       // The picture is stuck: first its dark shape, then the drawing. Then it comes after all, and nothing moves.
       const shown = (card) =>
         card.evaluate((el) => {
-          const on = (s) => [...el.querySelectorAll(s)].some((n) => getComputedStyle(n).display !== "none");
-          return [".km-g .w", ".km-real", ".km-g rect", ".km-key .dr"].map((s) => +on(s)).join("");
+          const on = (s) => [...el.querySelectorAll(s)].some((n) => getComputedStyle(n).visibility === "visible");
+          return [".gr .w", ".km-real", ".fo rect", ".gr circle"].map((s) => +on(s)).join("");
         });
-      await a.locator(".km-g .w").waitFor();
-      say((await shown(a)) === "1011", "a slow picture: the drawing shows in the meantime");
+      const inCard = () =>
+          a.evaluate((el) =>
+            [".km-map", ".km-strip", ".km-side"].map((s) => {
+              const r = el.querySelector(s).getBoundingClientRect();
+              return [r.x, r.y - el.getBoundingClientRect().y, r.width, r.height].map(Math.round);
+            }),
+          ),
+        was = await inCard();
+      await a.locator(".gr .w").waitFor();
+      say((await shown(a)) === "1010", "a slow picture: the drawing shows in the meantime");
       sendPicture();
-      await a.locator(".km-real").waitFor();
+      await a.locator(".km.set").waitFor();
       say((await shown(a)) === "0110", "then the real battleground takes its place");
-      const now = await a.locator(".km-map").boundingBox();
-      say(Math.abs(now.width - put.w) + Math.abs(now.height - put.h) < 1, "and nothing moves");
+      const now = await inCard();
+      say(JSON.stringify(now) === JSON.stringify(was), "and nothing moves");
+      await page.setViewportSize({ width: size.viewport.height, height: size.viewport.width });
+      await page.waitForTimeout(300);
+      say(pictures.length === 1 && (await shown(a)) === "0110", "turning the phone keeps the picture it has");
+      await page.setViewportSize(size.viewport);
+      await page.waitForTimeout(300);
       await a.locator(".km-m").nth(2).click();
       // The strip: two deaths 15 seconds apart are 4 pixels apart on a phone
       const opened = async (i) => {
@@ -305,8 +319,8 @@ if (site) {
           }).length,
       );
       say(!missed, `in a crowd, a tap opens the death it is on (${missed} missed)`);
-      await mines.locator(".km-g .w").waitFor();
-      say((await shown(mines)) === "1011", "a picture that won't load: the drawing stays");
+      await mines.locator(".gr .w").waitFor();
+      say((await shown(mines)) === "1010", "a picture that won't load: the drawing stays");
       const none = await open(4);
       await map(none).click();
       await none.locator(".km-none").waitFor();
@@ -320,6 +334,39 @@ if (site) {
           !pictures.some((f) => f.includes("silver")),
         `only the ${where}'s size is fetched, and only for maps that have one (${pictures.join(" ")})`,
       );
+      // Every spot heroes walk on is there in the picture (a piece of the mine was once taken for background)
+      await page.unroute("**/img/kill-maps/*");
+      const holes = await page.evaluate(async (pictures) => {
+        const out = [];
+        for (const [slug, [x0, , x1, y1]] of Object.entries(pictures)) {
+          const d = await (await fetch(`/data/kill-maps/${slug}.json`)).json(),
+            img = new Image();
+          img.src = `/img/kill-maps/${slug}-s.webp?look`;
+          await img.decode();
+          const [w, h] = [img.naturalWidth, img.naturalHeight],
+            look = (draw) => {
+              const c = new OffscreenCanvas(w, h).getContext("2d");
+              draw(c);
+              return c.getImageData(0, 0, w, h).data;
+            };
+          const pic = look((c) => c.drawImage(img, 0, 0)),
+            ground = look((c) => {
+              const k = w / (x1 - x0);
+              c.setTransform(k, 0, 0, k, (d.x0 - x0) * k, (y1 - d.y1) * k);
+              c.fill(new Path2D(d.ground), "evenodd");
+            });
+          let all = 0,
+            gone = 0;
+          for (let i = 3; i < pic.length; i += 4)
+            if (ground[i] > 250) {
+              all++;
+              if (pic[i] < 180) gone++;
+            }
+          if (!all || gone / all > 0.002) out.push(`${slug} ${((100 * gone) / all).toFixed(1)}%`);
+        }
+        return out;
+      }, PICTURES);
+      say(!holes.length, `no holes in the ground of any picture ${holes.join(", ")}`);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       say(wide <= 0, "the page doesn't scroll sideways");
       say(!errors.length, `no errors ${errors}`);

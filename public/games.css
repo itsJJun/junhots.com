@@ -1098,27 +1098,33 @@
 .km-g rect.e {
   fill: #191513;
 }
-/* The real battleground. Its own camps and objectives show, so only the forts keep their marks: whose is whose. */
-.km-real {
+/* The real battleground, between the drawing and the forts. Its own camps and objectives show, so those have no rings. */
+.km-real,
+.km-g.fo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  animation: km-real 0.25s ease-out;
 }
-@keyframes km-real {
-  from {
-    opacity: 0;
-  }
+.waits:not(.real) .gr :is(.w, .l),
+.waits:not(.real) .fo,
+.set .gr {
+  visibility: hidden;
 }
-.km-real + .km-g {
-  position: relative;
+/* On snow and marble the forts need more light and a dark edge */
+.real .fo {
+  filter: drop-shadow(0 0 1px #191513);
 }
-:is(.waits, .real) .km-g :is(.w, .l, circle),
-.real .km-g .o,
-.waits .km-g rect,
-.real .km-key .dr {
-  display: none;
+.real .fo rect {
+  stroke: #d9ccc0;
+}
+.real .fo rect.a,
+.real .km-key .f:not(.e) {
+  fill: #d9ccc0;
+  background: #d9ccc0;
+}
+.real .km-key .f.e {
+  box-shadow: inset 0 0 0 1.5px #d9ccc0;
 }
 .km-lb {
   position: absolute;
