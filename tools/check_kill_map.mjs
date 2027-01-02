@@ -346,6 +346,17 @@ if (site) {
           !pictures.some((f) => f.includes("silver")),
         `only the ${where}'s size is fetched, and only for maps that have one (${pictures.join(" ")})`,
       );
+      // The last card of a page: while its map is the full screen the page is shorter, and must come back to the same place
+      await page.evaluate(() => scrollTo(0, 1e6));
+      await page.waitForTimeout(300);
+      const low = await page.evaluate(() => scrollY);
+      await oneLane.locator(".km-full").evaluate((el) => el.click()); // Playwright would scroll to it
+      await page.waitForTimeout(200);
+      await oneLane.locator(".km-full").evaluate((el) => el.click());
+      await page.waitForTimeout(200);
+      const back = await page.evaluate(() => scrollY);
+      say(back === low, `closing the full screen leaves the page where it was (${low}, ${back})`);
+
       // ---- closer and further ----
       await map(a).click();
       await a.locator(".km.set").waitFor();
@@ -371,6 +382,8 @@ if (site) {
       const flat = await look(),
         [fx, fy, fw, fh] = flat.frame,
         mid = [fx + fw / 2, fy + fh / 2];
+      const big = (n) => pictures.filter((f) => f === "sky-temple-l.webp").length === n;
+      say(big(0), "Everyone doesn't fetch the big picture either");
       const cdp = await page.context().newCDPSession(page),
         touch = (type, ...points) =>
           cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) }),
@@ -414,15 +427,24 @@ if (site) {
         "Ctrl and the wheel, or two fingers, zoom the map only",
       );
       say(
-        Math.abs(near.face - flat.face) < 1 && near.fort < flat.fort * 1.5 && near.apart > flat.apart * 1.4,
-        `the faces stay as small, and further apart (${near.face} px)`,
+        near.face < flat.face * 1.4 && near.fort < flat.fort * 1.1 && near.apart > flat.apart * 1.4,
+        `the faces hardly grow, and are further apart (${near.face} px)`,
       );
-      const big = (n) => pictures.filter((f) => f === "sky-temple-l.webp").length === n;
       say(big(1), "the big picture is fetched once, on the first zoom");
       if (where === "computer") {
-        await page.mouse.move(...mid);
+        // from a face: the browser would drag its picture
+        const f = await a.evaluate((el) => {
+          const m = el.querySelector(".km-map").getBoundingClientRect(),
+            r = [...el.querySelectorAll(".km-m")]
+              .map((n) => n.getBoundingClientRect())
+              .find((r) => r.x > m.x + 40 && r.right < m.right - 120 && r.y > m.y + 60 && r.bottom < m.bottom - 100);
+          return r && [r.x + 12, r.y + 12];
+        });
+        say(f, "a face to drag from is in view");
+        const [x, y] = f || mid;
+        await page.mouse.move(x, y);
         await page.mouse.down();
-        await page.mouse.move(mid[0] + 60, mid[1] + 20, { steps: 5 });
+        await page.mouse.move(x + 60, y + 20, { steps: 5 });
         await page.mouse.up();
       } else {
         const [x, y] = mid;
@@ -442,6 +464,12 @@ if (site) {
       for (let i = 0; i < 8; i++)
         if (await a.locator('[data-z="1"]').isEnabled()) (await a.locator('[data-z="1"]').click(), await rest());
       const close = await look();
+      if (where === "phone") {
+        const [x, y, w, h] = close.frame;
+        await swipe([x + w / 2, y + h / 2], 70, 30);
+        const went = (await look()).left - close.left;
+        say(Math.abs(went - 70) < 12, `on the full screen one finger moves the map (${Math.round(went)} of 70 px)`);
+      }
       const sharp =
         (PICTURES["sky-temple"][2] / (PICTURES["sky-temple"][1][2] - PICTURES["sky-temple"][1][0])) * (x1 - x0);
       say(Math.abs(close.wide * 1.5 - sharp) < 4, "the closest is where the picture stops being sharp");

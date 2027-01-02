@@ -1153,6 +1153,12 @@
 .km-g rect.e {
   fill: #191513;
 }
+.pic .km-g :is(.a, .e) {
+  stroke: #c9bbae;
+}
+.pic .km-g .a {
+  fill: #c9bbae;
+}
 .km-g rect.d {
   fill: #0c0a0a;
   stroke: none;
@@ -1302,7 +1308,7 @@
   transform: none;
 }
 .km-ms:has(.on) .km-m:not(.on, .hot) {
-  opacity: 0.5;
+  filter: brightness(0.62) saturate(0.7);
 }
 .km-pop {
   position: absolute;
@@ -1451,16 +1457,31 @@
   min-width: 0;
 }
 .km-cols {
-  display: flex;
-  justify-content: space-between;
-  width: calc((100% - (var(--cols) - 1) * 24px) / var(--cols));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: 24px;
   margin: 0;
-  padding: 0 6px 4px 56px;
-  box-sizing: border-box;
   font-size: 11px;
   color: var(--muted);
 }
-.km-side:has(li a) .km-cols {
+.km-cols span {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 6px 4px 56px;
+}
+.km-cols span:nth-child(n + 2) {
+  display: var(--col2, flex);
+}
+.km-cols span:nth-child(n + 3) {
+  display: var(--col3, flex);
+}
+.km-cols [hidden] {
+  display: none !important;
+}
+.km-cols i {
+  font-style: normal;
+}
+.km-side:has(li a) .km-cols span {
   padding-right: 40px;
 }
 .km-side:has(.km-none) .km-cols {
@@ -1567,6 +1588,7 @@
 @media (max-width: 1100px) {
   .km-side {
     --cols: 2;
+    --col3: none;
   }
 }
 @media (max-width: 720px) {
@@ -1578,6 +1600,8 @@
   }
   .km-side {
     --cols: 1;
+    --col2: none;
+    --col3: none;
   }
   .km-map {
     aspect-ratio: var(--rs);
@@ -1586,14 +1610,15 @@
     display: none; /* they'd cover the map: two fingers do it here, and the full screen has the buttons */
   }
   .km-full {
-    width: 34px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     justify-content: center;
   }
   .km-full span {
     display: none;
   }
-  .km-cols {
+  .km-cols span {
     padding-left: 46px;
   }
   .km-by {
@@ -1649,12 +1674,68 @@ html:has(.km.full) {
 }
 .full .km-side {
   --cols: 1;
+  --col2: none;
+  --col3: none;
   min-height: 0;
 }
 .full .km-list {
   max-height: none;
 }
+/* The map has to get bigger than it was in the card: a narrower list (who was in on it shows at the face), or none */
+@media (max-width: 1600px) and (min-width: 721px) {
+  .km.full {
+    grid-template-columns: minmax(0, 1fr) 212px;
+    gap: 10px 14px;
+  }
+  .full .km-list .km-by,
+  .full .km-cols i + i {
+    display: none;
+  }
+}
+@media (max-width: 1180px) and (min-width: 721px) and (min-height: 481px) {
+  .km.full {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .full .km-side {
+    display: none;
+  }
+}
+@media (max-width: 1180px) and (min-width: 721px) and (orientation: portrait) {
+  .full .km-side {
+    display: flex;
+    --cols: 2;
+    --col2: flex;
+  }
+  .full .km-list {
+    max-height: 26dvh;
+  }
+  .full .km-list .km-by {
+    display: inline-flex;
+  }
+  .full .km-cols i + i {
+    display: inline;
+  }
+}
+/* Close in the screen's corner, where it is looked for */
+@media (min-width: 721px) {
+  .full .km-full {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .full .km-key {
+    margin-left: 0 !important;
+  }
+  .full .km-top {
+    min-height: 34px;
+    padding-right: 90px;
+  }
+}
 @media (max-width: 720px) {
+  .full .km-tools button {
+    width: 40px;
+    height: 40px;
+  }
   .km.full {
     grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   }
@@ -1676,7 +1757,8 @@ html:has(.km.full) {
     margin-top: 8px;
     height: 44px;
   }
-  .full .km-by {
+  .full .km-list .km-by,
+  .full .km-cols i + i {
     display: none;
   }
 }
