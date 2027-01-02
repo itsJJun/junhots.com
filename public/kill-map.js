@@ -125,7 +125,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length && !real ? '<span><i class="c"></i>Camp</span>' : ""}${m.objective.length && !real ? '<span><i class="o"></i>Objective</span>' : ""}</p></div>
     <div class="km-l"><div class="km-map"><div class="km-in"><div class="km-w">${ground(m, edges, tl.tm, !real)}${labels}</div><div class="km-ms" aria-hidden="true"></div><p class="km-hint" aria-hidden="true"></p></div>
       <div class="km-pop" hidden></div>
-      <div class="km-tools"><button type="button" data-z="1" aria-label="Zoom in" title="Zoom in (or hold ${CTRL} and scroll)">${ICON("M8 3v10M3 8h10")}</button><button type="button" data-z="-1" aria-label="Zoom out" title="Zoom out" disabled>${ICON("M3 8h10")}</button></div>
+      <div class="km-tools"><button type="button" data-z="1" aria-label="Zoom in" title="Zoom in (or hold ${CTRL} and scroll)">${ICON("M8 3v10M3 8h10")}</button><button type="button" data-z="-1" aria-label="Zoom out" title="Zoom out" aria-disabled="true">${ICON("M3 8h10")}</button></div>
       <button type="button" class="km-full"></button></div>
       <div class="km-strip" aria-hidden="true"></div></div>
     <div class="km-side"><p class="km-cols" aria-hidden="true">${"<span><i>Died</i><i>In on the kill</i></span>".repeat(3)}</p>
@@ -243,10 +243,9 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       world.style.setProperty("--z", z);
       map.classList.toggle("in", z > 1);
       const [more, less] = map.querySelectorAll("[data-z]");
-      more.disabled = z >= most() - 0.01;
-      less.disabled = z <= 1;
-      const on = document.activeElement;
-      if (on.disabled && (on === more || on === less)) (on === more ? less : more).focus({ preventScroll: true });
+      // not "disabled": that would throw a keyboard's focus out of the map
+      more.setAttribute("aria-disabled", z >= most() - 0.01);
+      less.setAttribute("aria-disabled", z <= 1);
       place();
       sharper();
     }
@@ -289,6 +288,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   // The buttons. Closer goes to the open moment, else to the middle; on a map in two parts to the upper one, not to the
   // gap between them. A last step that would hardly show is taken with the one before.
   function press(closer) {
+    if (closer ? view.z >= most() - 0.01 : view.z <= 1) return;
     if (!closer) return zoom(view.z < 1.8 * 1.25 ? 0 : 1 / 1.8, undefined, undefined, glide);
     const by = view.z * 1.8 * 1.25 > most() ? most() / view.z : 1.8,
       z = view.z * by,
@@ -520,12 +520,16 @@ export async function killMap(box, { tl, pl, hero, kit }) {
   };
 
   // The whole screen. The same box moves to the top layer, so what is open stays open.
+  let was = 0; // how far down the screen the map was
   function wholeScreen(on) {
     const had = km.contains(document.activeElement),
-      at = scrollY;
+      top = () => box.getBoundingClientRect().top;
     stop();
     // the card keeps its height, or the page below it would move up and take the reader along
-    if (on) box.style.minHeight = box.offsetHeight + "px";
+    if (on) {
+      box.style.minHeight = box.offsetHeight + "px";
+      was = top();
+    }
     km.classList.toggle("full", on);
     km.close();
     if (on) km.showModal();
@@ -536,7 +540,8 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     if (had || on) b.focus({ preventScroll: true });
     if (!on) {
       box.style.minHeight = "";
-      if (scrollY !== at) scrollTo({ top: at, behavior: "instant" });
+      // also when the phone was turned meanwhile: the map is where it was on the screen
+      if (Math.abs(top() - was) > 1) scrollBy({ top: top() - was, behavior: "instant" });
     }
     view.z = 1;
     fit();

@@ -416,6 +416,9 @@ if (site) {
         await swipe([fx + fw / 2, fy + fh - 20], 0, -90);
         const t = await look();
         say(t.wide === flat.wide && t.page > flat.page, "a finger on the map scrolls the page");
+        // (the page may still be rolling on)
+        await page.waitForFunction((y) => scrollY === y || void scrollTo(0, y), flat.page, { polling: 200 });
+        await rest();
         await page.evaluate((y) => scrollTo(0, y), flat.page);
         await rest();
         await pinch(30, 75);
@@ -424,7 +427,7 @@ if (site) {
       const near = await look();
       say(
         near.wide > flat.wide * 1.5 && near.page === flat.page,
-        "Ctrl and the wheel, or two fingers, zoom the map only",
+        `Ctrl and the wheel, or two fingers, zoom the map only (${near.wide / flat.wide}, page ${flat.page} ${near.page})`,
       );
       say(
         near.face < flat.face * 1.4 && near.fort < flat.fort * 1.1 && near.apart > flat.apart * 1.4,

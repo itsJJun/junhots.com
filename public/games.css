@@ -1205,7 +1205,7 @@
   box-shadow: 0 -1px 0 #3d3531;
   border-radius: 0 0 8px 8px;
 }
-.km-tools button:disabled {
+.km-tools button[aria-disabled="true"] {
   color: #6d635d;
   cursor: default;
 }
@@ -1220,7 +1220,7 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .km-tools button:not(:disabled):hover,
+  .km-tools button:not([aria-disabled="true"]):hover,
   .km-full:hover {
     background: #2a2422;
   }
@@ -1740,7 +1740,7 @@ html:has(.km.full) {
     grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
   }
   .full .km-list {
-    max-height: 26dvh;
+    max-height: 34dvh;
   }
 }
 /* A phone on its side: the map needs the height */
