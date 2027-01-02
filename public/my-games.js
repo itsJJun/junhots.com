@@ -4,7 +4,10 @@
 (() => {
   const DB = "junhots-my-games";
   // Bump when the reader learns to read more (older builds, new modes): replays it left out are then read again.
-  const READER = "2";
+  const READER = "3";
+  // A replay whose game is here. Bump when games carry something new ("g3": the timeline and where deaths happened):
+  // games read before are then read again the next time the visitor picks the folder.
+  const GOT = "g3";
   // Left out on purpose, so not read again until READER changes. Anything else (unreadable, a hero the site doesn't
   // know yet) is tried again on the next "Add new games".
   const FINAL = new Set(["mode", "no result", "old"]);
@@ -19,7 +22,7 @@
       const r = indexedDB.open(DB, 1);
       r.onupgradeneeded = () => {
         r.result.createObjectStore("games", { keyPath: "id" });
-        r.result.createObjectStore("seen"); // replay files already read (key: path|size|time): "g" or READER
+        r.result.createObjectStore("seen"); // replay files already read (key: path|size|time): GOT or READER
       };
       r.onsuccess = () => ok(r.result);
       r.onerror = () => bad(r.error);
@@ -215,7 +218,7 @@
             at: played(file),
           };
         })
-        .filter((f) => !["g", READER].includes(seen.get(f.key)))
+        .filter((f) => ![GOT, READER].includes(seen.get(f.key)))
         .sort((a, b) => b.at - a.at); // newest first
       if (!todo.length) return `<p class="mg-note">No new games since last time.</p>`;
       box.className = "mg mg-line mg-reading";
@@ -273,7 +276,7 @@
                 done++;
                 if (d.game) {
                   batch.push(d.game);
-                  marks.push([d.key, "g"]);
+                  marks.push([d.key, GOT]);
                   added++;
                 } else if (FINAL.has(d.skip) || (d.skip === "not you" && fromPath.has(d.key))) {
                   marks.push([d.key, READER]);

@@ -1125,6 +1125,18 @@
           grid-template-columns: 1fr;
         }
       }
+      /* Small phones turned sideways: the chips shrink a little when all 16 don't fit (the page got 50px too wide) */
+      @media (min-width: 641px) and (max-width: 860px) {
+        .order .ph {
+          min-width: 0;
+        }
+        .order .ph.lanes {
+          flex: none;
+        }
+        .order .ph > .cells {
+          grid-template-columns: repeat(var(--n, 1), minmax(0, 34px));
+        }
+      }
       @media (max-width: 640px) {
         .order {
           padding: 12px 14px;
