@@ -1098,6 +1098,34 @@
 .km-g rect.e {
   fill: #191513;
 }
+/* The real battleground, between the drawing and the forts. Its own camps and objectives show, so those have no rings. */
+.km-real,
+.km-g.fo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.waits .gr :is(.w, .l),
+.waits:not(.real) .fo,
+.set .gr {
+  visibility: hidden;
+}
+/* On snow and marble the forts need more light and a dark edge */
+.real .fo {
+  filter: drop-shadow(0 0 1px #191513);
+}
+.real .fo rect {
+  stroke: #d9ccc0;
+}
+.real .fo rect.a,
+.real .km-key .f:not(.e) {
+  fill: #d9ccc0;
+  background: #d9ccc0;
+}
+.real .km-key .f.e {
+  box-shadow: inset 0 0 0 1.5px #d9ccc0;
+}
 .km-lb {
   position: absolute;
   transform: translate(-50%, -50%);

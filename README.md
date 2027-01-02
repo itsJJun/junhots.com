@@ -29,7 +29,7 @@ All of it is stored in Cloudflare (KV binding `BUILDS`). `public/data/tierlist.j
 | Make your own tier list | `tierlist-maker/` |
 | Builds (all heroes, and the build maker with `?make`) | `builds/` |
 | Draft helper | `draft/` (edge math in `edge.js`, the same model as the overlay's match banner) |
-| Match history | `games/` (+ `games.js`, `games.css`; the Map under a game: `kill-map.js`, drawings in `data/kill-maps/`) |
+| Match history | `games/` (+ `games.js`, `games.css`; the Map under a game: `kill-map.js`, drawings in `data/kill-maps/`, real pictures in `img/kill-maps/`) |
 | Your match history (`/games/?v=you`) | `games/` with `my-games.js`: a visitor picks their HotS folder and their replays are read in their own browser (`replay/`), kept in that browser only (IndexedDB). Nothing is uploaded |
 | Patch notes | `patch-notes/` (+ `patch-changes.js`, also used on Builds) |
 | Stream schedule | `schedule/` (+ `schedule.js`) |
@@ -70,6 +70,10 @@ Cloudflare settings are in `wrangler.jsonc`. Secrets live only in the Cloudflare
 - A new or changed battleground: play about four games there, then `python tools/make_kill_maps.py "<Accounts folder>" "<map>"`
   draws it for the Map under a game card. `node tools/check_kill_map.mjs` checks the drawings; with a site address it also
   opens a made-up game's Map in a browser.
+- The real battleground under that Map: `python tools/make_kill_pictures.py <work folder>` makes `public/img/kill-maps/`
+  from the maps seen from above on [Nexus Compendium](https://nexuscompendium.com/battlegrounds) (Blizzard's maps; the
+  same place as `public/img/maps/`). The edges it prints go into `PICTURES` in `public/kill-map.js`. A map without one
+  shows its drawing: the four one-lane maps (Braxis Outpost, Industrial District, Lost Cavern, Silver City).
 - If visitors' new replays stop reading after a patch, Blizzard changed the replay format: `pip install --upgrade heroprotocol`, then
   `python tools/export_replay_protocol.py` rewrites `public/replay/protocol.json`.
 - `node tools/make_link_previews.mjs` remakes the link preview pictures in `public/img/og/` (one per hero, plus
