@@ -5,3 +5,4 @@ node_modules
 .impeccable/*
 !.impeccable/config.json
 .playwright-cli/
+__pycache__

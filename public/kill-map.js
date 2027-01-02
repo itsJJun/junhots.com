@@ -20,7 +20,7 @@ const PICTURES = {
   "volskaya-foundry": [11, 7, 238, 177],
 };
 const PATIENCE = 1500; // ms a picture may take before the drawing shows in the meantime
-const SVG_MARK = { fort: 2.1, keep: 2.7, core: 3.7 };
+const SVG_MARK = { fort: 2.1, keep: 2.7, core: 3.2 };
 const CLOCK = 0.98404; // real seconds per second of game time
 const LEAD = 8; // the video starts this long before the moment
 const maps = {}; // slug -> promise of the map's drawing
