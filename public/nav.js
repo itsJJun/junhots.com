@@ -173,6 +173,7 @@
     ["Stream schedule", "/schedule/", "Stream times, in your time zone"],
     ["Make a tier list", "/tierlist-maker/", "Rank every hero and share it"],
     ["Make a build", "/builds/?make", "Pick a hero, make a talent build"],
+    ["Trading cards", "https://cards.itsjjun.com/", "Open packs, see the collection"],
     ["Overlay", "/overlay/", "The stream overlay"],
   ];
   const pageIc =
@@ -1048,7 +1049,8 @@ nav .fb-btn b { position: absolute; top: -7px; right: -7px; margin: 0; }
   // (sideways phones and tablets: also when it only sits under the fade there, like Patch notes on a small phone)
   const cur = tabs.querySelector('a[aria-current="page"]');
   const show = () => {
-    const fade = innerWidth > 640 && matchMedia("(pointer: coarse)").matches ? 48 : 0;
+    const right = parseFloat(getComputedStyle(tabs).getPropertyValue("--fade-r")) || 0,
+      fade = matchMedia("(pointer: coarse)").matches ? Math.max(right, innerWidth > 640 ? 48 : 0) : 0;
     if (
       cur &&
       tabs.scrollWidth > tabs.clientWidth &&

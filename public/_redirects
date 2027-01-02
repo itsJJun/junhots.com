@@ -1,0 +1,5 @@
+# The trading cards have their own address (cards/). "?u=name" goes along.
+/cards https://cards.itsjjun.com/ 302
+/cards/ https://cards.itsjjun.com/ 302
+/privacy/cards https://cards.itsjjun.com/privacy/ 302
+/privacy/cards/ https://cards.itsjjun.com/privacy/ 302

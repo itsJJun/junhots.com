@@ -38,6 +38,11 @@ All of it lives in `public/site.css` (`:root`). Use its tokens and shared pieces
   animations (2026-12) and picked only the tier list "what moved" step-in and the Overlay page chat demo.
 - Show Jun preview screenshots (1440 and 390 wide) and get his OK before committing any visual change.
 
+## cards.itsjjun.com
+The trading cards (`cards/`) belong to itsjjun.com's look, not to this one: near-black `#0c0b0a`, Inter for everything, a green
+panel with hills for the first screen only (signed in, the cards are the picture). Green `#5fcf8f` is for the logo, the open tab,
+links and focus, never for a rarity. Twitch purple is the loud button signed out, the pack's own coral the one that opens a pack.
+
 ## Which skill for what
 
 | Task | Skill |

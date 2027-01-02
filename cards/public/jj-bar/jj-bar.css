@@ -1,0 +1,91 @@
+/* Shared top bar for Jun's sites. The same file on every site: change it for all of them or not at all.
+   Each site may set, on :root:
+   --jjb-left / --jjb-right / --jjb-top: the body's own padding, so the bar still reaches the edges
+   --jjb-z: the bar's layer, above the page and its menus, below popups and search */
+@font-face { font-family: jj-bar; font-weight: 600; font-display: swap; src: url(jj-bar.woff2) format('woff2'); }
+
+:root { --jjb-height: 40px; --jjb-seen: var(--jjb-height); }
+
+#jjbar {
+  --jjb-bg: #1a1816; --jjb-ink: #f1ece2; --jjb-soft: #b9b1a4; --jjb-edge: #332f2a; --jjb-hub: #f26a4b; --jjb-red: #ff4d4d;
+  --jjb-tint: 10%; --jjb-tint-here: 15%;
+  all: initial; box-sizing: border-box; display: flex; align-items: center;
+  position: relative; z-index: var(--jjb-z, 40);
+  height: var(--jjb-height);
+  /* A phone turned sideways: clear of the notch, on pages that draw under it (viewport-fit=cover). 16px everywhere else. */
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  margin: calc(-1 * var(--jjb-top, 0px)) calc(-1 * var(--jjb-right, 0px)) var(--jjb-top, 0px) calc(-1 * var(--jjb-left, 0px));
+  background: var(--jjb-bg); box-shadow: inset 0 -1px var(--jjb-edge);
+  font: 600 14px/20px jj-bar, Inter, system-ui, sans-serif;
+}
+#jjbar *, #jjbar *::before, #jjbar *::after { box-sizing: border-box; }
+#jjbar a {
+  display: flex; align-items: center; height: var(--jjb-height); margin: 0; border: 0;
+  color: var(--jjb-soft); font: inherit; letter-spacing: 0; text-decoration: none; white-space: nowrap;
+}
+#jjbar b { position: relative; font: inherit; color: inherit; }
+#jjbar svg { position: relative; display: block; flex: none; margin: 0; overflow: visible; }
+#jjbar a:hover, #jjbar a[aria-current], #jjbar .jjb-live { color: var(--jjb-ink); }
+#jjbar a:focus-visible { outline: 2px solid var(--jjb-ink); outline-offset: -4px; border-radius: 6px; }
+
+#jjbar .jjb-home { position: relative; flex: none; width: 56px; margin-right: 12px; }
+#jjbar .jjb-home::after { content: ''; position: absolute; right: 0; top: calc(50% - 10px); width: 1px; height: 20px; background: var(--jjb-soft); opacity: .35; }
+#jjbar .jjb-logo { width: 40px; height: 23px; margin-bottom: 4px; }
+
+#jjbar .jjb-list { display: flex; flex: 0 1 auto; gap: 4px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#jjbar .jjb-list::-webkit-scrollbar { display: none; }
+#jjbar .jjb-list a { position: relative; flex: none; justify-content: center; gap: 8px; min-width: 84px; padding: 0 10px; }
+#jjbar .jjb-list svg { width: 18px; height: 18px; color: var(--jjb-game); }
+#jjbar [data-id=poe2] svg { height: 21px; }
+#jjbar .jjb-list a::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--jjb-game) var(--jjb-tint), transparent), transparent 90%);
+  -webkit-mask: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  mask: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+}
+#jjbar .jjb-list a[aria-current]::before { --jjb-tint: var(--jjb-tint-here); }
+#jjbar .jjb-list a[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--jjb-line, var(--jjb-game)); }
+/* More sites than fit: the row slides, and fades where there is more (the script sets these) */
+#jjbar .jjb-list { --jjb-l: #000; --jjb-r: #000; }
+#jjbar .jjb-more-left { --jjb-l: transparent; }
+#jjbar .jjb-more-right { --jjb-r: transparent; }
+#jjbar .jjb-more-left, #jjbar .jjb-more-right {
+  -webkit-mask: linear-gradient(to right, var(--jjb-l), #000 16px, #000 calc(100% - 16px), var(--jjb-r));
+  mask: linear-gradient(to right, var(--jjb-l), #000 16px, #000 calc(100% - 16px), var(--jjb-r));
+}
+
+#jjbar .jjb-twitch { position: relative; flex: none; gap: 8px; margin-left: auto; padding-left: 12px; }
+#jjbar .jjb-twitch svg { width: 18px; height: 18px; }
+#jjbar .jjb-twitch i { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--jjb-red); }
+#jjbar .jjb-live i { display: block; }
+
+#jjbar [data-id=poe2] { --jjb-game: #e9b04f; }
+#jjbar [data-id=wow] { --jjb-game: #4fa8e2; }
+#jjbar [data-id=hots] { --jjb-game: #f26a4b; }
+
+/* Light, for a site that marks it with data-theme="light" on <html> */
+[data-theme=light] #jjbar {
+  --jjb-bg: #f5f2ec; --jjb-ink: #1a1712; --jjb-soft: #5a5348; --jjb-edge: #ddd6ca; --jjb-hub: #cf4a29; --jjb-red: #d3222a;
+  --jjb-tint: 11%; --jjb-tint-here: 16%;
+}
+[data-theme=light] #jjbar [data-id=poe2] { --jjb-game: #9a5c10; }
+[data-theme=light] #jjbar [data-id=wow] { --jjb-line: #1f7fbe; }
+[data-theme=light] #jjbar [data-id=hots] { --jjb-game: #cf4a29; }
+
+@media (max-width: 600px) {
+  :root { --jjb-height: 44px; }
+  #jjbar .jjb-home { width: 52px; margin-right: 8px; }
+  #jjbar .jjb-list { gap: 2px; }
+  #jjbar .jjb-list a { min-width: 88px; }
+  #jjbar .jjb-twitch { justify-content: center; width: 44px; margin-right: -14px; padding: 0; }
+  #jjbar .jjb-twitch b { display: none; }
+  #jjbar .jjb-twitch svg { width: 20px; height: 20px; }
+  #jjbar .jjb-twitch i { position: absolute; z-index: 1; right: 9px; top: 7px; box-shadow: 0 0 0 2px var(--jjb-bg); }
+}
+@media (max-width: 380px) {
+  #jjbar .jjb-home { width: 50px; margin-right: 4px; }
+  #jjbar .jjb-list { gap: 0; }
+  #jjbar .jjb-list a { min-width: 80px; padding: 0 8px; }
+}
+#jjbar .jjb-tight a { min-width: 0; padding: 0 6px; }
+@media print { #jjbar { display: none; } }
