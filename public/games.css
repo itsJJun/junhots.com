@@ -1098,6 +1098,28 @@
 .km-g rect.e {
   fill: #191513;
 }
+/* The real battleground. Its own camps and objectives show, so only the forts keep their marks: whose is whose. */
+.km-real {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: km-real 0.25s ease-out;
+}
+@keyframes km-real {
+  from {
+    opacity: 0;
+  }
+}
+.km-real + .km-g {
+  position: relative;
+}
+:is(.waits, .real) .km-g :is(.w, .l, circle),
+.real .km-g .o,
+.waits .km-g rect,
+.real .km-key .dr {
+  display: none;
+}
 .km-lb {
   position: absolute;
   transform: translate(-50%, -50%);

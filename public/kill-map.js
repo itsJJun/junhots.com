@@ -1,7 +1,25 @@
 // The kill map under a game card (public/games.js, "Map"): the battleground from above with a face where every hero
 // died, a strip of when, and the same moments as a list. Loaded only when someone opens it.
 // Each map is public/data/kill-maps/<map>.json: our own drawing, made from where heroes walk in Jun's replays
-// (tools/make_kill_maps.py), not game art. Positions are in the game's units, y going up.
+// (tools/make_kill_maps.py). Maps named in PICTURES show the real battleground over it (img/kill-maps/, made by
+// tools/make_kill_pictures.py), cut to these edges: x0, y0, x1, y1. Positions are in the game's units, y going up.
+const PICTURES = {
+  "alterac-pass": [13, 17, 236, 199],
+  "battlefield-of-eternity": [17, 24, 232, 185],
+  "blackhearts-bay": [9, 31, 246, 210],
+  "braxis-holdout": [15, 34, 234, 183],
+  "cursed-hollow": [15, 21, 234, 196],
+  "dragon-shire": [16, 14, 233, 174],
+  "garden-of-terror": [16, 32, 233, 185],
+  "hanamura-temple": [11, 48, 246, 209],
+  "haunted-mines": [20, 6, 237, 242],
+  "infernal-shrines": [10, 14, 239, 187],
+  "sky-temple": [15, 17, 234, 206],
+  "tomb-of-the-spider-queen": [17, 19, 232, 177],
+  "towers-of-doom": [20, 9, 229, 179],
+  "volskaya-foundry": [11, 7, 238, 177],
+};
+const PATIENCE = 1500; // ms a picture may take before the drawing shows in the meantime
 const SVG_MARK = { fort: 2.1, keep: 2.7, core: 3.7 };
 const CLOCK = 0.98404; // real seconds per second of game time
 const LEAD = 8; // the video starts this long before the moment
@@ -16,14 +34,14 @@ const mapOf = (slug) =>
 
 // The ground, lanes, camps and both teams' buildings: ours filled, theirs hollow. mine: my team number (1 = left side).
 // Only deaths have colour.
-function ground(m, mine) {
+function ground(m, [x0, y0, x1, y1], mine) {
   const X = (x) => +(x - m.x0).toFixed(1),
     Y = (y) => +(m.y1 - y).toFixed(1);
   const building = ([kind, team, x, y]) => {
     const r = SVG_MARK[kind];
     return `<rect class="${mine && team !== mine ? "e" : "a"}" x="${X(x) - r}" y="${Y(y) - r}" width="${2 * r}" height="${2 * r}" rx=".6" transform="rotate(45 ${X(x)} ${Y(y)})"/>`;
   };
-  return `<svg class="km-g" viewBox="0 0 ${m.x1 - m.x0} ${m.y1 - m.y0}" aria-hidden="true">
+  return `<svg class="km-g" viewBox="${x0 - m.x0} ${m.y1 - y1} ${x1 - x0} ${y1 - y0}" aria-hidden="true">
     <path class="o" d="${m.outline}"/><path class="w" fill-rule="evenodd" d="${m.ground}"/><path class="l" d="${m.lanes}"/>
     ${m.objective.map(([x, y]) => `<circle class="ob" cx="${X(x)}" cy="${Y(y)}" r="3.6"/>`).join("")}
     ${m.camps.map(([x, y]) => `<circle class="ca" cx="${X(x)}" cy="${Y(y)}" r="1.6"/>`).join("")}
@@ -78,22 +96,48 @@ export async function killMap(box, { tl, pl, hero, kit }) {
     quiet = false, // opened from the list on a phone: lit on the map, but the row already says it all
     list = [];
 
+  // The edges of what is shown, in game units: the same for the drawing and its picture, so one can replace the other
+  const edges = PICTURES[kit.slug] || [m.x0, m.y0, m.x1, m.y1],
+    [x0, y0, x1, y1] = edges;
+  const atX = (x) => (x - x0) / (x1 - x0),
+    atY = (y) => (y1 - y) / (y1 - y0);
   const labels = (m.labels || [])
-    .map(
-      ([t, x, y]) =>
-        `<small class="km-lb" style="left:${((x - m.x0) / (m.x1 - m.x0)) * 100}%;top:${((m.y1 - y) / (m.y1 - m.y0)) * 100}%">${t}</small>`,
-    )
+    .map(([t, x, y]) => `<small class="km-lb" style="left:${atX(x) * 100}%;top:${atY(y) * 100}%">${t}</small>`)
     .join("");
-  box.innerHTML = `<div class="km" style="--r:${(m.x1 - m.x0) / (m.y1 - m.y0)}">
+  box.innerHTML = `<div class="km" style="--r:${(x1 - x0) / (y1 - y0)}">
     <div class="km-top"><div class="gc-sbv" role="group" aria-label="Whose kills and deaths"></div><p class="km-n"></p>
-      <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length ? '<span><i class="c"></i>Camp</span>' : ""}${m.objective.length ? '<span><i class="o"></i>Objective</span>' : ""}</p></div>
-    <div class="km-l"><div class="km-map">${ground(m, tl.tm)}${labels}<div class="km-ms" aria-hidden="true"></div><div class="km-pop" hidden></div></div>
+      <p class="km-key">${tl.tm ? '<span><i class="f"></i>Our fort</span><span><i class="f e"></i>Enemy fort</span>' : '<span><i class="f"></i>Fort</span>'}${m.camps.length ? '<span class="dr"><i class="c"></i>Camp</span>' : ""}${m.objective.length ? '<span class="dr"><i class="o"></i>Objective</span>' : ""}</p></div>
+    <div class="km-l"><div class="km-map">${ground(m, edges, tl.tm)}${labels}<div class="km-ms" aria-hidden="true"></div><div class="km-pop" hidden></div></div>
       <div class="km-strip" aria-hidden="true"></div></div>
     <div class="km-side"><p class="km-cols" aria-hidden="true"><span>Died</span><span>In on the kill</span></p>
       <ol class="km-list" aria-label="Every moment, first to last"></ol></div><p class="km-note"></p></div>`;
   const $ = (s) => box.querySelector(s),
     map = $(".km-map"),
     pop = $(".km-pop");
+
+  // The real battleground fades in over its dark shape. The drawing shows if it doesn't come, or is slow to.
+  if (PICTURES[kit.slug]) {
+    const km = $(".km"),
+      img = new Image(),
+      file = `/img/kill-maps/${kit.slug}`;
+    img.className = "km-real";
+    img.alt = "";
+    img.sizes = "(max-width: 480px) 60vw, 700px"; // the small one is sharp enough on any phone
+    img.srcset = `${file}-s.webp 720w, ${file}.webp 1280w`;
+    img.src = `${file}.webp`;
+    km.classList.add("waits");
+    const draws = () => km.classList.remove("waits"),
+      late = setTimeout(draws, PATIENCE);
+    img
+      .decode()
+      .then(() => {
+        km.querySelector(".km-g").before(img); // this map's own, also when the panel was opened again meanwhile
+        draws();
+        km.classList.add("real");
+      })
+      .catch(draws)
+      .finally(() => clearTimeout(late));
+  }
 
   const watch = (k) => {
     const v = tl.go && kit.vodAt((tl.go + CLOCK * k.t) * 1000, LEAD);
@@ -112,7 +156,7 @@ export async function killMap(box, { tl, pl, hero, kit }) {
       size = dots ? 11 : w < 480 ? 21 : list.length > 24 ? 24 : 28;
     map.style.setProperty("--f", size + "px");
     map.classList.toggle("dots", dots);
-    const at = list.map((k) => ({ x: ((k.x - m.x0) / (m.x1 - m.x0)) * w, y: ((m.y1 - k.y) / (m.y1 - m.y0)) * h }));
+    const at = list.map((k) => ({ x: atX(k.x) * w, y: atY(k.y) * h }));
     spread(at, size, w, h).forEach((p, i) => {
       list[i].px = p.x;
       list[i].py = p.y;

@@ -35,6 +35,26 @@ const PUBLIC = new URL("../public/", import.meta.url);
   check(!bad.length, `every drawing has ground, lanes, two cores, and nothing outside its edges ${bad}`);
 }
 
+// ---- the real pictures ----
+const PICTURES = Function(
+  `return ${readFileSync(new URL("kill-map.js", PUBLIC), "utf8").match(/const PICTURES = (\{[\s\S]*?\n\});?/)[1]}`,
+)();
+{
+  const have = readdirSync(new URL("img/kill-maps/", PUBLIC)).sort(),
+    want = Object.keys(PICTURES).flatMap((m) => [`${m}-s.webp`, `${m}.webp`]);
+  check(have.join() === want.sort().join(), "PICTURES in kill-map.js names exactly the maps that have both pictures");
+  const bad = Object.entries(PICTURES).filter(([m, [x0, y0, x1, y1]]) => {
+    const d = JSON.parse(readFileSync(new URL(`data/kill-maps/${m}.json`, PUBLIC), "utf8"));
+    const shape = ["", "-s"].every((end) => {
+      const b = readFileSync(new URL(`img/kill-maps/${m}${end}.webp`, PUBLIC)), // WebP with see-through parts: VP8X
+        [w, h] = [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+      return Math.abs(w / h - (x1 - x0) / (y1 - y0)) < 0.01 && b.length < (end ? 60 : 150) * 1024;
+    });
+    return !(shape && x0 <= d.x0 && y0 <= d.y0 && x1 >= d.x1 && y1 >= d.y1);
+  });
+  check(!bad.length, `every picture is small, fits its edges and covers its whole drawing ${bad.map(([m]) => m)}`);
+}
+
 // ---- made-up games ----
 const ALLY = ["jaina", "muradin", "valla", "uther", "lostvikings"],
   ENEMY = ["zagara", "illidan", "diablo", "murky", "rehgar"];
@@ -66,6 +86,7 @@ const GAMES = [
   // Everyone in one spot, most of them the Vikings
   game(3, "Haunted Mines", Array.from({ length: 60 }, (_, i) => [i * 19, i % 2 ? "lostvikings" : "murky", i % 2 ? "a" : "e", ["jaina"], 120, 60])),
   game(4, "Cursed Hollow", [[60, "zagara", "e", ["valla"], ...SPOT]]), // jaina did nothing
+  game(5, "Silver City", [[60, "zagara", "e", ["jaina"], ...SPOT]]), // one lane: only a drawing
 ]; // prettier-ignore
 
 // ---- the server keeps the places ----
@@ -107,10 +128,10 @@ let stored;
   delete old.tl.go;
   await ask("", [old]);
   check(!(await ask("")).games[0].hkm, "a game without places has no Map");
-  const broken = game(5, "Sky Temple", [[60, "zagara", "e", ["jaina"], "1<b>", 5], [61, "zagara", "e", [], -4, 1e9], [62, "zagara", "e", [], null, null]], { go: "soon", tm: 9 }); // prettier-ignore
+  const broken = game(6, "Sky Temple", [[60, "zagara", "e", ["jaina"], "1<b>", 5], [61, "zagara", "e", [], -4, 1e9], [62, "zagara", "e", [], null, null]], { go: "soon", tm: 9 }); // prettier-ignore
   await ask("", [...GAMES, broken]);
   const { games } = await ask("");
-  check(games.length === 6, `importing the same game again keeps one copy (${games.length} of 6)`);
+  check(games.length === 7, `importing the same game again keeps one copy (${games.length} of 7)`);
   check(games[0].hkm === 1, "the copy that says where wins over the one that doesn't");
   stored = { games, lines: {} };
   for (const g of games) stored.lines[g.id] = await ask(`?players=${g.id}`);
@@ -143,14 +164,22 @@ if (site) {
   const vods = { vods: [{ id: "123", start: (1798850000 - 600) * 1000, dur: 7200 }] };
   await Promise.all(
     [
-      ["computer", { viewport: { width: 1440, height: 900 } }],
+      ["computer", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }],
       ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
     ].map(async ([where, size]) => {
       const page = await browser.newPage(size),
         errors = [];
-      let sendVideos, sendDrawing;
+      let sendVideos, sendDrawing, sendPicture;
       const videos = new Promise((ok) => (sendVideos = ok)),
-        drawing = new Promise((ok) => (sendDrawing = ok));
+        drawing = new Promise((ok) => (sendDrawing = ok)),
+        picture = new Promise((ok) => (sendPicture = ok));
+      const pictures = [];
+      await page.route("**/img/kill-maps/*", (r) => {
+        const file = r.request().url().split("/").pop();
+        pictures.push(file);
+        if (file.startsWith("haunted")) return r.abort();
+        return file.startsWith("sky") ? picture.then(() => r.continue()) : r.continue();
+      });
       await page.route("**/kill-maps/sky-temple.json", (r) => drawing.then(() => r.continue()));
       page.on("pageerror", (e) => errors.push(e.message));
       await page.route("**/api/**", (r) => {
@@ -192,14 +221,27 @@ if (site) {
           f = [...el.querySelectorAll(".km-m")].map((m) => m.getBoundingClientRect());
         return { w: r.width, h: r.height, f: f.map((m) => [m.x + m.width / 2 - r.x, m.y + m.height / 2 - r.y]) };
       });
-      const sky = JSON.parse(readFileSync(new URL("data/kill-maps/sky-temple.json", PUBLIC), "utf8"));
-      const px = ((150.4 - sky.x0) / (sky.x1 - sky.x0)) * put.w,
-        py = ((sky.y1 - 60) / (sky.y1 - sky.y0)) * put.h;
+      const [x0, y0, x1, y1] = PICTURES["sky-temple"];
+      const px = ((150.4 - x0) / (x1 - x0)) * put.w,
+        py = ((y1 - 60) / (y1 - y0)) * put.h;
       say(Math.hypot(put.f[2][0] - px, put.f[2][1] - py) < 1, "her face sits where she died");
       say(
         Math.hypot(put.f[0][0] - put.f[1][0], put.f[0][1] - put.f[1][1]) > 12,
         "two deaths in one spot show side by side",
       );
+      // The picture is stuck: first its dark shape, then the drawing. Then it comes after all, and nothing moves.
+      const shown = (card) =>
+        card.evaluate((el) => {
+          const on = (s) => [...el.querySelectorAll(s)].some((n) => getComputedStyle(n).display !== "none");
+          return [".km-g .w", ".km-real", ".km-g rect", ".km-key .dr"].map((s) => +on(s)).join("");
+        });
+      await a.locator(".km-g .w").waitFor();
+      say((await shown(a)) === "1011", "a slow picture: the drawing shows in the meantime");
+      sendPicture();
+      await a.locator(".km-real").waitFor();
+      say((await shown(a)) === "0110", "then the real battleground takes its place");
+      const now = await a.locator(".km-map").boundingBox();
+      say(Math.abs(now.width - put.w) + Math.abs(now.height - put.h) < 1, "and nothing moves");
       await a.locator(".km-m").nth(2).click();
       // The strip: two deaths 15 seconds apart are 4 pixels apart on a phone
       const opened = async (i) => {
@@ -263,10 +305,21 @@ if (site) {
           }).length,
       );
       say(!missed, `in a crowd, a tap opens the death it is on (${missed} missed)`);
+      await mines.locator(".km-g .w").waitFor();
+      say((await shown(mines)) === "1011", "a picture that won't load: the drawing stays");
       const none = await open(4);
       await map(none).click();
       await none.locator(".km-none").waitFor();
       say(true, "a hero with nothing says so");
+      const oneLane = await open(5);
+      await map(oneLane).click();
+      await oneLane.locator(".km-m").first().waitFor();
+      say((await shown(oneLane)) === "1011", "a one-lane map has no real picture and shows its drawing at once");
+      say(
+        pictures.every((f) => f.includes("-s.webp") === (where === "phone")) &&
+          !pictures.some((f) => f.includes("silver")),
+        `only the ${where}'s size is fetched, and only for maps that have one (${pictures.join(" ")})`,
+      );
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       say(wide <= 0, "the page doesn't scroll sideways");
       say(!errors.length, `no errors ${errors}`);

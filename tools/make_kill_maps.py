@@ -44,8 +44,23 @@ OBJECTIVES = {
     "ZergHiveControlBeacon", "ControlPointMinimapIconA", "ControlPointMinimapIconB", "ControlPointMinimapIconC",
     "SoulCage", "GhostShipBeacon",
 }  # fmt: skip
+# Forts that stand a few steps from where the replay puts them: where they are seen in the game
+SEEN = {
+    "Sky Temple": {(93, 101): (95, 98)},
+    "Towers of Doom": {
+        (83, 135): (87, 137),
+        (88, 47): (90, 45),
+        (159, 47): (158, 45),
+        (164, 135): (161, 137),
+    },
+}
+MINE = (
+    144.25,
+    60.75,
+    125,
+)  # the middle of the mine under Haunted Mines, and the y it stays under
 LABELS = {
-    "Haunted Mines": [["The mine", 128, 111]]
+    "Haunted Mines": [["The mine", 144, 111]]
 }  # the mine lies under the map, so the game keeps it below
 
 
@@ -105,7 +120,7 @@ def grid(points):
     )[0]
 
 
-def symmetry(units):
+def symmetry(units, name):
     """The map's two sides: a mirror, or half a turn around the middle. Returns fold(grid), which adds the other side."""
     towns = {
         team: sorted(
@@ -133,6 +148,10 @@ def symmetry(units):
     yy, xx = np.mgrid[0 : H * S, 0 : W * S]
     px = np.round(2 * cx * S - xx).astype(int)
     py = np.round(2 * cy * S - yy).astype(int) if turn else yy
+    if name == "Haunted Mines":  # the map is a mirror, the mine under it half a turn
+        mine = yy < MINE[2] * S
+        px = np.where(mine, 2 * MINE[0] * S - xx, px).astype(int)
+        py = np.where(mine, 2 * MINE[1] * S - yy, py).astype(int)
     ok = (px >= 0) & (px < W * S) & (py >= 0) & (py < H * S)
 
     def fold(cells):
@@ -184,7 +203,7 @@ def path_of(mask, x0, y1, soft, detail, smallest=6):
 
 def draw(name, games):
     units = games[0][3]
-    fold = symmetry(units)
+    fold = symmetry(units, name)
     clicks, hurt, minions = (np.zeros((H * S, W * S)) for _ in range(3))
     for where, stood, died, _ in games:
         for player in np.unique(where[:, 2]):
@@ -243,7 +262,7 @@ def draw(name, games):
         dead / (blur(dead, S * 12) + 1e-9) > 0.9
     )
     if name == "Haunted Mines":
-        lane[: 125 * S] = False  # no lanes in the mine
+        lane[: MINE[2] * S] = False  # no lanes in the mine
     lane = binary_opening(big(close(lane, 11), lambda _: 200 * S * S) & whole, disk(3))
 
     cells = np.argwhere(whole)
@@ -259,7 +278,10 @@ def draw(name, games):
         "outline": path_of(whole, x0, y1, 2.5, 0.25),
         "ground": path_of(whole & ~walls, x0, y1, 1.3, 0.3),
         "lanes": path_of(lane, x0, y1, 3, 0.2),
-        "buildings": [buildings[at] for at in sorted(buildings)],
+        "buildings": [
+            buildings[at][:2] + list(SEEN.get(name, {}).get(at, at))
+            for at in sorted(buildings)
+        ],
         "camps": sorted(map(list, camps)),
         "objective": sorted(map(list, objective)),
         **({"labels": LABELS[name]} if name in LABELS else {}),
