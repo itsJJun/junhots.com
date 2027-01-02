@@ -114,7 +114,13 @@ const run = (...args) => {
   const dev = spawn(process.env.WRANGLER || "wrangler", ["dev", "--local", ...args], {
     stdio: ["ignore", "pipe", "pipe"],
     detached: true,
-    env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false", NO_PROXY: "127.0.0.1,localhost" },
+    env: {
+      ...process.env,
+      CI: "1",
+      WRANGLER_SEND_METRICS: "false",
+      WRANGLER_REGISTRY_PATH: store + "-registry",
+      NO_PROXY: "127.0.0.1,localhost",
+    },
   });
   dev.stdout.on("data", (d) => (out += d));
   dev.stderr.on("data", (d) => (out += d));
@@ -366,23 +372,36 @@ check(
         `export const resolve = (s, c, n) => s.startsWith("cloudflare:") ? { url: "data:text/javascript,export class DurableObject {}", shortCircuit: true } : n(s, c);`,
       ),
   );
-  const { makeBackup } = await import("../src/backup.js"),
+  const { backup, makeBackup } = await import("../src/backup.js"),
     kv = new Map([["builds", '{"jaina":[1,2]}']]);
-  const made = await makeBackup({
+  const env = {
     BUILDS: {
-      get: async (k) => kv.get(k) ?? null,
+      get: async (k, as) => (as === "json" ? JSON.parse(kv.get(k) ?? "null") : (kv.get(k) ?? null)),
       put: async (k, v) => kv.set(k, v),
+      delete: async (k) => kv.delete(k),
       list: async ({ prefix }) => ({
-        keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })),
+        keys: [...kv.keys()]
+          .filter((k) => k.startsWith(prefix))
+          .map((name) => ({ name, metadata: { at: JSON.parse(kv.get(name)).at } })),
         list_complete: true,
       }),
     },
     CARDS: { idFromName: () => 1, get: () => ({ save: () => Promise.reject(new Error("down")) }) },
-  });
+  };
+  const made = await makeBackup(env);
   check(
     made.cards === -1 && made.builds === 2 && /jaina/.test(kv.get("backup:" + made.id)),
     "trouble with the cards never stops the rest from being backed up",
   );
+  // 2027-01: with the list full, the copy made before a restore pushed out the very backup that was to be put back
+  for (let i = 0; i < 20; i++)
+    kv.set(`backup:old-${i}`, JSON.stringify({ at: 1000 + i, parts: { builds: `"old ${i}"` } }));
+  const oldest = new Request("https://junhots.com/api/backup", {
+    method: "POST",
+    body: '{"action":"restore","id":"old-0","parts":["builds"]}',
+  });
+  await backup(oldest, env, async () => true);
+  check(kv.has("backup:old-0") && kv.get("builds") === '"old 0"', "the oldest backup survives being put back");
 }
 const again = (await ask("login", { body: { token: token("undead") } })).set;
 check((await ask("me", { cookie: again })).opened === 2, "signing in again shows them");

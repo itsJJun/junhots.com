@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id),
   byId = (id) => CARDS.find((c) => c.id === id),
   ORDER = ["legendary", "epic", "rare", "common"],
   SAMPLE = ["murky", "lucio", "stitches", "diablo", "junillidan"], // shown to visitors, and in the sample pack
+  SIXTH = "jaina", // fills the second row on phones, where three stand side by side
   CLIENT_ID = "vp2cgz42aa82fo3lf9xyv7kzdm278w", // the overlay's own Twitch app (public)
   TWITCH =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>',
@@ -139,10 +140,11 @@ const FAN = [
 function side() {
   const box = $("packs"),
     packs = view === "mine" ? me.waiting : 0;
-  box.classList.toggle("bare", view === "other" || view === "gone");
+  box.hidden = view === "other";
+  box.classList.toggle("bare", view === "gone");
   box.classList.toggle("none", view === "mine" && !packs && !CARDS.every((c) => have[c.id]));
   box.classList.toggle("ready", view === "out" || packs > 0);
-  $("pimg").hidden = view === "other" || view === "gone";
+  $("pimg").hidden = view === "gone";
   box.parentNode.classList.toggle("hello", view === "out");
   for (const old of $("fan").querySelectorAll(".back")) if (view !== "out") old.remove();
   if (view === "out" && !$("fan").querySelector(".back"))
@@ -156,7 +158,7 @@ function side() {
   $("side").innerHTML =
     view === "out"
       ? `<button class="tw" id="in" type="button">${TWITCH}Sign in with Twitch</button><button class="plain" id="sample" type="button">Open a sample pack</button><small>Signing in only tells this site your Twitch name.</small>`
-      : view === "other" || (view === "gone" && !me.lost)
+      : view === "gone" && !me.lost
         ? '<a class="plain" href="/">See your own cards</a>'
         : view === "gone"
           ? '<button class="plain" id="reload" type="button">Load again</button>'
@@ -175,14 +177,22 @@ const reel = (c) =>
   c.clip
     ? '<i class="reel"><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1v10l8-5z" fill="currentColor"/></svg><span>Clip</span></i>'
     : "";
-const card = (c, pop) =>
+const card = (c, pop, badge = true) =>
   have[c.id] || view === "out"
-    ? `<button class="card have${pop?.has(c.id) ? " pop" : ""}" type="button" data-id="${c.id}" aria-label="${c.name}, ${TIERS[c.tier].name}${c.clip ? ", plays a clip" : ""}"><span class="in"><picture>${c.moment ? `<source media="(max-width: 640px)" srcset="/img/${c.id}-s.webp">` : ""}<img src="/img/${c.id}.webp" alt="" loading="lazy" width="372" height="520"></picture></span>${reel(c)}${fresh.has(c.id) ? '<b class="new">New</b>' : have[c.id] > 1 ? `<b>×${have[c.id]}</b>` : ""}</button>`
+    ? `<button class="card have${pop?.has(c.id) ? " pop" : ""}" type="button" data-id="${c.id}" aria-label="${c.name}, ${TIERS[c.tier].name}${c.clip ? ", plays a clip" : ""}"><span class="in"><picture>${c.moment ? `<source media="(max-width: 640px)" srcset="/img/${c.id}-s.webp">` : ""}<img src="/img/${c.id}.webp" alt="" loading="lazy" width="372" height="520"></picture></span>${reel(c)}${badge && fresh.has(c.id) ? '<b class="new">New</b>' : have[c.id] > 1 ? `<b>×${have[c.id]}</b>` : ""}</button>`
     : `<div class="card no" role="img" aria-label="Card ${c.n}, not found yet"><span class="in"><img src="/img/${c.id}-no.webp" alt="" loading="lazy" width="372" height="520">${reel(c)}</span></div>`;
 
+// What the last packs brought, first and together, until it was looked at
+function news(pop) {
+  const list = filter === "all" && view === "mine" ? CARDS.filter((c) => fresh.has(c.id)).reverse() : [];
+  return list.length
+    ? `<section class="tier"><h3>New</h3><div class="grid some">${list.map((c) => card(c, pop)).join("")}</div></section>`
+    : "";
+}
 function draw(pop) {
   const own = view === "mine" || view === "other",
-    of = (t) => CARDS.filter((c) => c.tier === t);
+    of = (t) => CARDS.filter((c) => c.tier === t),
+    none = (t) => !of(t).some((c) => have[c.id]); // (a rarity without a single card goes below the others)
   $("title").textContent = own
     ? `${me.name}'s cards`
     : view === "gone"
@@ -195,11 +205,9 @@ function draw(pop) {
       ? me.lost
         ? "Check the connection and load again."
         : `Nobody named ${me.login} has opened a pack yet.`
-      : view === "mine"
-        ? "Get packs with channel points on Jun's stream. Every card stays here."
-        : view === "other"
-          ? "Found in packs from Jun's stream."
-          : "Get packs with channel points on Jun's stream and open them here. 30 cartoon heroes to find.";
+      : own
+        ? `${CARDS.filter((c) => have[c.id]).length} of ${CARDS.length} found`
+        : "Get packs with channel points on Jun's stream and open them here. 30 cartoon heroes to find.";
   side();
   $("count").hidden = $("tools").hidden = !own;
   $("set").hidden = view === "gone";
@@ -210,8 +218,8 @@ function draw(pop) {
     $("who").querySelector("span").textContent = me.name;
   }
   $("share").hidden = view !== "mine" || !me.login;
+  $("mine-link").hidden = view !== "other";
   if (own) {
-    $("sum").textContent = `${CARDS.filter((c) => have[c.id]).length} of ${CARDS.length} found`;
     $("count").innerHTML = ORDER.map((t) => {
       const all = of(t),
         n = all.filter((c) => have[c.id]).length;
@@ -224,15 +232,19 @@ function draw(pop) {
     view === "gone"
       ? ""
       : view === "out"
-        ? `<div class="grid some">${SAMPLE.map((id) => card(byId(id))).join("")}</div>`
-        : ORDER.map((t) => {
-            const show = of(t)
-              .filter(fits)
-              .sort((a, b) => !have[a.id] - !have[b.id] || a.n - b.n);
-            return show.length
-              ? `<section class="tier"><h3>${mark(t)}${TIERS[t].name}</h3><div class="grid ${t}">${show.map((c) => card(c, pop)).join("")}</div></section>`
-              : "";
-          }).join("") ||
+        ? `<div class="grid some">${SAMPLE.map((id) => card(byId(id))).join("")}${card(byId(SIXTH)).replace('class="', 'class="sixth ')}</div>`
+        : news(pop) +
+            [...ORDER]
+              .sort((a, b) => none(a) - none(b))
+              .map((t) => {
+                const show = of(t)
+                  .filter(fits)
+                  .sort((a, b) => !have[a.id] - !have[b.id] || a.n - b.n);
+                return show.length
+                  ? `<section class="tier"><h3>${mark(t)}${TIERS[t].name}</h3><div class="grid ${t}">${show.map((c) => card(c, null, filter !== "all")).join("")}</div></section>`
+                  : "";
+              })
+              .join("") ||
           `<p class="nothing">${{ no: "Nothing is missing. The whole set is found.", two: "No doubles yet." }[filter] || "No cards yet. They show up here once a pack is opened."}</p>`;
   account();
 }
@@ -462,8 +474,12 @@ const ui = {
         if (!now?.next) return $("foot").querySelector(".next")?.remove();
         ahead = true;
         const b = $("foot").querySelector(".next");
-        if (b) b.disabled = false;
-        else $("foot").prepend(button("Open the next one", "go", another));
+        if (b) {
+          // (it is the button to press next, unless the keyboard has moved on by itself)
+          const here = document.activeElement;
+          b.disabled = false;
+          if (here === $("foot").lastChild || here === document.body) b.focus({ preventScroll: true });
+        } else $("foot").prepend(button("Open the next one", "go", another));
         stage.warm(now.next.cards.map(byId)).catch(() => {});
       });
     } else foot("");
@@ -614,7 +630,7 @@ async function close() {
     e?.scrollIntoView({ block: "nearest" }); // (only moves when the phone was turned in the meantime)
     await stage.putBack(e?.getBoundingClientRect());
     e?.classList.remove("away");
-    back = document.querySelector(`[data-id="${id}"]`);
+    back = e?.isConnected ? e : document.querySelector(`[data-id="${id}"]`);
     return leave();
   }
   // Not torn yet: the pack stays as it is. Torn: nothing in it is lost
@@ -650,7 +666,7 @@ async function look(el) {
   show();
   el.classList.add("away");
   if (fresh.delete(c.id)) {
-    const b = el.querySelector(".new");
+    const b = document.querySelector(`[data-id="${c.id}"] .new`);
     if (n > 1) Object.assign(b, { className: "", textContent: `×${n}` });
     else b?.remove();
   }

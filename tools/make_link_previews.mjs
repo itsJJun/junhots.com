@@ -139,10 +139,10 @@ const CARDS = path.join(SITE, "..", "cards", "public");
 function cardsPage() {
   const at = (p) => pathToFileURL(path.join(CARDS, p)).href;
   const fan = [
-    ["auriel", -112, -25],
-    ["deathwing", 112, 25],
-    ["micdrop", -62, -12],
-    ["tableflip", 62, 12],
+    ["auriel", -103, -25],
+    ["deathwing", 103, 25],
+    ["micdrop", -57, -12],
+    ["tableflip", 57, 12],
   ].map(
     ([c, x, a]) => `<img class="c" src="${at(`img/${c}.webp`)}" style="transform:translateX(${x}px) rotate(${a}deg)">`,
   );
@@ -154,8 +154,8 @@ body { width: 1200px; height: 630px; overflow: hidden; position: relative; backg
 .logo { position: absolute; left: 72px; top: 64px; height: 64px; }
 h1 { position: absolute; left: 72px; top: 214px; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -0.035em; }
 p { position: absolute; left: 72px; top: 410px; width: 420px; font-size: 30px; line-height: 1.35; color: #d5e6da; }
-.c { position: absolute; left: 750px; top: 142px; width: 196px; border-radius: 11px; box-shadow: 0 10px 22px #0006; transform-origin: 50% 130%; }
-.pack { position: absolute; left: 726px; top: 104px; height: 384px; filter: drop-shadow(0 18px 26px #0008); }
+.c { position: absolute; left: 724px; top: 150px; width: 180px; border-radius: 10px; box-shadow: 0 10px 22px #0006; transform-origin: 50% 130%; }
+.pack { position: absolute; left: 702px; top: 114px; height: 352px; filter: drop-shadow(0 18px 26px #0008); }
 </style>
 <svg class="hills" viewBox="0 0 1200 130" preserveAspectRatio="none"><path fill="#1f5a3f" d="M0 30C165 -10 348 54 586 46S1007 -20 1200 26V130H0Z"/><path fill="#0f2a1d" d="M0 84C200 56 385 98 640 98S1025 60 1200 82V130H0Z"/></svg>
 <img class="logo" src="${at("logo.svg")}"><h1>Trading<br>cards</h1><p>30 cartoon heroes, in packs from Jun's stream.</p>

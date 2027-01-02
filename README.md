@@ -20,7 +20,9 @@ Open `public/text.js`, click the pencil icon, change the words between the quote
   (`POST /api/cards/packs`), and the viewer signs in with Twitch on **cards.itsjjun.com** to open it (`junhots.com/cards/` goes on to it). That address has its own folder and its own small
   Worker, see "cards.itsjjun.com" below; everything is kept here. Who owns what is in its own small
   database (Durable Object `CARDS`, `src/cards.js`) and in the daily backups. Every opened pack stays there with its cards and the
-  moment it was opened, so how each copy was pulled can still be worked out later; the page doesn't show it. What is in a pack is decided on the server
+  moment it was opened, so how each copy was pulled can still be worked out later; the page doesn't show it. (Backups are fine
+  to about 100,000 packs. Putting everything back into an empty store writes more rows than the free plan allows in a day from
+  very roughly 40,000 packs on.) What is in a pack is decided on the server
   (`src/cards-set.js`). `node tools/check_cards.mjs` tests all of it, both addresses included, with a pretend Twitch (needs `wrangler`; `--serve` leaves it running
   so the page can be tried by hand).
   Card clips: a card with `clip: "what it shows"` in `cards/public/set.js` plays `cards/public/clips/<id>.mp4` in place of its

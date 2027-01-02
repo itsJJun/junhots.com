@@ -33,6 +33,33 @@
     <link rel="stylesheet" href="/jj-bar/jj-bar.css" />
     <script src="/jj-bar/jj-bar.js" defer></script>
     <link rel="stylesheet" href="/site.css" />
+    <style>
+      main {
+        padding-block: 64px 80px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 4.5vw, 38px);
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.035em;
+      }
+      p {
+        margin: 10px 0 22px;
+        color: var(--muted);
+      }
+      .see {
+        display: inline-block;
+        padding: 12px 20px;
+        border: 1px solid #4a443c;
+        border-radius: 10px;
+        background: var(--surface);
+        font-weight: 600;
+      }
+      .see:hover {
+        border-color: #7a7164;
+      }
+    </style>
   </head>
   <body>
     <!-- Shared top bar on all of Jun's sites (jj-bar/): the same on every site, so don't restyle it here.
@@ -50,14 +77,16 @@
     <div class="wrap">
       <nav class="site" aria-label="jjCards">
         <a class="logo" href="/"><img src="/logo.svg" alt="jjCards" width="120" height="36" /></a>
+        <a class="tab" href="/">Collection</a><a class="tab" href="/#inside">What's in a pack</a>
       </nav>
-      <main style="padding-block: 90px; text-align: center">
-        <h1 style="margin: 0 0 10px; font-weight: 800; letter-spacing: -0.035em">Page not found</h1>
-        <p><a style="color: var(--accent)" href="/">To the cards</a></p>
+      <main>
+        <h1>This page isn't here</h1>
+        <p>The cards are, all 30 of them.</p>
+        <a class="see" href="/">See the cards</a>
       </main>
 
       <footer>
-        <span>© 2026 Jun</span>
+        <span>© 2027 Jun</span>
         <nav aria-label="More">
           <a href="https://junhots.com">JunHotS</a
           ><a href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener">Twitch</a

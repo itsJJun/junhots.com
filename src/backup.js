@@ -87,7 +87,8 @@ async function list(env) {
 }
 
 // Saves a backup under backup:<id> and drops the oldest past KEEP. A daily one replaces an earlier one of the same day.
-export async function makeBackup(env, label = "") {
+// `hold`: one that stays all the same, because it is about to be put back.
+export async function makeBackup(env, label = "", hold = "") {
   const snap = await snapshot(env),
     at = new Date(snap.at).toISOString(); // 2027-01-02T09:17:00.000Z
   // (to the second: two in the same minute are two backups)
@@ -100,7 +101,7 @@ export async function makeBackup(env, label = "") {
   const text = JSON.stringify(snap),
     info = summary(snap, text.length, cards);
   await env.BUILDS.put(PREFIX + id, text, { metadata: { ...info, label } });
-  const old = (await list(env)).slice(KEEP);
+  const old = (await list(env)).slice(KEEP).filter((b) => b.id !== hold);
   await Promise.all(old.flatMap((b) => [PREFIX, CARDS].map((p) => env.BUILDS.delete(p + b.id))));
   return { id, ...info, label };
 }
@@ -120,7 +121,7 @@ export async function backup(request, env, passwordOk) {
     const cards = env.CARDS
       ? await (now ? cardsStore(env).dump() : cardsStore(env).saved(CARDS + id)).catch(() => null)
       : null;
-    const name = `junhots-backup-${now ? new Date().toISOString().slice(0, 16).replace(":", "") : id}.json`;
+    const name = `junhots-backup-${now ? new Date().toISOString().slice(0, 16).replace(":", "") : id}${cards ? "" : "-without-cards"}.json`;
     return new Response(cards ? `${text.slice(0, -1)},"cards":${cards}}` : text, {
       headers: {
         "content-type": "application/json",
@@ -147,7 +148,7 @@ export async function backup(request, env, passwordOk) {
       );
       if (!parts.length) return json({ error: "pick what to restore" }, 400);
       // The data as it is now, so this restore can be undone from the list
-      const before = await makeBackup(env, "before-restore");
+      const before = await makeBackup(env, "before-restore", id);
       if (parts.includes("cards") && before.cards < 0)
         return json({ error: "The cards can't be read right now, so nothing was put back. Try again later." }, 503);
       // The cards go first: if this backup has none or they can't be put back, nothing else has changed yet
