@@ -87,7 +87,7 @@ async function start() {
         try {
           take(await ask("login", { token: back.token }));
         } catch (e) {
-          said = e.status ? e.message : "The sign-in didn't get through. Try again.";
+          said = e.status && e.message !== "no answer" ? e.message : "The sign-in didn't get through. Try again.";
         }
       } else said = "The sign-in didn't finish. Try again.";
     }
@@ -254,6 +254,7 @@ $("account").onclick = async (e) => {
     scrollTo({ top: 0 });
   } catch {
     $("said").textContent = "That didn't get through. Try again.";
+    $("said").scrollIntoView({ block: "center" });
   }
 };
 $("share").onclick = async () => {
