@@ -90,7 +90,7 @@ function sameGame(a, b) {
   );
 }
 // Which copy of one game to keep: the one with my real score line (from the replay; an all-zero line doesn't count),
-// then the one with everyone's builds, then the earlier time (the first import dated games one game length too late).
+// then the one with everyone's builds, the timeline and the kill map, then the earlier time (the first import dated games one game length too late).
 const scored = (g) => !!(g.me && (g.me.xp || g.me.t || g.len));
 const better = (a, b) =>
   scored(a) !== scored(b)
@@ -109,9 +109,13 @@ const better = (a, b) =>
           ? a.htl
             ? a
             : b
-          : a.at <= b.at
-            ? a
-            : b;
+          : !!a.hkm !== !!b.hkm
+            ? a.hkm
+              ? a
+              : b
+            : a.at <= b.at
+              ? a
+              : b;
 // One copy of each game, newest first. The list is sorted, so only games close in time are compared.
 function dedupeGames(list) {
   list.sort((a, b) => b.at - a.at);
@@ -263,19 +267,22 @@ function cleanLine(m) {
 }
 
 // The game's timeline from the replay, seconds from the gates opening. xp: [mine, theirs] team XP at each minute;
-// lv: {a, e} seconds each team reached level 1, 2, 3...; k: deaths [t, hero, side, [heroes in on the kill]]; s: forts/keeps/core lost
-// [t, "fort"|"keep"|"core", side]; c: merc camps [t, side, kind]; end: game length. Side "a" = my team, "e" = enemy.
+// lv: {a, e} seconds each team reached level 1, 2, 3...; k: deaths [t, hero, side, [heroes in on the kill], x, y] (where
+// on the map, in the game's units: games sent before 2027 have no x and y); s: forts/keeps/core lost
+// [t, "fort"|"keep"|"core", side]; c: merc camps [t, side, kind]; end: game length; tm: my team, 1 = left side of the map,
+// 2 = right; go: when the gates opened (unix seconds), to find a moment in the VOD. Side "a" = my team, "e" = enemy.
 function cleanTimeline(tl) {
   if (!tl || typeof tl !== "object") return null;
   const t = (v) => Math.max(0, Math.min(7200, Math.round(Number(v) || 0)));
   const side = (v) => (v === "a" ? "a" : "e");
   const list = (v, max) => (Array.isArray(v) ? v.slice(0, max).filter(Array.isArray) : []);
+  const place = (...p) => (p.every((v) => Number.isFinite(v) && v > 0 && v < 300) ? p.map((v) => +v.toFixed(1)) : []);
   const out = {
     xp: list(tl.xp, 120).map(([a, e]) => [count(a, 1e7), count(e, 1e7)]),
     lv: { a: list([tl.lv?.a], 1).flat().slice(0, 30).map(t), e: list([tl.lv?.e], 1).flat().slice(0, 30).map(t) },
     k: list(tl.k, 200)
       .filter(([, h]) => HERO_ID.test(String(h)))
-      .map(([at, h, s, by]) => [t(at), String(h), side(s), heroIds(by, 5)]),
+      .map(([at, h, s, by, x, y]) => [t(at), String(h), side(s), heroIds(by, 5), ...place(x, y)]),
     s: list(tl.s, 40)
       .filter(([, k]) => ["fort", "keep", "core"].includes(k))
       .map(([at, k, s]) => [t(at), k, side(s)]),
@@ -288,6 +295,8 @@ function cleanTimeline(tl) {
     ]),
     end: t(tl.end),
   };
+  if (tl.tm === 1 || tl.tm === 2) out.tm = tl.tm;
+  if (Number.isInteger(tl.go) && tl.go > 1.4e9 && tl.go < 1e10) out.go = tl.go;
   return out.xp.length || out.k.length ? out : null;
 }
 
@@ -625,7 +634,7 @@ export default {
         } catch (e) {
           return json({ error: e.message }, 400);
         }
-        // The other players' lines and the timeline go to the month's extras key; the game keeps hp: 1 / htl: 1
+        // The other players' lines and the timeline go to the month's extras key; the game keeps hp: 1 / htl: 1 / hkm: 1
         // so the card knows to ask for them
         const extras = {};
         for (const g of incoming) {
@@ -639,10 +648,15 @@ export default {
             x.tl = g.tl;
             delete g.tl;
             g.htl = 1;
+            if (x.tl.k.some((k) => k.length > 4)) g.hkm = 1; // the kill map needs where deaths happened
           }
           if (x.pl || x.tl) extras[g.id] = x;
         }
         const before = await games();
+        // An older overlay doesn't say where heroes died: its copy never replaces one that does
+        const mapped = new Set(before.filter((g) => g.hkm).map((g) => g.id));
+        incoming = incoming.filter((g) => g.hkm || !mapped.has(g.id));
+        for (const id of Object.keys(extras)) if (!incoming.some((g) => g.id === id)) delete extras[id];
         // Sending the same game twice keeps one (sameGame); a resent copy with the same id replaces the old one.
         const ids = new Set(incoming.map((g) => g.id));
         const list = dedupeGames([...before.filter((g) => !ids.has(g.id)), ...incoming]);

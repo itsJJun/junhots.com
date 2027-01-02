@@ -251,7 +251,10 @@
       }
       .vj-row {
         display: grid;
-        grid-template-columns: 34px minmax(90px, 140px) minmax(150px, 1fr) minmax(150px, 1fr) 40px minmax(0, 1.3fr) 16px;
+        grid-template-columns: 34px minmax(90px, 140px) minmax(150px, 1fr) minmax(150px, 1fr) 40px minmax(
+            0,
+            1.3fr
+          ) 16px;
         grid-template-areas: "img name you jun d tal go";
         align-items: center;
         gap: 8px 16px;
@@ -1638,7 +1641,11 @@
           ><a href="https://www.twitch.tv/junhots_" target="_blank" rel="noopener">Twitch</a
           ><a href="https://www.youtube.com/@junhots" target="_blank" rel="noopener">YouTube</a
           ><a href="https://x.com/junhots_" target="_blank" rel="noopener">X</a
-          ><a href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Discord</a><span class="sites"><a href="https://poe2.junhots.com">jjPoE2</a><a href="https://wow.junhots.com">jjWoW</a><a href="https://itsjjun.com">itsjjun.com</a></span></span
+          ><a href="https://discord.gg/72sNc5a88b" target="_blank" rel="noopener">Discord</a
+          ><span class="sites"
+            ><a href="https://poe2.junhots.com">jjPoE2</a><a href="https://wow.junhots.com">jjWoW</a
+            ><a href="https://itsjjun.com">itsjjun.com</a></span
+          ></span
         >
         <span data-edit="footer_right">Not affiliated with Blizzard Entertainment</span>
       </footer>
@@ -2038,7 +2045,7 @@
           });
         return `<button class="row ${g.result}" data-i="${i}" aria-expanded="false" style="--c:var(--${g.result === "win" ? "good" : "bad"})">
     <span class="bar"></span><img src="/img/heroes/${g.hero}.webp" alt="" loading="lazy">
-    <span class="who"><b>${kit.esc(h.name)} <span style="color:var(--c);font-size:13px;font-weight:500">${g.result === "win" ? "Win" : "Loss"}</span>${aw && kit.awIcon(aw) ? `<img class="aw" src="${kit.awIcon(aw)}" alt="${kit.esc(aw)}" title="${kit.esc(aw)}" loading="lazy">` : ""}${((v) => (v ? `<span class="rv" title="On Twitch, ${v.at} into the stream (open the game to watch)">${PLAY}</span>` : ""))(kit.vod(g))}</b><span>${kit.esc(g.map || "Map unknown")}</span></span>
+    <span class="who"><b>${kit.esc(h.name)} <span style="color:var(--c);font-size:13px;font-weight:500">${g.result === "win" ? "Win" : "Loss"}</span>${aw && kit.awIcon(aw) ? `<img class="aw" src="${kit.awIcon(aw)}" alt="${kit.esc(aw)}" title="${kit.esc(aw)}" loading="lazy">` : ""}${onTwitch(g)}</b><span>${kit.esc(g.map || "Map unknown")}</span></span>
     <span class="hide">${g.me ? kit.kda(g.me) : '<span class="dim">–</span>'}</span>
     <span class="hide num">${b ? `<b>${kit.num(b[0])}</b> ${b[1]}` : ""}</span>
     <span class="hide ed" title="Draft edge (today's tier list)">${e != null ? `${e}%<i style="--w:${e}%"></i>` : '<span class="dim">–</span>'}</span>
@@ -2047,6 +2054,13 @@
     <div class="open"><div></div></div>`;
       }
 
+      // The ▶ on a game Twitch still has
+      const onTwitch = (g) => {
+        const v = kit.vod(g);
+        return v
+          ? `<span class="rv" title="On Twitch, ${v.at} into the stream (open the game to watch)">${PLAY}</span>`
+          : "";
+      };
       function draw() {
         const list = pick();
         drawHead();
@@ -2467,8 +2481,14 @@
             start();
             drawYear();
             kit.loadVods().then((v) => {
-              if (v.length) draw();
-            }); // the ▶ on games Twitch still has
+              // Added to the rows as they are: drawing the list again would close a game someone just opened
+              const box = document.getElementById("list");
+              if (v.length)
+                box.querySelectorAll(".row").forEach((r, i) => {
+                  if (!r.querySelector(".rv"))
+                    r.querySelector(".who b").insertAdjacentHTML("beforeend", onTwitch(box._list[i]));
+                });
+            });
           });
       loaded.catch(() => {
         document.getElementById("list").innerHTML =
